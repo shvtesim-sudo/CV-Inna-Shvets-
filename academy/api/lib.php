@@ -475,7 +475,11 @@ function rating(): array
 {
     $best = []; // user_id → course_id → доля 0..1
     $tries = []; // user_id → course_id → попыток (при равных баллах выше тот, кто сдал с меньшего числа попыток)
+    $headsOnly = heads_course_ids();
     foreach (q('SELECT user_id, course_id, best, attempts FROM quiz_results WHERE passed_at IS NOT NULL') as $r) {
+        if (isset($headsOnly[$r['course_id']])) {
+            continue; // курсы для заведующих в общий рейтинг не входят
+        }
         $best[$r['user_id']][$r['course_id']] = (float)$r['best'];
         $tries[$r['user_id']][$r['course_id']] = max(1, (int)$r['attempts']);
     }
@@ -501,7 +505,7 @@ function rating(): array
         }
     }
     $rows = [];
-    foreach (q("SELECT id, name, branch FROM users WHERE role = 'user' AND active = 1") as $u) {
+    foreach (q("SELECT id, name, branch FROM users WHERE role IN ('user', 'head') AND active = 1") as $u) {
         $list = $best[$u['id']] ?? [];
         if (!$list) {
             continue;
@@ -992,5 +996,77 @@ function sales_people_pharm(array $list, string $metric): array
     }
     unset($x);
     return $ph;
+}
+
+// Строки сотрудников с уроками, тестами и тестами до запуска Академии — для кабинета руководителя и «Моей аптеки»
+function staff_rows(array $userRows, array $viewer): array
+{
+    $ids = array_map(function ($r) { return (int)$r['id']; }, $userRows);
+    if (!$ids) {
+        return [];
+    }
+    $in = implode(',', $ids);
+    $lessons = [];
+    foreach (q("SELECT user_id, course_id, COUNT(*) AS n FROM lesson_progress WHERE user_id IN ($in) GROUP BY user_id, course_id") as $r) {
+        $lessons[$r['user_id']][$r['course_id']] = (int)$r['n'];
+    }
+    $quiz = [];
+    foreach (q("SELECT user_id, course_id, best, attempts, passed_at, cert_id FROM quiz_results WHERE user_id IN ($in)") as $r) {
+        $quiz[$r['user_id']][$r['course_id']] = [
+            'best' => (float)$r['best'],
+            'attempts' => (int)$r['attempts'],
+            'passed' => $r['passed_at'] !== null,
+            'passedAt' => $r['passed_at'] ? strtotime($r['passed_at'] . ' UTC') * 1000 : null,
+            'certId' => $r['cert_id'],
+        ];
+    }
+    $ext = [];
+    try {
+        $extRows = q("SELECT user_id, test, score, passed, taken_at, attempts FROM external_results WHERE user_id IN ($in)")->fetchAll();
+    } catch (Throwable $e) {
+        $extRows = [];
+    }
+    foreach ($extRows as $r) {
+        $ext[$r['user_id']][] = [
+            'test' => $r['test'], 'score' => (float)$r['score'], 'passed' => (bool)$r['passed'],
+            'attempts' => (int)$r['attempts'], 'date' => $r['taken_at'],
+        ];
+    }
+    $users = [];
+    foreach ($userRows as $r) {
+        if ($viewer['role'] === 'demo' && (int)$r['id'] !== (int)$viewer['id']) {
+            $r['name'] = demo_name((int)$r['id']);
+            $r['login'] = '—';
+        }
+        $users[] = public_user($r) + [
+            'active' => (bool)$r['active'],
+            'createdAt' => $r['created_at'],
+            'lastLogin' => $r['last_login'],
+            'archivedAt' => !empty($r['archived_at']) ? $r['archived_at'] : null,
+            'lessons' => (object)($lessons[$r['id']] ?? []),
+            'quiz' => (object)($quiz[$r['id']] ?? []),
+            'external' => $ext[$r['id']] ?? [],
+        ];
+    }
+    return $users;
+}
+
+// Роли сотрудников аптек: фармацевт и заведующая (у заведующей ещё «Моя аптека» и обучение для заведующих)
+const STAFF_ROLES = ['user', 'head'];
+function is_staff(array $u): bool
+{
+    return in_array($u['role'], STAFF_ROLES, true);
+}
+
+// Курсы вкладки «Информация для заведующих» — не входят в общий прогресс и рейтинг фармацевтов
+function heads_course_ids(): array
+{
+    $out = [];
+    foreach (courses() as $cid => $c) {
+        if (!empty($c['heads'])) {
+            $out[$cid] = true;
+        }
+    }
+    return $out;
 }
 

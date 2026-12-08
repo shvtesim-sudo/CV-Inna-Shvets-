@@ -63,6 +63,7 @@ const out = `// Сгенерировано tools/ortho/build.js из tools/ortho
 // Раздел «Ортопедия»: 4 блока по ассортименту Крейт, в каждом уроки и тест из 20 вопросов.
 (function () {
   window.CATEGORIES.ortho = 'Ортопедия';
+  window.CATEGORIES.heads = 'Для заведующих';
   const BLOCKS = ${JSON.stringify(ORTHO, null, 1)};
   window.ORTHO = Object.assign(${JSON.stringify(META)}, { blocks: BLOCKS.map((c) => c.id), notes: ${JSON.stringify(NOTES, null, 1)} });
   BLOCKS.forEach((c) => window.COURSES.push(c));
