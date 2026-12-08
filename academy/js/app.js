@@ -218,6 +218,77 @@
     a.remove();
   }
 
+  // Настоящий .xlsx с рамками, шириной колонок и настройкой печати (CSV при печати выходит без сетки)
+  function loadJsZip() {
+    if (window.JSZip) return Promise.resolve();
+    return loadJsZip.p || (loadJsZip.p = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+      s.onload = resolve;
+      s.onerror = () => { loadJsZip.p = null; reject(new Error('no-zip')); };
+      document.head.appendChild(s);
+    }));
+  }
+  // sheet: { title, subtitle, head: [...], rows: [[...]], widths: [...], rowHeight }
+  async function downloadXlsx(filename, sheet) {
+    await loadJsZip();
+    const x = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
+    const col = (i) => String.fromCharCode(65 + i);
+    const last = col(sheet.head.length - 1);
+    const cell = (ref, v, st) => (typeof v === 'number'
+      ? `<c r="${ref}" s="${st === 3 ? 4 : st}"><v>${v}</v></c>`
+      : `<c r="${ref}" t="inlineStr" s="${st}"><is><t xml:space="preserve">${x(v)}</t></is></c>`);
+    const rowsXml = [
+      `<row r="1" ht="24" customHeight="1">${cell('A1', sheet.title, 1)}</row>`,
+      `<row r="2">${cell('A2', sheet.subtitle || '', 5)}</row>`,
+      `<row r="4" ht="22" customHeight="1">${sheet.head.map((h, i) => cell(col(i) + 4, h, 2)).join('')}</row>`,
+      ...sheet.rows.map((r, k) => `<row r="${k + 5}" ht="${sheet.rowHeight || 30}" customHeight="1">${r.map((v, i) => cell(col(i) + (k + 5), v, 3)).join('')}</row>`),
+    ].join('');
+    const ws = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>
+<cols>${sheet.widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>
+<sheetData>${rowsXml}</sheetData>
+<mergeCells count="2"><mergeCell ref="A1:${last}1"/><mergeCell ref="A2:${last}2"/></mergeCells>
+<printOptions horizontalCentered="1"/>
+<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/>
+<pageSetup paperSize="9" orientation="${sheet.landscape ? 'landscape' : 'portrait'}" fitToWidth="1" fitToHeight="0"/>
+</worksheet>`;
+    const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font><font><sz val="10"/><color rgb="FF555555"/><name val="Calibri"/></font></fonts>
+<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF2F2F2"/><bgColor indexed="64"/></patternFill></fill></fills>
+<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FF666666"/></left><right style="thin"><color rgb="FF666666"/></right><top style="thin"><color rgb="FF666666"/></top><bottom style="thin"><color rgb="FF666666"/></bottom><diagonal/></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="6">
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+</cellXfs>
+<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+</styleSheet>`;
+    const zip = new window.JSZip();
+    zip.file('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>');
+    zip.file('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+    zip.file('xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Список" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">'Список'!$4:$4</definedName></definedNames></workbook>`);
+    zip.file('xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>');
+    zip.file('xl/worksheets/sheet1.xml', ws);
+    zip.file('xl/styles.xml', styles);
+    const blob = await zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  // Кому писать, если сотрудник не сможет прийти на мероприятие
+  const EVENT_CANCEL_NOTE = 'В случае отмены напишите Анне Гольша.';
+
   /* ───────────── Шаблоны ───────────── */
   function courseCard(c) {
     const p = courseProgress(c);
@@ -1012,7 +1083,7 @@
     let action = '';
     if (!past && !started) {
       action = e.mine
-        ? `<span class="badge badge--done">Вы записаны ✓</span><button class="link-btn" data-ev-reg="${e.id}" data-on="0">Отменить запись</button>`
+        ? `<span class="badge badge--done">Вы записаны ✓</span><button class="link-btn" data-ev-reg="${e.id}" data-on="0">Отменить запись</button><span class="ev-cancel-note small">${EVENT_CANCEL_NOTE}</span>`
         : full ? '<span class="badge badge--warn">Мест нет</span>'
         : `<button class="btn btn--primary btn--sm" data-ev-reg="${e.id}" data-on="1">Записаться</button>`;
     }
@@ -1076,13 +1147,14 @@
   async function openEventList(id) {
     const e = evs.data.upcoming.concat(evs.data.past).find((x) => x.id === id);
     modal.innerHTML = `<div class="modal__body"><h2>Записались</h2><p class="muted">${esc(e.title)} · ${evFull(e.startsAt)}</p><div id="ev-people"><p class="muted">Загружаем…</p></div>
-      <div class="btn-row"><button type="button" class="btn btn--ghost" data-ev-csv="${id}" hidden>Скачать список</button><button type="button" class="btn btn--ghost" data-close>Закрыть</button></div></div>`;
+      <div class="btn-row"><button type="button" class="btn btn--ghost" data-ev-csv="${id}" hidden>Скачать в Excel для подписей</button><button type="button" class="btn btn--ghost" data-close>Закрыть</button></div></div>`;
     modal.showModal();
     try {
       const r = await call('event_regs&id=' + id);
       modal.peopleList = r.people;
       modal.eventTitle = `${e.title} (${evFull(e.startsAt)})`;
       modal.eventName = e.title;
+      modal.eventWhen = evFull(e.startsAt) + (e.place ? ' · ' + e.place : '');
       document.getElementById('ev-people').innerHTML = r.people.length
         ? `<ol class="ev-people">${r.people.map((p) => `<li><b>${esc(p.name)}</b> <small class="muted">${esc(p.branch || '')}${p.tg ? ' · Telegram ✓' : ''}</small></li>`).join('')}</ol>`
         : '<p class="muted">Пока никто не записался.</p>';
@@ -3012,7 +3084,15 @@
       try {
         const on = t.dataset.on === '1';
         const r = await call('event_register', { id: Number(t.dataset.evReg), on });
-        toast(on ? (r.telegram ? 'Вы записаны. Подтверждение пришло в Telegram' : 'Вы записаны') : (r.telegram ? 'Запись отменена. Сообщение пришло в Telegram' : 'Запись отменена'));
+        if (on) {
+          const ev = (evs.data ? evs.data.upcoming : []).find((x) => x.id === Number(t.dataset.evReg));
+          modal.innerHTML = `<div class="modal__body"><h2>Вы записаны ✓</h2>
+            ${ev ? `<p><b>${esc(ev.title)}</b><br><span class="muted">${evFull(ev.startsAt)}${ev.place ? ' · ' + esc(ev.place) : ''}</span></p>` : ''}
+            <p class="note"><b>${EVENT_CANCEL_NOTE}</b></p>
+            ${r.telegram ? '<p class="muted small">Подтверждение пришло в Telegram, накануне бот напомнит о мероприятии.</p>' : ''}
+            <div class="btn-row"><button type="button" class="btn btn--primary" data-close>Понятно</button></div></div>`;
+          modal.showModal();
+        } else toast(r.telegram ? 'Запись отменена. Сообщение пришло в Telegram' : 'Запись отменена');
         if (document.getElementById('home-event')) await loadHomeEvent(); else await loadEvents();
       } catch (err) { toast(err.message); t.disabled = false; }
       return;
@@ -3401,9 +3481,17 @@
       const [b, list] = Array.from(sheets.entries())[Number(t.dataset.sheetCsv) - 1];
       downloadCsv(`viva-academy-${translit(b)}.csv`, [['ФИО', 'Логин', 'Пароль']].concat(list.map((u) => [u.name, u.login, u.password])));
     } else if (t.dataset.evCsv) {
-      // Список для распечатки: мероприятие в каждой строке и пустая колонка для подписи
-      downloadCsv(`viva-academy-zapis-${translit(modal.eventName || '').slice(0, 50).replace(/-+$/, '')}.csv`, [['№', 'Мероприятие', 'ФИО', 'Логин', 'Аптека', 'Telegram', 'Записался', 'Подпись']]
-        .concat(modal.peopleList.map((p, i) => [i + 1, modal.eventTitle || '', p.name, p.login, p.branch || '', p.tg ? 'да' : 'нет', p.at, ''])));
+      // Список для распечатки: рамки, широкая колонка «Подпись», альбомный лист, шапка таблицы на каждой странице
+      const base = `viva-academy-zapis-${translit(modal.eventName || '').slice(0, 50).replace(/-+$/, '')}`;
+      const head = ['№', 'ФИО', 'Аптека', 'Мероприятие', 'Подпись'];
+      const rows = modal.peopleList.map((p, i) => [i + 1, p.name, p.branch || '', modal.eventTitle || '', '']);
+      t.disabled = true;
+      try {
+        await downloadXlsx(base + '.xlsx', { title: modal.eventName || 'Мероприятие', subtitle: `${modal.eventWhen || ''} · записались: ${rows.length}`, head, rows, widths: [5, 34, 30, 34, 30], rowHeight: 32, landscape: true });
+      } catch (err) {
+        downloadCsv(base + '.csv', [head].concat(rows)); // нет связи с библиотекой — хотя бы CSV
+      }
+      t.disabled = false;
     } else if (t.hasAttribute('data-genpass')) {
       modal.querySelector('#u-password').value = genPassword();
     } else if (t.hasAttribute('data-cred-download')) {
