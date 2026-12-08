@@ -1561,7 +1561,7 @@
             <details class="sales-groups"${myGroups.length <= 12 ? ' open' : ''}><summary>Товарные группы — сначала те, где план выполнен меньше всего</summary>
               <ul class="sales-promos">${myGroups.map((g) => `<li><span>${esc(g.name)}<small>${esc(g.brand)} · ${fmtNum(g.fact)} из ${fmtNum(g.plan)} уп.</small>${progressBar(Math.min(100, Math.round((g.pct || 0) * 100)))}</span><b class="pct-${pctCls(g.pct)}">${pct1(g.pct)}</b></li>`).join('')}</ul>
             </details>`
-          : `<p class="muted">${r.myBranch ? `Аптека «${esc(r.myBranch)}» не найдена в отчёте.` : 'В вашем профиле не указана аптека.'} Укажите в <a href="#/profile">личном кабинете</a> аптеку так, как она называется в отчёте, например «Аптека №7» или «ФП №55».</p>`}
+          : `<p class="muted">${r.myBranch ? `Аптека «${esc(r.myBranch)}» не найдена в отчёте.` : 'В вашем профиле не указана аптека.'} Попросите руководителя указать в вашей карточке аптеку так, как она называется в отчёте, например «Аптека №7» или «ФП №55».</p>`}
         </section>
       </div>
       <section class="panel" style="margin-top:18px">
@@ -1675,7 +1675,7 @@
           <h2>Мои продажи</h2>
           ${me ? `<p class="sales-me"><span class="sales-me__place">${me.place}</span><span>место из ${r.total}<small>${salesVal(me, metric)}${salesSub(me, metric) ? ' · ' + salesSub(me, metric) : ''}</small></span></p>
             <ul class="sales-promos">${me.promos.map((p) => `<li><span>${esc(p.promo)}</span><b>${salesVal(p, metric)}</b></li>`).join('')}</ul>`
-          : '<p class="muted">В этом периоде ваших продаж в файле нет. Если это ошибка — проверьте, что в личном кабинете указаны ФИО и аптека так же, как в отчёте руководства.</p>'}
+          : '<p class="muted">В этом периоде ваших продаж в файле нет. Если это ошибка — сообщите руководителю: ФИО и аптека в Академии должны совпадать с отчётом.</p>'}
         </section>
       </div>
       ${r.promos.length ? `<section class="panel" style="margin-top:18px">
@@ -1736,7 +1736,7 @@
         meHtml = me ? `<p class="sales-me"><span class="sales-me__place">${me.place}</span><span>место из ${r.sellers.total} среди продавцов<small>итоговый процент ${pct1(me.pctAvg)} · по количеству ${pct1(me.pctQty)} · ${fmtNum(me.fact)} из ${fmtNum(me.plan)} уп.</small></span></p>
           <ul class="sales-promos">${me.groups.slice().sort((a, b) => (a.pct ?? 9) - (b.pct ?? 9)).slice(0, 5).map((g) => `<li><span>${esc(g.name)}<small>${fmtNum(g.fact)} из ${fmtNum(g.plan)} уп.</small></span><b class="pct-${pctCls(g.pct)}">${pct1(g.pct)}</b></li>`).join('')}</ul>
           <p class="muted small">Выше — группы, где план выполнен меньше всего.</p>`
-          : '<p class="muted small">В отчёте за этот период вас нет — проверьте, что ФИО в профиле совпадают с отчётом.</p>';
+          : '<p class="muted small">В отчёте за этот период вас нет — сообщите руководителю, если ФИО указаны иначе, чем в отчёте.</p>';
       } else if (kind === 'people') {
         const me = r.me;
         meHtml = me ? `<p class="sales-me"><span class="sales-me__place">${me.place}</span><span>место из ${r.total} среди продавцов<small>${salesVal(me, r.period.metric)}</small></span></p>
@@ -1750,7 +1750,7 @@
         const m = r.mine;
         if (m) phHtml = `<p class="${kind === 'plan' ? 'small' : 'sales-me'}">${kind === 'plan' ? `Моя аптека <b>${esc(m.short)}</b>: <b>${m.place}</b> место из ${r.total} · ${pct1(m.pctAvg)}`
           : `<span class="sales-me__place">${m.place}</span><span><b>${esc(m.short)}</b> — место из ${r.total}<small>итоговый процент ${pct1(m.pctAvg)} · по количеству ${pct1(m.pctQty)}</small></span>`}</p>`;
-        else if (kind === 'pharmacy' && r.myBranch) phHtml = `<p class="muted small">Аптека «${esc(r.myBranch)}» не найдена в отчёте — проверьте название аптеки выше (например, «Аптека №7» или «ФП №55»).</p>`;
+        else if (kind === 'pharmacy' && r.myBranch) phHtml = `<p class="muted small">Аптека «${esc(r.myBranch)}» не найдена в отчёте — попросите руководителя указать аптеку так, как в отчёте (например, «Аптека №7» или «ФП №55»).</p>`;
       }
       if (!meHtml && !phHtml) return;
       box.hidden = false;
@@ -2278,6 +2278,15 @@
             </svg>
             <p style="text-align:center" class="muted">Сертификатов: <b>${passed.length}</b> из ${total}</p>
             ${extDone ? `<p style="text-align:center" class="muted small">из них ${extDone} — по тестам, сданным до запуска Академии</p>` : ''}
+            ${mode === 'server' ? `
+            <dl class="prof-info">
+              <div><dt>Имя и фамилия</dt><dd>${esc(user.name)}</dd></div>
+              <div><dt>Аптека / филиал</dt><dd>${esc(user.branch) || '—'}</dd></div>
+              <div><dt>Должность</dt><dd>${esc(user.position) || '—'}</dd></div>
+              <div><dt>Логин</dt><dd>${esc(user.login)}</dd></div>
+            </dl>
+            <p class="muted small">${user.role === 'admin' ? 'Свои данные и пароль администратор меняет в кабинете руководителя: найдите себя в списке и нажмите «Изменить».' : 'Данные и пароль меняет руководитель. Если что-то указано неверно или вы забыли пароль — сообщите руководителю.'}</p>
+            <div class="tg-panel" id="tg-panel"></div>` : `
             <form id="name-form">
               <div class="field">
                 <label for="name">Имя и фамилия для сертификата</label>
@@ -2287,7 +2296,7 @@
               <div class="form-msg"></div>
               <button class="btn btn--primary btn--block">Сохранить</button>
             </form>
-            ${accountPanel}
+            ${accountPanel}`}
           </div>
           <div class="panel">
             <div class="prof-sales" id="prof-sales" hidden></div>
@@ -3571,7 +3580,7 @@
     { t: "Справочник МНН", x: "Введите действующее вещество или название препарата — покажем, что о нём сказано в курсах, какие препараты с ним есть в каталоге Вивафарм, и откроем инструкцию. Во второй вкладке — проверка взаимодействий." },
     { t: "Афиша и Telegram", x: "В «Афише» — тренинги и встречи: нажмите «Записаться». Подключите Telegram в личном кабинете — бот напомнит о мероприятии и сообщит о новых тестах." },
     { t: "Рейтинги", x: "Три вкладки: «Обучение» — по результатам тестов, «Продавцы» и «Аптеки» — по выполнению плана акций. Рейтинг продаж обновляется два раза в месяц." },
-    { t: "Личный кабинет", x: "Ваш прогресс, сертификаты и продажи по акциям. Проверьте ФИО и аптеку (например, «Аптека №7») — по ним сайт находит ваши продажи. Пароль выдаёт руководитель: забыли — обратитесь к нему." },
+    { t: "Личный кабинет", x: "Ваш прогресс, сертификаты и продажи по акциям. Проверьте ФИО и аптеку (например, «Аптека №7») — по ним сайт находит ваши продажи. Что-то неверно или забыли пароль — сообщите руководителю." },
     { t: "На телефоне и помощь", x: "Сайт можно установить на телефон как приложение — подсказка есть на главной. А эта инструкция всегда под кнопкой «?» в правом нижнем углу. Успешного обучения!" }
   ];
   const GUIDE_ADMIN = [

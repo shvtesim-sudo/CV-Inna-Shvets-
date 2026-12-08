@@ -498,6 +498,9 @@ switch ($action) {
 
     case 'profile':
         $u = require_user();
+        if ($u['role'] === 'user') {
+            fail(403, 'forbidden', 'Данные сотрудника меняет руководитель.');
+        }
         $name = str_in('name');
         if ($name === '') {
             fail(422, 'invalid', 'Укажите имя и фамилию.');
