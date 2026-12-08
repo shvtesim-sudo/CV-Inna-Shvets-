@@ -12,3 +12,5 @@
     ffmpeg -i v01.wav -af "adelay=300,loudnorm=I=-16:TP=-1.5,apad=pad_dur=0.4" -ac 1 -ar 24000 -b:a 64k s01.mp3
 
 Видео: каждый кадр (`sNN.jpg` + полоса с заголовком) длится столько, сколько его `sNN.mp3`, затем ролики склеиваются `ffmpeg -f concat`.
+
+Всё сразу (озвучка всех слайдов и видео): `python3 tools/guide/build.py staff|admin путь/к/ru_RU-irina-medium.onnx [номера слайдов]`.

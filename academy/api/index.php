@@ -508,6 +508,9 @@ switch ($action) {
 
     case 'password':
         $u = require_user();
+        if ($u['role'] === 'user') {
+            fail(403, 'forbidden', 'Пароль сотрудникам выдаёт и меняет руководитель. Забыли пароль — обратитесь к нему.');
+        }
         $new = (string)(input()['new'] ?? '');
         if (!password_verify((string)(input()['old'] ?? ''), $u['password_hash'])) {
             fail(422, 'bad_password', 'Текущий пароль указан неверно.');
@@ -532,6 +535,7 @@ switch ($action) {
                 'best' => (float)$r['best'],
                 'attempts' => (int)$r['attempts'],
                 'passed' => $r['passed_at'] !== null,
+                'passedAt' => $r['passed_at'] ? strtotime($r['passed_at'] . ' UTC') * 1000 : null,
                 'certId' => $r['cert_id'],
             ];
         }
@@ -557,6 +561,7 @@ switch ($action) {
                 'active' => (bool)$r['active'],
                 'createdAt' => $r['created_at'],
                 'lastLogin' => $r['last_login'],
+                'archivedAt' => !empty($r['archived_at']) ? $r['archived_at'] : null,
                 'lessons' => (object)($lessons[$r['id']] ?? []),
                 'quiz' => (object)($quiz[$r['id']] ?? []),
                 'external' => $ext[$r['id']] ?? [],
@@ -588,6 +593,9 @@ switch ($action) {
         if ($id) {
             if ($id === (int)$me['id'] && ($role !== 'admin' || !$active)) {
                 fail(422, 'self', 'Нельзя снять права или заблокировать самого себя.');
+            }
+            if (q('SELECT archived_at FROM users WHERE id = ?', [$id])->fetchColumn()) {
+                $active = 0; // в архиве вход закрыт — сначала верните сотрудника из архива
             }
             q('UPDATE users SET login = ?, name = ?, branch = ?, position = ?, role = ?, active = ? WHERE id = ?',
               [$login, $name, str_in('branch'), str_in('position'), $role, $active, $id]);
@@ -684,6 +692,23 @@ switch ($action) {
         db()->commit();
         json_out(['added' => $added, 'updated' => $updated, 'unchanged' => $same, 'unknownLogins' => array_keys($unknown)]);
 
+    // Архив: уволенный сотрудник не может войти и не попадает в рейтинги и отчёты, но все его результаты сохраняются
+    case 'admin_user_archive':
+        $me = require_admin();
+        $id = (int)(input()['id'] ?? 0);
+        if ($id === (int)$me['id']) {
+            fail(422, 'self', 'Нельзя отправить в архив самого себя.');
+        }
+        if (!q('SELECT 1 FROM users WHERE id = ?', [$id])->fetchColumn()) {
+            fail(404, 'not_found', 'Сотрудник не найден.');
+        }
+        if (!empty(input()['on'])) {
+            q('UPDATE users SET archived_at = ?, active = 0 WHERE id = ?', [now(), $id]);
+        } else {
+            q('UPDATE users SET archived_at = NULL, active = 1 WHERE id = ?', [$id]);
+        }
+        json_out(['ok' => true]);
+
     case 'admin_reset_progress':
         require_admin();
         $id = (int)(input()['id'] ?? 0);
@@ -737,12 +762,12 @@ switch ($action) {
         } catch (Throwable $e) {
             // таблицы нет — колонка останется пустой
         }
-        $head = ['ФИО', 'Логин', 'Аптека / филиал', 'Должность', 'Последний вход', 'Общий прогресс, %', 'Сертификатов', 'Сдано тестов до запуска Академии'];
+        $head = ['ФИО', 'Логин', 'Аптека / филиал', 'Должность', 'Статус', 'Последний вход', 'Общий прогресс, %', 'Сертификатов', 'Сдано тестов до запуска Академии'];
         foreach ($list as $c) {
             $head[] = $c['title'];
         }
         fputcsv($out, $head, ';');
-        foreach (q('SELECT * FROM users WHERE role = ? ORDER BY branch, name', ['user']) as $u) {
+        foreach (q('SELECT * FROM users WHERE role = ? ORDER BY CASE WHEN archived_at IS NULL THEN 0 ELSE 1 END, branch, name', ['user']) as $u) {
             $sum = 0;
             $certs = 0;
             $old = $extPassed[$u['id']] ?? [];
@@ -767,7 +792,9 @@ switch ($action) {
                 return preg_match('/^[=+\-@]/', $v) ? "'" . $v : $v;
             };
             fputcsv($out, array_merge(array_map($safe, [
-                $u['name'], $u['login'], $u['branch'], $u['position'], $u['last_login'] ?? '',
+                $u['name'], $u['login'], $u['branch'], $u['position'],
+                !empty($u['archived_at']) ? 'в архиве с ' . date('d.m.Y', strtotime($u['archived_at'] . ' UTC')) : ($u['active'] ? 'работает' : 'доступ закрыт'),
+                $u['last_login'] ?? '',
             ]), [round($sum / max(1, count($list))), $certs, count($old)], $cells), ';');
         }
         exit;
