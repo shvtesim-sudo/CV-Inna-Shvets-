@@ -1313,3 +1313,12 @@ body.logged-in .footer .disclaimer, body.logged-in .footer__copy { color: var(--
 .help-card details { margin-top: 12px; }
 .help-steps { margin: 8px 0 0; padding-left: 1.4em; }
 .help-steps li { margin: 4px 0; }
+
+/* Отчёт по итогам квартала */
+.quarter-report { margin-top: 18px; }
+.quarter-report .section__head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 8px; }
+.q-table td { vertical-align: top; }
+.q-table td small { display: block; color: var(--muted); }
+.q-table details summary { cursor: pointer; color: var(--accent); }
+.q-missing { margin: 6px 0 0; padding-left: 1.2em; font-size: .88rem; }
+.q-missing li { margin: 2px 0; }

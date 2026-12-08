@@ -76,7 +76,8 @@ function schema(): array
             password_hash VARCHAR(255) NOT NULL,
             active TINYINT NOT NULL DEFAULT 1,
             created_at DATETIME NOT NULL,
-            last_login DATETIME NULL
+            last_login DATETIME NULL,
+            archived_at DATETIME NULL
         )$tail",
         "CREATE TABLE IF NOT EXISTS lesson_progress (
             user_id $ref NOT NULL,
@@ -200,7 +201,7 @@ function schema(): array
 }
 
 // Новые таблицы для уже установленной платформы: создаются один раз при первом запросе
-const SCHEMA_VERSION = '9';
+const SCHEMA_VERSION = '10';
 function migrate(): void
 {
     try {
@@ -223,6 +224,12 @@ function migrate(): void
             } catch (Throwable $e) {
                 // колонка уже есть
             }
+        }
+        // Версия 10: архив уволенных сотрудников (данные сохраняются, вход закрыт)
+        try {
+            db()->exec('ALTER TABLE users ADD COLUMN archived_at DATETIME NULL');
+        } catch (Throwable $e) {
+            // колонка уже есть
         }
         seed();
         set_setting('schema_version', SCHEMA_VERSION);

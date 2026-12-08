@@ -2179,7 +2179,7 @@
               <div class="field"><label for="p-branch">Аптека / филиал</label><input id="p-branch" name="branch" maxlength="120" value="${esc(user.branch)}"></div>
               <div class="field"><label for="p-position">Должность</label><input id="p-position" name="position" maxlength="120" value="${esc(user.position)}"></div>` : '';
     const accountPanel = mode === 'server' ? `
-            <details class="panel-details">
+            ${user.role === 'user' ? '<p class="muted small">Пароль выдаёт руководитель. Забыли пароль — обратитесь к нему, он задаст новый.</p>' : `<details class="panel-details">
               <summary>Сменить пароль</summary>
               <form id="password-form">
                 <div class="field"><label for="old">Текущий пароль</label><input id="old" name="old" type="password" autocomplete="current-password" required></div>
@@ -2187,7 +2187,7 @@
                 <div class="form-msg"></div>
                 <button class="btn btn--ghost btn--block">Сменить пароль</button>
               </form>
-            </details>
+            </details>`}
             <p class="muted small">Логин: <b>${esc(user.login)}</b></p>
             <div class="tg-panel" id="tg-panel"></div>`
       : '<button class="btn btn--ghost btn--sm btn--block" id="reset" style="margin-top:12px">Сбросить прогресс</button>';
@@ -2367,6 +2367,68 @@
     return { progress: Math.round((sum / COURSES.length) * 100), certs, ext };
   }
 
+  /* ── Отчёт по итогам квартала: кто какие тесты не сдал к концу квартала ── */
+  const QNAMES = ['I', 'II', 'III', 'IV'];
+  function quarterList() {
+    const d = new Date();
+    let y = d.getFullYear(), q = Math.floor(d.getMonth() / 3);
+    const out = [];
+    for (let i = 0; i < 6; i++) { out.push(`${y}-${q}`); q -= 1; if (q < 0) { q = 3; y -= 1; } }
+    return out;
+  }
+  const quarterLabel = (key) => { const [y, q] = key.split('-').map(Number); return `${QNAMES[q]} квартал ${y}`; };
+  function quarterRows(key) {
+    const [y, q] = key.split('-').map(Number);
+    const start = new Date(y, q * 3, 1).getTime();
+    const end = new Date(y, q * 3 + 3, 1).getTime();
+    const sqlTs = (v) => (v ? new Date(String(v).replace(' ', 'T') + (/Z|[+-]\d\d:?\d\d$/.test(v) ? '' : 'Z')).getTime() : 0);
+    return admin.users
+      .filter((u) => u.role === 'user' && !u.archivedAt && (!admin.qBranch || u.branch === admin.qBranch) && sqlTs(u.createdAt) < end)
+      .map((u) => {
+        const missing = [];
+        let passedQ = 0;
+        COURSES.forEach((c) => {
+          const r = u.quiz[c.id];
+          const leg = legacyResult(c, u.external);
+          const times = [];
+          if (r && r.passed) times.push(r.passedAt || 0);
+          if (leg) times.push(leg.date ? sqlTs(leg.date) : 0);
+          const at = times.length ? Math.min(...times) : null;
+          if (at === null || at >= end) missing.push(c);
+          else if (at >= start) passedQ += 1;
+        });
+        return { u, missing, passedQ };
+      })
+      .sort((a, b) => b.missing.length - a.missing.length || a.u.name.localeCompare(b.u.name, 'ru'));
+  }
+  function quarterHtml() {
+    const qs = quarterList();
+    if (!admin.qtr || !qs.includes(admin.qtr)) admin.qtr = qs[0];
+    const rows = quarterRows(admin.qtr);
+    const branches = Array.from(new Set(admin.users.filter((u) => u.role === 'user' && !u.archivedAt).map((u) => u.branch).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'ru'));
+    const allDone = rows.filter((r) => !r.missing.length).length;
+    const current = admin.qtr === qs[0];
+    return `
+      <div class="section__head"><div><h2 style="margin:0">Отчёт по итогам квартала</h2>
+        <p class="muted small">Какие тесты сотрудник не сдал к концу квартала${current ? ' (квартал ещё идёт — данные на сегодня)' : ''}. Сотрудники из архива в отчёт не входят.</p></div>
+        <div class="toolbar">
+          <select id="q-period" aria-label="Квартал">${qs.map((k, i) => `<option value="${k}" ${k === admin.qtr ? 'selected' : ''}>${quarterLabel(k)}${i === 0 ? ' (текущий)' : ''}</option>`).join('')}</select>
+          <select id="q-branch" aria-label="Аптека"><option value="">Все аптеки</option>${branches.map((b) => `<option ${b === admin.qBranch ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select>
+          <button class="btn btn--ghost btn--sm" data-q-csv>Скачать в Excel</button>
+        </div></div>
+      <p class="small">Сотрудников: <b>${rows.length}</b> · сдали все тесты (${COURSES.length}): <b>${allDone}</b> · есть несданные: <b>${rows.length - allDone}</b></p>
+      <div class="table-wrap"><table class="table q-table">
+        <thead><tr><th>Сотрудник</th><th>Аптека</th><th>Сдано за квартал</th><th>Не сдано</th><th>Непройденные тесты</th></tr></thead>
+        <tbody>${rows.map(({ u, missing, passedQ }) => `<tr>
+          <td><b>${esc(u.name)}</b><small>${esc(u.position || '')}</small></td>
+          <td>${esc(u.branch) || '—'}</td>
+          <td class="t-num">${passedQ}</td>
+          <td class="t-num"><b class="${missing.length ? 'pct-low' : 'pct-ok'}">${missing.length}</b> из ${COURSES.length}</td>
+          <td>${missing.length ? `<details><summary>${missing.length === COURSES.length ? 'ни одного теста не сдано' : 'показать список'}</summary><ul class="q-missing">${missing.map((c) => `<li>${esc(c.title)}</li>`).join('')}</ul></details>` : '<span class="pct-ok">все тесты сданы ✓</span>'}</td>
+        </tr>`).join('') || '<tr><td colspan="5" class="muted">Нет сотрудников.</td></tr>'}</tbody>
+      </table></div>`;
+  }
+
   function viewAdmin() {
     return `
       <div class="wrap">
@@ -2414,7 +2476,8 @@
   function renderAdmin() {
     const body = document.getElementById('admin-body');
     if (!body) return;
-    const staff = admin.users.filter((u) => u.role === 'user');
+    const staff = admin.users.filter((u) => u.role === 'user' && !u.archivedAt);
+    const archivedN = admin.users.filter((u) => u.archivedAt).length;
     const withStats = staff.map((u) => Object.assign({}, u, userStats(u)));
     const weekAgo = Date.now() - 7 * 864e5;
     const activeWeek = staff.filter((u) => u.lastLogin && new Date(u.lastLogin.replace(' ', 'T') + 'Z') > weekAgo).length;
@@ -2425,9 +2488,10 @@
     const q = admin.q.trim().toLowerCase();
     const list = admin.users
       .map((u) => Object.assign({}, u, userStats(u)))
+      .filter((u) => (admin.status === 'archived' ? !!u.archivedAt : !u.archivedAt))
       .filter((u) => (!admin.branch || u.branch === admin.branch)
         && (!q || (u.name + ' ' + u.login + ' ' + u.position).toLowerCase().includes(q))
-        && (admin.status === 'all'
+        && (admin.status === 'all' || admin.status === 'archived'
           || (admin.status === 'notstarted' && u.progress === 0)
           || (admin.status === 'progress' && u.progress > 0 && u.progress < 100)
           || (admin.status === 'done' && u.progress === 100)
@@ -2440,7 +2504,7 @@
 
     const rows = list.map((u) => `
       <tr class="${u.active ? '' : 'is-blocked'}">
-        <td><button class="link-btn" data-user-open="${u.id}" aria-expanded="${admin.open === u.id}"><b>${esc(u.name)}</b></button><small>${esc(u.login)}${ROLE_LABEL[u.role] || ''}${u.active ? '' : ' · заблокирован'}</small></td>
+        <td><button class="link-btn" data-user-open="${u.id}" aria-expanded="${admin.open === u.id}"><b>${esc(u.name)}</b></button><small>${esc(u.login)}${ROLE_LABEL[u.role] || ''}${u.archivedAt ? ` · в архиве с ${formatDate(new Date(u.archivedAt.replace(' ', 'T') + 'Z').getTime())}` : u.active ? '' : ' · заблокирован'}</small></td>
         <td>${esc(u.branch) || '—'}<small>${esc(u.position)}</small></td>
         <td class="t-progress"><span>${u.progress}%</span>${progressBar(u.progress)}</td>
         <td class="t-num">${u.certs} / ${COURSES.length}${u.ext ? `<small>в т. ч. до запуска Академии: ${u.ext}</small>` : ''}</td>
@@ -2467,11 +2531,11 @@
               ${branches.map((b) => `<option ${b === admin.branch ? 'selected' : ''}>${esc(b)}</option>`).join('')}
             </select>
             <select id="admin-status" aria-label="Статус">
-              ${[['all', 'Все статусы'], ['notstarted', 'Не начинали'], ['progress', 'В процессе'], ['done', 'Прошли всё'], ['blocked', 'Заблокированы']]
+              ${[['all', 'Все статусы'], ['notstarted', 'Не начинали'], ['progress', 'В процессе'], ['done', 'Прошли всё'], ['blocked', 'Заблокированы'], ['archived', `Архив (${archivedN})`]]
                 .map(([v, t]) => `<option value="${v}" ${admin.status === v ? 'selected' : ''}>${t}</option>`).join('')}
             </select>
           </div>
-          <p class="muted small">Показано: ${list.length} из ${admin.users.length}</p>
+          <p class="muted small">Показано: ${list.length} из ${admin.status === 'archived' ? archivedN : admin.users.length - archivedN}${admin.status === 'archived' ? ' · в архиве уволенные сотрудники: вход закрыт, в рейтинги и отчёты не попадают, результаты сохранены' : ''}</p>
           <div class="table-wrap">
             <table class="table">
               <thead><tr><th>Сотрудник</th><th>Аптека / должность</th><th>Прогресс</th><th>Сертификаты</th><th>Вход</th><th></th></tr></thead>
@@ -2499,7 +2563,8 @@
             <p class="muted small">Сотрудник открывает «${esc(location.origin + location.pathname)}#/register» и вводит этот код.</p>
           </div>` : ''}
         </div>
-      </div>`;
+      </div>
+      <section class="panel quarter-report" id="quarter-report">${quarterHtml()}</section>`;
   }
 
   // Сводка записей на ближайшие мероприятия
@@ -2600,6 +2665,8 @@
           <button type="button" class="btn btn--ghost" data-close>Отмена</button>
         </div>
         ${isNew ? '' : `<div class="danger-zone">
+          ${u.archivedAt ? `<button type="button" class="btn btn--primary btn--sm" data-user-archive="${u.id}" data-on="0">Вернуть из архива</button>`
+            : `<button type="button" class="btn btn--ghost btn--sm" data-user-archive="${u.id}" data-on="1" title="Сотрудник уволился: вход закроется, результаты сохранятся">В архив (уволен)</button>`}
           <button type="button" class="btn btn--ghost btn--sm" data-user-reset="${u.id}">Сбросить прогресс</button>
           <button type="button" class="btn btn--danger btn--sm" data-user-delete="${u.id}">Удалить</button>
         </div>`}
@@ -2784,7 +2851,7 @@
         <ol class="sheet__steps">
           <li>Откройте сайт <b>${esc(site)}</b> на телефоне или компьютере.</li>
           <li>Введите свой логин и пароль из таблицы ниже.</li>
-          <li>Сразу смените пароль: <b>Личный кабинет → Сменить пароль</b>.</li>
+          <li>Храните пароль в тайне и никому не передавайте. Забыли — обратитесь к руководителю, он задаст новый.</li>
           <li>Откройте <b>Курсы</b>, пройдите уроки и итоговый тест — сертификат появится в личном кабинете.</li>
         </ol>
         <table class="sheet__table">
@@ -2973,6 +3040,12 @@
       return;
     }
     if (t.hasAttribute('data-mat-new')) { openMaterialForm(null); return; }
+    if (t.hasAttribute('data-q-csv')) {
+      const rows = quarterRows(admin.qtr);
+      downloadCsv(`viva-academy-kvartal-${admin.qtr}.csv`, [['ФИО', 'Логин', 'Аптека / филиал', 'Должность', 'Квартал', 'Сдано за квартал', 'Не сдано', 'Всего тестов', 'Непройденные тесты']]
+        .concat(rows.map(({ u, missing, passedQ }) => [u.name, u.login, u.branch, u.position, quarterLabel(admin.qtr), passedQ, missing.length, COURSES.length, missing.map((c) => c.title).join('; ')])));
+      return;
+    }
     if (t.dataset.salesTab) { sales.tab = t.dataset.salesTab; renderSales(); return; }
     if (t.dataset.salesPeriod) { loadSales(Number(t.dataset.salesPeriod)); return; }
     if (t.dataset.salesCsv === 'sellers' && sales.data && sales.data.sellers) {
@@ -3126,6 +3199,11 @@
     }
     if (e.target.id === 'admin-branch') { admin.branch = e.target.value; renderAdmin(); }
     if (e.target.id === 'admin-status') { admin.status = e.target.value; renderAdmin(); }
+    if (e.target.id === 'q-period' || e.target.id === 'q-branch') {
+      if (e.target.id === 'q-period') admin.qtr = e.target.value; else admin.qBranch = e.target.value;
+      const box = document.getElementById('quarter-report');
+      if (box) box.innerHTML = quarterHtml();
+    }
   });
 
   async function handleSubmit(e) {
@@ -3333,6 +3411,15 @@
     } else if (t.hasAttribute('data-cred-print')) {
       sheets = groupCreds(modal.lastImport.map((u) => ({ name: u.name, login: u.login, password: u.password, branch: u.branch || '' })));
       printSheets('');
+    } else if (t.dataset.userArchive) {
+      const on = t.dataset.on === '1';
+      if (on && !confirm('Отправить сотрудника в архив? Вход для него закроется, из рейтингов и отчётов он пропадёт, а все результаты и сертификаты сохранятся. Вернуть можно в любой момент.')) return;
+      try {
+        await call('admin_user_archive', { id: Number(t.dataset.userArchive), on });
+        modal.close();
+        toast(on ? 'Сотрудник в архиве' : 'Сотрудник возвращён из архива');
+        await loadAdmin();
+      } catch (err) { toast(err.message); }
     } else if (t.dataset.userReset) {
       if (!confirm('Сбросить весь прогресс и сертификаты этого сотрудника?')) return;
       try {
@@ -3396,14 +3483,14 @@
     { t: "Справочник МНН", x: "Введите действующее вещество или название препарата — покажем, что о нём сказано в курсах, какие препараты с ним есть в каталоге Вивафарм, и откроем инструкцию. Во второй вкладке — проверка взаимодействий." },
     { t: "Афиша и Telegram", x: "В «Афише» — тренинги и встречи: нажмите «Записаться». Подключите Telegram в личном кабинете — бот напомнит о мероприятии и сообщит о новых тестах." },
     { t: "Рейтинги", x: "Три вкладки: «Обучение» — по результатам тестов, «Продавцы» и «Аптеки» — по выполнению плана акций. Рейтинг продаж обновляется два раза в месяц." },
-    { t: "Личный кабинет", x: "Ваш прогресс, сертификаты и продажи по акциям. Проверьте ФИО и аптеку (например, «Аптека №7») — по ним сайт находит ваши продажи. Здесь же можно сменить пароль." },
+    { t: "Личный кабинет", x: "Ваш прогресс, сертификаты и продажи по акциям. Проверьте ФИО и аптеку (например, «Аптека №7») — по ним сайт находит ваши продажи. Пароль выдаёт руководитель: забыли — обратитесь к нему." },
     { t: "На телефоне и помощь", x: "Сайт можно установить на телефон как приложение — подсказка есть на главной. А эта инструкция всегда под кнопкой «?» в правом нижнем углу. Успешного обучения!" }
   ];
   const GUIDE_ADMIN = [
     { t: "Кабинет руководителя", x: "В разделе «Руководителю» — вся картина обучения: сотрудники, кто заходил за неделю, средний прогресс и выданные сертификаты. Руководитель видит всё и выгружает отчёт, администратор ещё и вносит изменения." },
     { t: "Сотрудники и их прогресс", x: "Ищите по ФИО или логину, фильтруйте по аптеке и статусу: не начинали, в процессе, прошли всё, заблокированы. Нажмите на имя — откроются пройденные уроки, результаты тестов и сертификаты." },
     { t: "Аптеки и топ-10", x: "Справа — топ-10 фармацевтов по результатам тестов и прогресс каждой аптеки. Нажмите на аптеку, чтобы оставить в таблице только её сотрудников." },
-    { t: "Новый сотрудник", x: "«+ Сотрудник»: ФИО, логин, аптека (например, «Аптека №7»), должность и роль. Пароль — кнопкой «Сгенерировать». Сотрудник уволился — снимите галочку «Доступ разрешён»: вход закроется, история сохранится." },
+    { t: "Новый сотрудник", x: "«+ Сотрудник»: ФИО, логин, аптека (например, «Аптека №7»), должность и роль. Пароль — кнопкой «Сгенерировать»: сотрудники сами его не меняют. Уволился — в карточке нажмите «В архив (уволен)»: вход закроется, результаты сохранятся." },
     { t: "Импорт списка и логины по аптекам", x: "«Импорт списка» добавляет сразу многих: ФИО; логин; аптека; должность; пароль. Сразу после импорта скачайте логины и пароли и распечатайте листы для каждой аптеки кнопкой «Печать по аптекам»." },
     { t: "Самостоятельная регистрация", x: "Задайте код приглашения — сотрудники смогут зарегистрироваться сами по ссылке «…#/register». Пустое поле — регистрация выключена." },
     { t: "Мероприятия и записи", x: "В «Афише» — «+ Мероприятие»: тема, спикер, дата, место или ссылка, число мест. Кто записался — видно в кабинете; список выгружается в Excel с колонками «Подпись» и «Мероприятие» для печати." },
@@ -3411,6 +3498,7 @@
     { t: "Telegram-бот", x: "Подключите бота в кабинете руководителя: токен выдаёт @BotFather. Бот сообщает о новых тестах и мероприятиях и напоминает о записи. При публикации отметьте «Сообщить всем в Telegram»." },
     { t: "Рейтинг продаж", x: "«Рейтинги» → «+ Загрузить продажи» и выберите бланк руководства. Сайт сам распознает аптеки или сотрудников, посчитает выполнение плана и покажет, кого не нашёл. Загрузка с тем же периодом заменяет данные." },
     { t: "Отчёт в Excel и демо-доступ", x: "«Выгрузить в Excel» — полный отчёт по сотрудникам. Чтобы показать сайт посторонним, создайте пользователя с ролью «Демо»: интерфейс руководителя, но ФИО скрыты и изменить ничего нельзя." },
+    { t: "Отчёт по итогам квартала", x: "Внизу кабинета — отчёт за квартал: кто какие тесты не сдал к концу квартала. Выберите квартал и аптеку, раскройте список несданных тестов или скачайте отчёт в Excel." },
     { t: "Где найти инструкции", x: "Обе инструкции — для фармацевтов и для руководителей — в меню «Инструкция». Отправьте сотрудникам видео для фармацевтов: так они быстрее освоятся." }
   ];
   // Две инструкции: для фармацевтов (guide/) и для руководителей (guide/admin/)
@@ -3483,7 +3571,7 @@
           <p>Короткие презентации с экранами сайта и озвучкой. Кнопка «Слушать с голосом» листает слайды сама. Инструкция для фармацевтов всегда открывается и по кнопке «?» в правом нижнем углу.</p></div></div>
         <div class="help-grid">
           ${card('staff', 'Для фармацевтов', 'Вход в личный кабинет, курсы и тесты, сертификаты, «Ортопедия», материалы, справочник МНН, афиша, рейтинги и личный кабинет.')}
-          ${canViewAdmin() ? card('admin', 'Для руководителей', 'Кабинет руководителя: прогресс сотрудников и аптек, добавление и импорт сотрудников, логины по аптекам, мероприятия, материалы, Telegram-бот, загрузка рейтинга продаж, отчёт в Excel и демо-доступ.') : ''}
+          ${canViewAdmin() ? card('admin', 'Для руководителей', 'Кабинет руководителя: прогресс сотрудников и аптек, добавление, импорт и архив сотрудников, логины по аптекам, мероприятия, материалы, Telegram-бот, рейтинг продаж, отчёт за квартал, Excel и демо-доступ.') : ''}
         </div>
       </div>`;
   }
