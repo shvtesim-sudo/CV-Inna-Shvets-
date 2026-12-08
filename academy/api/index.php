@@ -99,7 +99,7 @@ if ($action === 'me') {
         // Номер выкладки: по нему открытая страница узнаёт, что вышла новая версия
         // Сводные цифры для главной — только вошедшим сотрудникам, без персональных данных
         'stats' => $u ? [
-            'staff' => (int)q("SELECT COUNT(*) FROM users WHERE role = 'user' AND active = 1")->fetchColumn(),
+            'staff' => (int)q("SELECT COUNT(*) FROM users WHERE role IN ('user', 'head') AND active = 1")->fetchColumn(),
             'certs' => (int)q('SELECT COUNT(*) FROM quiz_results WHERE passed_at IS NOT NULL')->fetchColumn() + external_passed_total(),
         ] : null,
         'version' => is_file(__DIR__ . '/version.txt') ? trim((string)file_get_contents(__DIR__ . '/version.txt')) : '',
@@ -387,7 +387,7 @@ if ($action === 'sales') {
 }
 
 // Только чтение — GET, всё остальное — POST с CSRF-токеном
-$readOnly = in_array($action, ['admin_users', 'admin_export'], true);
+$readOnly = in_array($action, ['admin_users', 'admin_export', 'head_team'], true);
 if ($method !== 'POST' && !$readOnly) {
     fail(405, 'method', 'Ожидается POST.');
 }
@@ -498,7 +498,7 @@ switch ($action) {
 
     case 'profile':
         $u = require_user();
-        if ($u['role'] === 'user') {
+        if (is_staff($u)) {
             fail(403, 'forbidden', 'Данные сотрудника меняет руководитель.');
         }
         $name = str_in('name');
@@ -511,7 +511,7 @@ switch ($action) {
 
     case 'password':
         $u = require_user();
-        if ($u['role'] === 'user') {
+        if (is_staff($u)) {
             fail(403, 'forbidden', 'Пароль сотрудникам выдаёт и меняет руководитель. Забыли пароль — обратитесь к нему.');
         }
         $new = (string)(input()['new'] ?? '');
@@ -526,50 +526,27 @@ switch ($action) {
 
     /* ── Администрирование ── */
 
+    // «Моя аптека» для заведующей: она и сотрудники её аптеки (по номеру аптеки в поле «Аптека»)
+    case 'head_team':
+        $me = require_user();
+        if ($me['role'] !== 'head') {
+            fail(403, 'forbidden', 'Раздел доступен заведующим аптеками.');
+        }
+        $key = pharm_group_key((string)$me['branch']);
+        if ($key === '') {
+            json_out(['branch' => '', 'users' => []]);
+        }
+        $rows = [];
+        foreach (q("SELECT * FROM users WHERE role IN ('user', 'head') AND archived_at IS NULL ORDER BY name")->fetchAll() as $r) {
+            if (pharm_group_key((string)$r['branch']) === $key) {
+                $rows[] = $r;
+            }
+        }
+        json_out(['branch' => (string)$me['branch'], 'users' => staff_rows($rows, $me)]);
+
     case 'admin_users':
         $viewer = require_viewer();
-        $lessons = [];
-        foreach (q('SELECT user_id, course_id, COUNT(*) AS n FROM lesson_progress GROUP BY user_id, course_id') as $r) {
-            $lessons[$r['user_id']][$r['course_id']] = (int)$r['n'];
-        }
-        $quiz = [];
-        foreach (q('SELECT user_id, course_id, best, attempts, passed_at, cert_id FROM quiz_results') as $r) {
-            $quiz[$r['user_id']][$r['course_id']] = [
-                'best' => (float)$r['best'],
-                'attempts' => (int)$r['attempts'],
-                'passed' => $r['passed_at'] !== null,
-                'passedAt' => $r['passed_at'] ? strtotime($r['passed_at'] . ' UTC') * 1000 : null,
-                'certId' => $r['cert_id'],
-            ];
-        }
-        $ext = [];
-        try {
-            $extRows = q('SELECT user_id, test, score, passed, taken_at, attempts FROM external_results')->fetchAll();
-        } catch (Throwable $e) {
-            $extRows = [];
-        }
-        foreach ($extRows as $r) {
-            $ext[$r['user_id']][] = [
-                'test' => $r['test'], 'score' => (float)$r['score'], 'passed' => (bool)$r['passed'],
-                'attempts' => (int)$r['attempts'], 'date' => $r['taken_at'],
-            ];
-        }
-        $users = [];
-        foreach (q('SELECT * FROM users ORDER BY name') as $r) {
-            if ($viewer['role'] === 'demo' && (int)$r['id'] !== (int)$viewer['id']) {
-                $r['name'] = demo_name((int)$r['id']);
-                $r['login'] = '—';
-            }
-            $users[] = public_user($r) + [
-                'active' => (bool)$r['active'],
-                'createdAt' => $r['created_at'],
-                'lastLogin' => $r['last_login'],
-                'archivedAt' => !empty($r['archived_at']) ? $r['archived_at'] : null,
-                'lessons' => (object)($lessons[$r['id']] ?? []),
-                'quiz' => (object)($quiz[$r['id']] ?? []),
-                'external' => $ext[$r['id']] ?? [],
-            ];
-        }
+        $users = staff_rows(q('SELECT * FROM users ORDER BY name')->fetchAll(), $viewer);
         json_out(['users' => $users, 'inviteCode' => $viewer['role'] === 'admin' ? setting('invite_code') : '',
                   'telegram' => ['bot' => setting('tg_bot'),
                                  'linked' => (int)q('SELECT COUNT(*) FROM tg_links WHERE chat_id IS NOT NULL')->fetchColumn()],
@@ -580,7 +557,7 @@ switch ($action) {
         $id = (int)(input()['id'] ?? 0);
         $login = mb_strtolower(str_in('login'));
         $name = str_in('name');
-        $role = in_array(str_in('role'), ['admin', 'manager', 'demo'], true) ? str_in('role') : 'user';
+        $role = in_array(str_in('role'), ['admin', 'manager', 'demo', 'head'], true) ? str_in('role') : 'user';
         $active = !empty(input()['active']) ? 1 : 0;
         $password = (string)(input()['password'] ?? '');
         if (!valid_login($login) || $name === '') {
@@ -744,7 +721,7 @@ switch ($action) {
         if (require_viewer()['role'] === 'demo') {
             fail(403, 'demo', 'В демо-доступе выгрузка с данными сотрудников недоступна.');
         }
-        $list = courses();
+        $list = array_diff_key(courses(), heads_course_ids()); // курсы для заведующих — не в общем прогрессе
         $lessons = [];
         foreach (q('SELECT user_id, course_id, COUNT(*) AS n FROM lesson_progress GROUP BY user_id, course_id') as $r) {
             $lessons[$r['user_id']][$r['course_id']] = (int)$r['n'];
@@ -770,7 +747,7 @@ switch ($action) {
             $head[] = $c['title'];
         }
         fputcsv($out, $head, ';');
-        foreach (q('SELECT * FROM users WHERE role = ? ORDER BY CASE WHEN archived_at IS NULL THEN 0 ELSE 1 END, branch, name', ['user']) as $u) {
+        foreach (q("SELECT * FROM users WHERE role IN ('user', 'head') ORDER BY CASE WHEN archived_at IS NULL THEN 0 ELSE 1 END, branch, name") as $u) {
             $sum = 0;
             $certs = 0;
             $old = $extPassed[$u['id']] ?? [];

@@ -2,6 +2,10 @@
   'use strict';
 
   const COURSES = window.COURSES;
+  // Курсы для заведующих живут во вкладке «Информация для заведующих» и не входят в общий каталог и прогресс
+  const ALL_COURSES = COURSES.slice();
+  const HEAD_COURSES = ALL_COURSES.filter((c) => c.heads);
+  for (let i = COURSES.length - 1; i >= 0; i--) if (COURSES[i].heads) COURSES.splice(i, 1);
   const CATEGORIES = window.CATEGORIES;
   const STORE_KEY = 'viva-academy-v1';
   const API = 'api/index.php';
@@ -152,7 +156,7 @@
 
   /* ───────────── Утилиты ───────────── */
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-  const findCourse = (id) => COURSES.find((c) => c.id === id);
+  const findCourse = (id) => ALL_COURSES.find((c) => c.id === id);
   const courseMinutes = (c) => c.lessons.reduce((s, l) => s + l.minutes, 0) + 5;
   const doneLessons = (c) => state.lessons[c.id] || [];
   const isLessonDone = (c, i) => doneLessons(c).includes(i);
@@ -167,7 +171,12 @@
   // Руководитель видит кабинет руководителя и выгрузку, но ничего не меняет
   const canViewAdmin = () => mode === 'server' && user && ['admin', 'manager', 'demo'].includes(user.role);
   const isDemo = () => mode === 'server' && user && user.role === 'demo';
-  const ROLE_LABEL = { admin: ' · администратор', manager: ' · руководитель (просмотр)', demo: ' · демо-доступ' };
+  // Заведующая аптекой: фармацевт + «Моя аптека» + обучение для заведующих
+  const isHead = () => mode === 'server' && user && user.role === 'head';
+  const isStaffRole = (r) => r === 'user' || r === 'head';
+  const canSeeHeads = () => isHead() || canViewAdmin();
+  const coursesFor = (u) => (u.role === 'head' ? COURSES.concat(HEAD_COURSES) : COURSES);
+  const ROLE_LABEL = { admin: ' · администратор', manager: ' · руководитель (просмотр)', demo: ' · демо-доступ', head: ' · заведующая' };
 
   function courseProgress(c) {
     if (!isQuizPassed(c) && legacyRes(c)) return 100;
@@ -2053,7 +2062,7 @@
   }
 
   function viewCourses() {
-    const chips = [['all', 'Все']].concat(Object.entries(CATEGORIES))
+    const chips = [['all', 'Все']].concat(Object.entries(CATEGORIES).filter(([k]) => k !== 'heads'))
       .map(([k, v]) => `<button class="chip" data-cat="${k}" aria-pressed="${filter.cat === k}">${esc(v)}</button>`).join('');
     return `
       ${demoBanner()}
@@ -2093,7 +2102,7 @@
       </li>`).join('');
     return `
       <div class="wrap">
-        <div class="crumbs"><a href="#/">Главная</a> / ${isOrtho(c) ? '<a href="#/ortho">Ортопедия</a>' : '<a href="#/courses">Курсы</a>'} / ${esc(c.title)}</div>
+        <div class="crumbs"><a href="#/">Главная</a> / ${c.heads ? '<a href="#/heads">Информация для заведующих</a>' : isOrtho(c) ? '<a href="#/ortho">Ортопедия</a>' : '<a href="#/courses">Курсы</a>'} / ${esc(c.title)}</div>
         <div class="course-head">
           <div>
             <div class="card__icon" aria-hidden="true">${c.icon}</div>
@@ -2251,7 +2260,7 @@
               <div class="field"><label for="p-branch">Аптека / филиал</label><input id="p-branch" name="branch" maxlength="120" value="${esc(user.branch)}"></div>
               <div class="field"><label for="p-position">Должность</label><input id="p-position" name="position" maxlength="120" value="${esc(user.position)}"></div>` : '';
     const accountPanel = mode === 'server' ? `
-            ${user.role === 'user' ? '<p class="muted small">Пароль выдаёт руководитель. Забыли пароль — обратитесь к нему, он задаст новый.</p>' : `<details class="panel-details">
+            ${isStaffRole(user.role) ? '<p class="muted small">Пароль выдаёт руководитель. Забыли пароль — обратитесь к нему, он задаст новый.</p>' : `<details class="panel-details">
               <summary>Сменить пароль</summary>
               <form id="password-form">
                 <div class="field"><label for="old">Текущий пароль</label><input id="old" name="old" type="password" autocomplete="current-password" required></div>
@@ -2303,6 +2312,11 @@
             <h3>Курсы</h3>
             <ul class="row-list">${rows}</ul>
             ${externalHtml(state.external || [])}
+            ${isHead() ? `<h3 class="ext-title">Обучение для заведующих</h3>
+              <p class="muted small">Сдано ${HEAD_COURSES.filter(isPassed).length} из ${HEAD_COURSES.length}.</p>
+              <ul class="row-list">${HEAD_COURSES.map((c) => `<li><span class="card__icon" aria-hidden="true">${c.icon}</span><div class="grow"><b>${esc(c.title)}</b>${progressBar(courseProgress(c))}</div>
+                <a class="btn btn--sm ${isPassed(c) ? 'btn--primary' : 'btn--ghost'}" href="${nextStepFor(c).href}">${isPassed(c) ? 'Сертификат' : nextStepFor(c).label}</a></li>`).join('')}</ul>
+              <div class="btn-row"><a class="btn btn--ghost btn--sm" href="#/mypharmacy">Моя аптека</a></div>` : ''}
           </div>
         </div>
       </div>`;
@@ -2436,7 +2450,8 @@
 
   function userStats(u) {
     let sum = 0, certs = 0, ext = 0;
-    COURSES.forEach((c) => {
+    const list = coursesFor(u);
+    list.forEach((c) => {
       const quizOk = !!(u.quiz[c.id] && u.quiz[c.id].passed);
       if (!quizOk && legacyResult(c, u.external)) {
         sum += 1; certs++; ext++;
@@ -2445,7 +2460,7 @@
       sum += ((u.lessons[c.id] || 0) + (quizOk ? 1 : 0)) / (c.lessons.length + 1);
       if (quizOk) certs++;
     });
-    return { progress: Math.round((sum / COURSES.length) * 100), certs, ext };
+    return { progress: Math.round((sum / list.length) * 100), certs, ext, total: list.length };
   }
 
   /* ── Отчёт по итогам квартала: кто какие тесты не сдал к концу квартала ── */
@@ -2464,11 +2479,11 @@
     const end = new Date(y, q * 3 + 3, 1).getTime();
     const sqlTs = (v) => (v ? new Date(String(v).replace(' ', 'T') + (/Z|[+-]\d\d:?\d\d$/.test(v) ? '' : 'Z')).getTime() : 0);
     return admin.users
-      .filter((u) => u.role === 'user' && !u.archivedAt && (!admin.qBranch || u.branch === admin.qBranch) && sqlTs(u.createdAt) < end)
+      .filter((u) => isStaffRole(u.role) && !u.archivedAt && (!admin.qBranch || u.branch === admin.qBranch) && sqlTs(u.createdAt) < end)
       .map((u) => {
         const missing = [];
         let passedQ = 0;
-        COURSES.forEach((c) => {
+        coursesFor(u).forEach((c) => {
           const r = u.quiz[c.id];
           const leg = legacyResult(c, u.external);
           const times = [];
@@ -2478,7 +2493,7 @@
           if (at === null || at >= end) missing.push(c);
           else if (at >= start) passedQ += 1;
         });
-        return { u, missing, passedQ };
+        return { u, missing, passedQ, total: coursesFor(u).length };
       })
       .sort((a, b) => b.missing.length - a.missing.length || a.u.name.localeCompare(b.u.name, 'ru'));
   }
@@ -2486,7 +2501,7 @@
     const qs = quarterList();
     if (!admin.qtr || !qs.includes(admin.qtr)) admin.qtr = qs[0];
     const rows = quarterRows(admin.qtr);
-    const branches = Array.from(new Set(admin.users.filter((u) => u.role === 'user' && !u.archivedAt).map((u) => u.branch).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'ru'));
+    const branches = Array.from(new Set(admin.users.filter((u) => isStaffRole(u.role) && !u.archivedAt).map((u) => u.branch).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'ru'));
     const allDone = rows.filter((r) => !r.missing.length).length;
     const current = admin.qtr === qs[0];
     return `
@@ -2497,17 +2512,93 @@
           <select id="q-branch" aria-label="Аптека"><option value="">Все аптеки</option>${branches.map((b) => `<option ${b === admin.qBranch ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select>
           <button class="btn btn--ghost btn--sm" data-q-csv>Скачать в Excel</button>
         </div></div>
-      <p class="small">Сотрудников: <b>${rows.length}</b> · сдали все тесты (${COURSES.length}): <b>${allDone}</b> · есть несданные: <b>${rows.length - allDone}</b></p>
+      <p class="small">Сотрудников: <b>${rows.length}</b> · сдали все тесты: <b>${allDone}</b> · есть несданные: <b>${rows.length - allDone}</b></p>
       <div class="table-wrap"><table class="table q-table">
         <thead><tr><th>Сотрудник</th><th>Аптека</th><th>Сдано за квартал</th><th>Не сдано</th><th>Непройденные тесты</th></tr></thead>
-        <tbody>${rows.map(({ u, missing, passedQ }) => `<tr>
-          <td><b>${esc(u.name)}</b><small>${esc(u.position || '')}</small></td>
+        <tbody>${rows.map(({ u, missing, passedQ, total }) => `<tr>
+          <td><b>${esc(u.name)}</b>${user && u.id === user.id ? ' <span class="badge badge--done">это вы</span>' : ''}<small>${esc(u.position || '')}${u.role === 'head' && !/завед/i.test(u.position || '') ? ' · заведующая' : ''}</small></td>
           <td>${esc(u.branch) || '—'}</td>
           <td class="t-num">${passedQ}</td>
-          <td class="t-num"><b class="${missing.length ? 'pct-low' : 'pct-ok'}">${missing.length}</b> из ${COURSES.length}</td>
-          <td>${missing.length ? `<details><summary>${missing.length === COURSES.length ? 'ни одного теста не сдано' : 'показать список'}</summary><ul class="q-missing">${missing.map((c) => `<li>${esc(c.title)}</li>`).join('')}</ul></details>` : '<span class="pct-ok">все тесты сданы ✓</span>'}</td>
+          <td class="t-num"><b class="${missing.length ? 'pct-low' : 'pct-ok'}">${missing.length}</b> из ${total}</td>
+          <td>${missing.length ? `<details><summary>${missing.length === total ? 'ни одного теста не сдано' : 'показать список'}</summary><ul class="q-missing">${missing.map((c) => `<li>${esc(c.title)}</li>`).join('')}</ul></details>` : '<span class="pct-ok">все тесты сданы ✓</span>'}</td>
         </tr>`).join('') || '<tr><td colspan="5" class="muted">Нет сотрудников.</td></tr>'}</tbody>
       </table></div>`;
+  }
+
+  /* ───────────── Заведующая: «Информация для заведующих» и «Моя аптека» ───────────── */
+  function viewHeads() {
+    const done = HEAD_COURSES.filter(isPassed).length;
+    return `
+      <div class="wrap">
+        <div class="crumbs"><a href="#/">Главная</a> / Информация для заведующих</div>
+        <div class="section__head"><div><h1 style="margin:0">Информация для заведующих</h1>
+          <p>Обучение для заведующих аптеками: команда, план и продажи, стандарты обслуживания, порядок в аптеке. В каждом курсе — уроки и итоговый тест на 20 вопросов, за сданный тест — сертификат.${isHead() ? ` Ваш прогресс: сдано <b>${done}</b> из ${HEAD_COURSES.length}.` : ''}</p></div>
+          ${isHead() ? '<a class="btn btn--ghost btn--sm" href="#/mypharmacy">Моя аптека →</a>' : ''}</div>
+        <div class="grid" style="margin-bottom:48px">${HEAD_COURSES.map(courseCard).join('')}</div>
+      </div>`;
+  }
+
+  let team = { users: null, branch: '', open: null, error: '' };
+  function viewMyPharmacy() {
+    return `
+      <div class="wrap">
+        <div class="crumbs"><a href="#/">Главная</a> / Моя аптека</div>
+        <div class="section__head"><div><h1 style="margin:0">Моя аптека${user.branch ? ': ' + esc(user.branch) : ''}</h1>
+          <p>Прогресс обучения вашей аптеки — ваш и ваших фармацевтов. Нажмите на имя, чтобы увидеть курсы и тесты сотрудника.</p></div>
+          <div class="btn-row"><a class="btn btn--ghost btn--sm" href="#/heads">Информация для заведующих</a><a class="btn btn--ghost btn--sm" href="#/sales">Рейтинги и продажи</a></div></div>
+        <div id="team-body"><p class="muted">Загружаем данные…</p></div>
+      </div>`;
+  }
+  async function loadMyPharmacy() {
+    try {
+      const r = await call('head_team');
+      team.users = r.users;
+      team.branch = r.branch;
+      admin.users = r.users; // общий квартальный отчёт работает по этому списку
+      renderMyPharmacy();
+    } catch (e) {
+      const box = document.getElementById('team-body');
+      if (box) box.innerHTML = formError(e.message);
+    }
+  }
+  function renderMyPharmacy() {
+    const box = document.getElementById('team-body');
+    if (!box || !team.users) return;
+    if (!team.branch) {
+      box.innerHTML = '<div class="empty">В вашей карточке не указана аптека. Попросите руководителя указать её, например «Аптека №7» или «ФП №55» — тогда здесь появятся ваши сотрудники.</div>';
+      return;
+    }
+    const list = team.users.map((u) => Object.assign({}, u, userStats(u)))
+      .sort((a, b) => (b.id === user.id) - (a.id === user.id) || a.name.localeCompare(b.name, 'ru'));
+    const weekAgo = Date.now() - 7 * 864e5;
+    const active = list.filter((u) => u.lastLogin && new Date(u.lastLogin.replace(' ', 'T') + 'Z') > weekAgo).length;
+    const avg = list.length ? Math.round(list.reduce((s2, u) => s2 + u.progress, 0) / list.length) : 0;
+    const certs = list.reduce((s2, u) => s2 + u.certs, 0);
+    const rows = list.map((u) => `
+      <tr class="${u.id === user.id ? 'is-me' : ''}">
+        <td><button class="link-btn" data-team-open="${u.id}" aria-expanded="${team.open === u.id}"><b>${esc(u.name)}</b></button>${u.id === user.id ? ' <span class="badge badge--done">это вы</span>' : ''}<small>${esc(u.position || '')}${u.role === 'head' && !/завед/i.test(u.position || '') ? ' · заведующая' : ''}</small></td>
+        <td class="t-progress"><span>${u.progress}%</span>${progressBar(u.progress)}</td>
+        <td class="t-num">${u.certs} / ${u.total}</td>
+        <td class="t-num">${formatDateTime(u.lastLogin)}</td>
+      </tr>
+      ${team.open === u.id ? `<tr class="detail-row"><td colspan="4">${userDetail(u)}</td></tr>` : ''}`).join('');
+    box.innerHTML = `
+      <div class="stats">
+        <div class="stat"><b>${list.length}</b><span>сотрудников, включая вас</span></div>
+        <div class="stat"><b>${active}</b><span>заходили за 7 дней</span></div>
+        <div class="stat"><b>${avg}%</b><span>средний прогресс</span></div>
+        <div class="stat"><b>${certs}</b><span>сертификатов</span></div>
+      </div>
+      <section class="panel">
+        <h2>Сотрудники аптеки</h2>
+        ${list.length > 1 ? '' : '<p class="muted small">Пока в аптеке найдены только вы. Сотрудники появятся здесь, когда у них в карточке будет указана та же аптека (например, «Аптека №7»).</p>'}
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th>Сотрудник</th><th>Прогресс</th><th>Сертификаты</th><th>Вход</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table></div>
+        <p class="muted small">У заведующей в прогресс входят и курсы для заведующих. Добавить сотрудника, сменить аптеку или пароль может руководитель.</p>
+      </section>
+      <section class="panel quarter-report" id="quarter-report">${quarterHtml()}</section>`;
   }
 
   function viewAdmin() {
@@ -2557,7 +2648,7 @@
   function renderAdmin() {
     const body = document.getElementById('admin-body');
     if (!body) return;
-    const staff = admin.users.filter((u) => u.role === 'user' && !u.archivedAt);
+    const staff = admin.users.filter((u) => isStaffRole(u.role) && !u.archivedAt);
     const archivedN = admin.users.filter((u) => u.archivedAt).length;
     const withStats = staff.map((u) => Object.assign({}, u, userStats(u)));
     const weekAgo = Date.now() - 7 * 864e5;
@@ -2588,7 +2679,7 @@
         <td><button class="link-btn" data-user-open="${u.id}" aria-expanded="${admin.open === u.id}"><b>${esc(u.name)}</b></button><small>${esc(u.login)}${ROLE_LABEL[u.role] || ''}${u.archivedAt ? ` · в архиве с ${formatDate(new Date(u.archivedAt.replace(' ', 'T') + 'Z').getTime())}` : u.active ? '' : ' · заблокирован'}</small></td>
         <td>${esc(u.branch) || '—'}<small>${esc(u.position)}</small></td>
         <td class="t-progress"><span>${u.progress}%</span>${progressBar(u.progress)}</td>
-        <td class="t-num">${u.certs} / ${COURSES.length}${u.ext ? `<small>в т. ч. до запуска Академии: ${u.ext}</small>` : ''}</td>
+        <td class="t-num">${u.certs} / ${u.total}${u.ext ? `<small>в т. ч. до запуска Академии: ${u.ext}</small>` : ''}</td>
         <td class="t-num">${formatDateTime(u.lastLogin)}</td>
         <td class="t-actions">${isAdmin() ? `<button class="btn btn--ghost btn--sm" data-user-edit="${u.id}">Изменить</button>` : ''}</td>
       </tr>
@@ -2699,7 +2790,7 @@
   }
 
   function userDetail(u) {
-    return `<ul class="detail-list">${COURSES.map((c) => {
+    return `<ul class="detail-list">${coursesFor(u).map((c) => {
       const lessons = u.lessons[c.id] || 0;
       const qr = u.quiz[c.id];
       const old = !(qr && qr.passed) && legacyResult(c, u.external);
@@ -2734,6 +2825,7 @@
         <div class="field-row">
           <div class="field"><label for="u-role">Роль</label><select id="u-role" name="role">
             <option value="user" ${u.role === 'user' ? 'selected' : ''}>Сотрудник</option>
+            <option value="head" ${u.role === 'head' ? 'selected' : ''}>Заведующая аптекой — видит прогресс своей аптеки и обучение для заведующих</option>
             <option value="manager" ${u.role === 'manager' ? 'selected' : ''}>Руководитель — только просмотр результатов</option>
             <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Администратор — полный доступ</option>
             <option value="demo" ${u.role === 'demo' ? 'selected' : ''}>Демо — показать сайт: интерфейс руководителя, ФИО скрыты, изменить ничего нельзя</option>
@@ -2998,9 +3090,12 @@
     else if (page === 'admin' && canViewAdmin()) html = viewAdmin();
     else if (page === 'verify' && id) html = viewVerify(decodeURIComponent(id));
     else if (page === 'xcert' && id) { html = viewExtCertificate(decodeURIComponent(id)); nav = 'profile'; }
-    else if (c && page === 'course') { html = viewCourse(c); nav = isOrtho(c) ? 'ortho' : 'courses'; }
-    else if (c && page === 'lesson') { html = viewLesson(c, parseInt(n, 10)); nav = isOrtho(c) ? 'ortho' : 'courses'; }
-    else if (c && page === 'quiz') { html = viewQuiz(c); nav = isOrtho(c) ? 'ortho' : 'courses'; }
+    else if (page === 'heads' && canSeeHeads()) html = viewHeads();
+    else if (page === 'mypharmacy' && isHead()) html = viewMyPharmacy();
+    else if (c && c.heads && !canSeeHeads() && ['course', 'lesson', 'quiz', 'certificate'].includes(page)) html = viewNotFound();
+    else if (c && page === 'course') { html = viewCourse(c); nav = c.heads ? 'heads' : isOrtho(c) ? 'ortho' : 'courses'; }
+    else if (c && page === 'lesson') { html = viewLesson(c, parseInt(n, 10)); nav = c.heads ? 'heads' : isOrtho(c) ? 'ortho' : 'courses'; }
+    else if (c && page === 'quiz') { html = viewQuiz(c); nav = c.heads ? 'heads' : isOrtho(c) ? 'ortho' : 'courses'; }
     else if (c && page === 'certificate') { html = viewCertificate(c); nav = 'profile'; }
     else html = viewNotFound();
 
@@ -3014,6 +3109,7 @@
     if (page === 'lesson' || (page === 'ortho' && id === 'note')) labelLessonTables();
     if (page === 'materials' && mode === 'server') { if (mats.list) renderMaterials(); loadMaterials(); }
     if (page === 'sales' && mode === 'server') loadSales(Number(id) || 0);
+    if (page === 'mypharmacy' && isHead()) { team.open = null; loadMyPharmacy(); }
     if (page === 'profile' && mode === 'server') loadProfileSales();
     if (page === 'events' && mode === 'server') { if (evs.data) renderEvents(); loadEvents(); }
     if (page === 'profile' && mode === 'server') renderTgPanel();
@@ -3033,7 +3129,8 @@
     document.body.classList.toggle('logged-in', !!user && mode !== 'error');
     document.querySelectorAll('[data-nav]').forEach((a) => {
       a.classList.toggle('active', a.dataset.nav === active);
-      a.hidden = loggedOut || (a.dataset.nav === 'admin' && !canViewAdmin()) || (['materials', 'events', 'sales'].includes(a.dataset.nav) && mode !== 'server');
+      a.hidden = loggedOut || (a.dataset.nav === 'admin' && !canViewAdmin()) || (['materials', 'events', 'sales'].includes(a.dataset.nav) && mode !== 'server')
+        || (a.dataset.nav === 'mypharmacy' && !isHead()) || (a.dataset.nav === 'heads' && !canSeeHeads());
     });
     document.querySelector('.nav-logout').hidden = !(mode === 'server' && user);
     document.getElementById('nav').classList.remove('open');
@@ -3129,10 +3226,16 @@
       return;
     }
     if (t.hasAttribute('data-mat-new')) { openMaterialForm(null); return; }
+    if (t.dataset.teamOpen) {
+      const id = Number(t.dataset.teamOpen);
+      team.open = team.open === id ? null : id;
+      renderMyPharmacy();
+      return;
+    }
     if (t.hasAttribute('data-q-csv')) {
       const rows = quarterRows(admin.qtr);
       downloadCsv(`viva-academy-kvartal-${admin.qtr}.csv`, [['ФИО', 'Логин', 'Аптека / филиал', 'Должность', 'Квартал', 'Сдано за квартал', 'Не сдано', 'Всего тестов', 'Непройденные тесты']]
-        .concat(rows.map(({ u, missing, passedQ }) => [u.name, u.login, u.branch, u.position, quarterLabel(admin.qtr), passedQ, missing.length, COURSES.length, missing.map((c) => c.title).join('; ')])));
+        .concat(rows.map(({ u, missing, passedQ, total }) => [u.name, u.login, u.branch, u.position, quarterLabel(admin.qtr), passedQ, missing.length, total, missing.map((c) => c.title).join('; ')])));
       return;
     }
     if (t.dataset.salesTab) { sales.tab = t.dataset.salesTab; renderSales(); return; }

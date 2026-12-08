@@ -977,6 +977,7 @@ a { color: var(--primary); }
   body.logged-in .nav a, body.logged-in .nav-logout {
     width: 100%; gap: 12px; padding: 11px 12px; border-radius: 10px; font-size: .95rem; text-align: left; white-space: nowrap;
   }
+  body.logged-in .nav a span { white-space: normal; line-height: 1.25; }
   body.logged-in .nav a.active { background: var(--surface-2); color: var(--heading); box-shadow: inset 3px 0 0 var(--brand); font-weight: 600; }
   body.logged-in .nav-logout { margin-top: auto; color: var(--muted); background: none; border: 0; cursor: pointer; font: inherit; }
   body.logged-in .theme-btn { margin: 4px 0 0; width: 100%; border-radius: 10px; }
@@ -1327,3 +1328,4 @@ body.logged-in .footer .disclaimer, body.logged-in .footer__copy { color: var(--
 .prof-info div { display: grid; gap: 2px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
 .prof-info dt { font-size: .82rem; color: var(--muted); }
 .prof-info dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.table tr.is-me td { background: var(--accent-soft); }
