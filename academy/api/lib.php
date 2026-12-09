@@ -505,7 +505,7 @@ function rating(): array
         }
     }
     $rows = [];
-    foreach (q("SELECT id, name, branch FROM users WHERE role IN ('user', 'head') AND active = 1") as $u) {
+    foreach (q("SELECT id, name, branch FROM users WHERE role IN ('user', 'head', 'consultant') AND active = 1") as $u) {
         $list = $best[$u['id']] ?? [];
         if (!$list) {
             continue;
@@ -1052,7 +1052,7 @@ function staff_rows(array $userRows, array $viewer): array
 }
 
 // Роли сотрудников аптек: фармацевт и заведующая (у заведующей ещё «Моя аптека» и обучение для заведующих)
-const STAFF_ROLES = ['user', 'head'];
+const STAFF_ROLES = ['user', 'head', 'consultant'];
 function is_staff(array $u): bool
 {
     return in_array($u['role'], STAFF_ROLES, true);
@@ -1063,7 +1063,7 @@ function heads_course_ids(): array
 {
     $out = [];
     foreach (courses() as $cid => $c) {
-        if (!empty($c['heads'])) {
+        if (!empty($c['heads']) || !empty($c['cons'])) { // и курсы для консультантов
             $out[$cid] = true;
         }
     }

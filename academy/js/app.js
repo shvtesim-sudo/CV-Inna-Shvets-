@@ -5,7 +5,9 @@
   // Курсы для заведующих живут во вкладке «Информация для заведующих» и не входят в общий каталог и прогресс
   const ALL_COURSES = COURSES.slice();
   const HEAD_COURSES = ALL_COURSES.filter((c) => c.heads);
-  for (let i = COURSES.length - 1; i >= 0; i--) if (COURSES[i].heads) COURSES.splice(i, 1);
+  // Курсы для консультантов — во вкладке «Для консультантов»
+  const CONS_COURSES = ALL_COURSES.filter((c) => c.cons);
+  for (let i = COURSES.length - 1; i >= 0; i--) if (COURSES[i].heads || COURSES[i].cons) COURSES.splice(i, 1);
   const CATEGORIES = window.CATEGORIES;
   const STORE_KEY = 'viva-academy-v1';
   const API = 'api/index.php';
@@ -173,10 +175,12 @@
   const isDemo = () => mode === 'server' && user && user.role === 'demo';
   // Заведующая аптекой: фармацевт + «Моя аптека» + обучение для заведующих
   const isHead = () => mode === 'server' && user && user.role === 'head';
-  const isStaffRole = (r) => r === 'user' || r === 'head';
+  const isConsultant = () => mode === 'server' && user && user.role === 'consultant';
+  const isStaffRole = (r) => r === 'user' || r === 'head' || r === 'consultant';
   const canSeeHeads = () => isHead() || canViewAdmin();
-  const coursesFor = (u) => (u.role === 'head' ? COURSES.concat(HEAD_COURSES) : COURSES);
-  const ROLE_LABEL = { admin: ' · администратор', manager: ' · руководитель (просмотр)', demo: ' · демо-доступ', head: ' · заведующая' };
+  const canSeeCons = () => isConsultant() || isHead() || canViewAdmin();
+  const coursesFor = (u) => (u.role === 'head' ? COURSES.concat(HEAD_COURSES) : u.role === 'consultant' ? CONS_COURSES : COURSES);
+  const ROLE_LABEL = { admin: ' · администратор', manager: ' · руководитель (просмотр)', demo: ' · демо-доступ', head: ' · заведующая', consultant: ' · консультант' };
 
   function courseProgress(c) {
     if (!isQuizPassed(c) && legacyRes(c)) return 100;
@@ -2063,7 +2067,7 @@
   }
 
   function viewCourses() {
-    const chips = [['all', 'Все']].concat(Object.entries(CATEGORIES).filter(([k]) => k !== 'heads'))
+    const chips = [['all', 'Все']].concat(Object.entries(CATEGORIES).filter(([k]) => k !== 'heads' && k !== 'consult'))
       .map(([k, v]) => `<button class="chip" data-cat="${k}" aria-pressed="${filter.cat === k}">${esc(v)}</button>`).join('');
     return `
       ${demoBanner()}
@@ -2103,7 +2107,7 @@
       </li>`).join('');
     return `
       <div class="wrap">
-        <div class="crumbs"><a href="#/">Главная</a> / ${c.heads ? '<a href="#/heads">Информация для заведующих</a>' : isOrtho(c) ? '<a href="#/ortho">Ортопедия</a>' : '<a href="#/courses">Курсы</a>'} / ${esc(c.title)}</div>
+        <div class="crumbs"><a href="#/">Главная</a> / ${c.heads ? '<a href="#/heads">Информация для заведующих</a>' : c.cons ? '<a href="#/consultants">Для консультантов</a>' : isOrtho(c) ? '<a href="#/ortho">Ортопедия</a>' : '<a href="#/courses">Курсы</a>'} / ${esc(c.title)}</div>
         <div class="course-head">
           <div>
             <div class="card__icon" aria-hidden="true">${c.icon}</div>
@@ -2141,7 +2145,7 @@
     const nextHref = isLast ? `#/quiz/${c.id}` : `#/lesson/${c.id}/${n + 1}`;
     return `
       <div class="wrap narrow">
-        <div class="crumbs">${c.heads ? '<a href="#/heads">Для заведующих</a>' : isOrtho(c) ? '<a href="#/ortho">Ортопедия</a>' : '<a href="#/courses">Курсы</a>'} / <a href="#/course/${c.id}">${esc(c.title)}</a> / Урок ${n}</div>
+        <div class="crumbs">${c.heads ? '<a href="#/heads">Для заведующих</a>' : c.cons ? '<a href="#/consultants">Для консультантов</a>' : isOrtho(c) ? '<a href="#/ortho">Ортопедия</a>' : '<a href="#/courses">Курсы</a>'} / <a href="#/course/${c.id}">${esc(c.title)}</a> / Урок ${n}</div>
         <article class="lesson">
           <p class="muted" style="margin-bottom:6px">Урок ${n} из ${c.lessons.length} · ${l.minutes} мин</p>
           <h1>${esc(l.title)}</h1>
@@ -2169,7 +2173,7 @@
   }
 
   function quizCrumbs(c) {
-    return `<div class="crumbs">${c.heads ? '<a href="#/heads">Для заведующих</a>' : isOrtho(c) ? '<a href="#/ortho">Ортопедия</a>' : '<a href="#/courses">Курсы</a>'} / <a href="#/course/${c.id}">${esc(c.title)}</a> / Тест</div>`;
+    return `<div class="crumbs">${c.heads ? '<a href="#/heads">Для заведующих</a>' : c.cons ? '<a href="#/consultants">Для консультантов</a>' : isOrtho(c) ? '<a href="#/ortho">Ортопедия</a>' : '<a href="#/courses">Курсы</a>'} / <a href="#/course/${c.id}">${esc(c.title)}</a> / Тест</div>`;
   }
 
   function viewQuiz(c) {
@@ -2313,6 +2317,11 @@
             <h3>Курсы</h3>
             <ul class="row-list">${rows}</ul>
             ${externalHtml(state.external || [])}
+            ${isConsultant() || isHead() ? `<h3 class="ext-title">Обучение консультанта</h3>
+              <p class="muted small">Сдано ${CONS_COURSES.filter(isPassed).length} из ${CONS_COURSES.length}.</p>
+              <ul class="row-list">${CONS_COURSES.map((c) => `<li><span class="card__icon" aria-hidden="true">${c.icon}</span><div class="grow"><b>${esc(c.title)}</b>${progressBar(courseProgress(c))}</div>
+                <a class="btn btn--sm ${isPassed(c) ? 'btn--primary' : 'btn--ghost'}" href="${nextStepFor(c).href}">${isPassed(c) ? 'Сертификат' : nextStepFor(c).label}</a></li>`).join('')}</ul>
+              <div class="btn-row"><a class="btn btn--ghost btn--sm" href="#/consultants">Для консультантов</a></div>` : ''}
             ${isHead() ? `<h3 class="ext-title">Обучение для заведующих</h3>
               <p class="muted small">Сдано ${HEAD_COURSES.filter(isPassed).length} из ${HEAD_COURSES.length}.</p>
               <ul class="row-list">${HEAD_COURSES.map((c) => `<li><span class="card__icon" aria-hidden="true">${c.icon}</span><div class="grow"><b>${esc(c.title)}</b>${progressBar(courseProgress(c))}</div>
@@ -2525,6 +2534,154 @@
         </tr>`).join('') || '<tr><td colspan="5" class="muted">Нет сотрудников.</td></tr>'}</tbody>
       </table></div>`;
   }
+
+  /* ───────────── Раздел «Для консультантов»: стажировка, курсы, самопроверка, документы ───────────── */
+  const CONS_DAYS = [
+    ['День 1. Адаптация в «Вивафарм»', 'Структура подразделения, обязанности, распорядок, охрана труда и пожарная безопасность, санитарные требования, материальная ответственность, стандарты обслуживания, проекты, акции, бонусные товары, планы продаж, показатели консультанта, расположение категорий.', 'Устный опрос и ориентация по подразделению'],
+    ['День 2. Космецевтика и диагностика потребности', 'Типы и состояния кожи: обезвоженность, чувствительность, акне, возрастные изменения, пигментация; этапы ухода; активные компоненты.', 'Не менее 7 ситуаций: потребность → вопросы → тип/состояние → этапы ухода'],
+    ['День 3. Бренды — часть I', 'Обязательные бренды: позиционирование, линейки, цвета, назначение, активы, ключевые продукты, преимущества, ценовой сегмент. Матрица изучения бренда.', 'Матрица бренда'],
+    ['День 4. Бренды — часть II', 'Ключевые продукты, сравнение линеек, подбор по потребности, аналоги, различия брендов, варианты разной стоимости.', 'Не менее 10 запросов — найти продукт на полке'],
+    ['День 5. Бренды — часть III. Комплексный подбор', 'Уход для сухой, жирной, комбинированной, чувствительной, обезвоженной, проблемной, возрастной кожи и кожи с пигментацией: минимальный и оптимальный комплекс, альтернативный бренд.', 'Паспорт знаний и практическая проверка'],
+    ['День 6. Дополнительный ассортимент', 'Волосы (выпадение, перхоть, жирность, сухость, повреждение), полость рта (Biorepair, PresiDENT, Revyline, щётки, ершики, нити, ирригаторы), детский ассортимент.', 'Промежуточный контроль'],
+    ['День 7. Ортопедия, трикотаж, медтехника, реабилитация', 'Крейт и другие бренды, бандажи, ортезы, снятие мерок, компрессионный трикотаж, тонометры, глюкометры, небулайзеры, ходунки, трости, костыли, противопролежневые матрасы, гарантийные документы.', 'Обязательная практическая демонстрация'],
+    ['День 8. Техника продаж', 'Контакт → потребность → вопросы → подбор → презентация → аргументация → комплекс → возражение → завершение продажи.', 'Не менее 10 ролевых кейсов, чек-лист техники продаж'],
+    ['День 9. Приёмочный контроль, выкладка и 1С', 'Приём товара, упаковка, маркировка, сроки, хранение, выкладка, планограммы, ротация, FEFO, ценники; поиск товара, наличие, сроки и неликвиды в 1С, отчёты.', 'Практическая проверка'],
+    ['День 10. Кассовая дисциплина', 'Касса, чек, наличный и безналичный расчёт, POS-терминал, мобильный платёж, остаток кассы, Z-отчёт, кассовая книга, инкассация, средний чек.', 'Чек-лист кассовых навыков'],
+    ['День 11. Самостоятельная работа', 'Контакт, выявление потребности, вопросы, ассортимент, бренды.', 'Лист оценки самостоятельной работы'],
+    ['День 12. Самостоятельная работа', 'Подбор, аргументация, комплекс, дополнительное предложение, аналоги, работа с возражениями.', 'Лист оценки самостоятельной работы'],
+    ['День 13. Самостоятельная работа', 'Полный цикл: покупатель → консультация → продажа → касса.', 'Лист оценки самостоятельной работы'],
+    ['День 14. Итоговая аттестация', 'Итоговый тест, практические кейсы, работа с полкой, реальная консультация, проверка операционных навыков.', 'Итоговый оценочный лист, заключение наставника, решение о допуске']
+  ];
+  const CONS_ENTRY = [
+    ['Типы кожи', 'cons_skin'], ['Состояния кожи', 'cons_skin'], ['Этапы ухода', 'cons_skin'], ['Активные компоненты', 'cons_skin'],
+    ['Косметические бренды', 'cons_brand'], ['Подбор косметического ухода', 'cons_brand'], ['Волосы и кожа головы', 'cons_assortment'],
+    ['Полость рта', 'cons_assortment'], ['Детский ассортимент', 'cons_assortment'], ['Ортопедия', 'cons_assortment'],
+    ['Компрессионный трикотаж', 'cons_assortment'], ['Медицинская техника', 'cons_assortment'], ['Реабилитация', 'cons_assortment'],
+    ['Выявление потребности', 'cons_sales'], ['Техника продаж', 'cons_sales'], ['Комплексная продажа', 'cons_sales'],
+    ['Работа с возражениями', 'cons_sales'], ['Кассовые операции', 'cons_operations'], ['Работа в 1С', 'cons_operations'], ['Приёмка и выкладка', 'cons_operations']
+  ];
+  const CONS_DOCS = [
+    ['reglament-stazhirovki-konsultanta.pdf', 'Регламент организации и прохождения стажировки консультантов', 'Порядок стажировки, этапы, документы, аттестация, критерии допуска'],
+    ['programma-stazhirovki-14-dney.pdf', 'Программа стажировки консультанта с опытом — 14 рабочих дней', 'Приложение № 2: план по дням'],
+    ['list-vhodnogo-testirovaniya.pdf', 'Лист входного тестирования', 'Приложение № 5: 20 блоков по 0–3 балла'],
+    ['matrica-izucheniya-brenda.pdf', 'Матрица изучения косметического бренда', 'Приложение № 3: заполняется по каждому бренду'],
+    ['pasport-znaniy-konsultanta.pdf', 'Паспорт знаний консультанта по косметическим брендам', 'Приложение № 4: уровни, карта компетенций, проверки']
+  ];
+  const consKey = (k) => `viva-cons-${k}-${user ? user.id : 0}`;
+  const consLoad = (k, def) => { try { const v = JSON.parse(localStorage.getItem(consKey(k)) || 'null'); return v || def; } catch (e) { return def; } };
+  const consSave = (k, v) => { try { localStorage.setItem(consKey(k), JSON.stringify(v)); } catch (e) { /* без хранилища */ } };
+  const ENTRY_LEVELS = [[48, 'хороший исходный уровень'], [36, 'базовый уровень'], [21, 'начальный уровень'], [0, 'низкий уровень']];
+
+  function viewConsultants() {
+    const done = CONS_COURSES.filter(isPassed).length;
+    const docs = CONS_DOCS.map(([f, t, d]) => `<li><a class="ortho-video ortho-video--doc" href="consultants/${f}?v=${window.APP_VERSION || ''}" target="_blank" rel="noopener"><span class="ortho-video__play" aria-hidden="true">PDF</span><span>${esc(t)}<small>${esc(d)}</small></span></a></li>`).join('');
+    return `
+      <div class="wrap cons">
+        <div class="crumbs"><a href="#/">Главная</a> / Для консультантов</div>
+        <div class="section__head"><div><h1 style="margin:0">Для консультантов</h1>
+          <p>Всё для стажировки и работы консультанта «Вивафарм» по Регламенту стажировки: план по дням, курсы с тестами, самопроверка по листу входного тестирования, уровни Паспорта знаний и бланки для наставника.${isConsultant() ? ` Ваши курсы: сдано <b>${done}</b> из ${CONS_COURSES.length}.` : ''}</p></div></div>
+        <div class="filters" role="group" aria-label="Разделы">
+          <a class="chip" href="#cons-plan" data-cons-jump>План стажировки</a><a class="chip" href="#cons-courses" data-cons-jump>Курсы</a><a class="chip" href="#cons-entry" data-cons-jump>Самопроверка</a><a class="chip" href="#cons-levels" data-cons-jump>Уровни и оценка</a><a class="chip" href="#cons-docs" data-cons-jump>Документы</a>
+        </div>
+
+        <section class="panel cons-sec" id="cons-plan">
+          <h2>Стажировка</h2>
+          <div class="cons-programs">
+            <div><b>22 рабочих дня</b><span>Консультант без опыта в beauty-продажах или с недостаточным уровнем по входному тестированию</span></div>
+            <div><b>14 рабочих дней</b><span>Консультант с подтверждённым опытом в beauty-ритейле, косметике, аптечном или смежном ассортименте</span></div>
+          </div>
+          <p class="small muted">Допуск к самостоятельной работе даёт не число отработанных дней, а подтверждённое на практике освоение программы. Опыт не освобождает от входного тестирования, изучения брендов, проверки навыков и итоговой аттестации.</p>
+          <h3 style="margin-top:18px">План на 14 рабочих дней <small class="muted" id="cons-days-count"></small></h3>
+          <div id="cons-days-bar"></div>
+          <ol class="cons-days">${CONS_DAYS.map(([t, what, ctrl], i) => `<li><label class="check"><input type="checkbox" data-cons-day="${i}"> <b>${esc(t)}</b></label><p class="small">${esc(what)}</p><p class="small muted">Контроль: ${esc(ctrl)}</p></li>`).join('')}</ol>
+          <p class="small muted">Отметки сохраняются на этом устройстве. Официально прохождение фиксирует наставник в ежедневном листе стажировки.</p>
+        </section>
+
+        <section class="cons-sec" id="cons-courses">
+          <h2 style="margin:28px 0 12px">Курсы консультанта</h2>
+          <div class="grid">${CONS_COURSES.map(courseCard).join('')}</div>
+        </section>
+
+        <section class="panel cons-sec" id="cons-entry" style="margin-top:28px">
+          <h2>Самопроверка по листу входного тестирования</h2>
+          <p class="small">Оцените себя по каждому блоку: <b>0</b> — знаний нет, <b>1</b> — начальный, <b>2</b> — базовый, <b>3</b> — уверенный уровень. Сайт посчитает сумму из 60 и подскажет, какие курсы пройти в первую очередь.</p>
+          <div class="cons-entry">${CONS_ENTRY.map(([t], i) => `<div class="cons-entry__row"><span>${i + 1}. ${esc(t)}</span><span class="cons-entry__btns" role="radiogroup" aria-label="${esc(t)}">${[0, 1, 2, 3].map((v) => `<button type="button" class="chip" data-cons-entry="${i}" data-v="${v}" aria-pressed="false">${v}</button>`).join('')}</span></div>`).join('')}</div>
+          <div class="cons-entry__result" id="cons-entry-result" aria-live="polite"></div>
+          <p class="small muted">Это самопроверка для подготовки. Официальное входное тестирование проводит наставник; его результат не освобождает от обязательных этапов стажировки.</p>
+        </section>
+
+        <section class="panel cons-sec" id="cons-levels" style="margin-top:18px">
+          <h2>Уровни и оценка</h2>
+          <div class="cons-levels">
+            <div><h3>Уровень по бренду (Паспорт знаний)</h3><ul class="small">
+              <li><b>0 — не изучен.</b></li><li><b>1 — ознакомлен:</b> знает назначение и линейки, нужна помощь наставника.</li>
+              <li><b>2 — освоен:</b> подбирает по потребности, собирает базовый комплекс, самостоятельно по типовым запросам.</li>
+              <li><b>3 — уверенное владение:</b> сравнивает линейки, предлагает альтернативы, работает с возражениями.</li></ul></div>
+            <div><h3>Оценка знания бренда — 30 баллов</h3><ul class="small">
+              <li><b>27–30</b> — освоен, готов консультировать самостоятельно.</li><li><b>23–26</b> — освоен, нужна точечная доработка.</li>
+              <li><b>18–22</b> — повторное обучение.</li><li><b>менее 18</b> — самостоятельная консультация по бренду не допускается.</li></ul>
+              <p class="small muted">Карта компетенций по бренду — 25 показателей, максимум 50 баллов.</p></div>
+            <div><h3>Общий уровень консультанта</h3><ul class="small">
+              <li><b>A — стажёр:</b> работает под контролем наставника.</li><li><b>B — консультант:</b> самостоятельно по освоенным брендам.</li>
+              <li><b>C — уверенный консультант:</b> несколько брендов, комплексы, альтернативы, возражения.</li>
+              <li><b>D — эксперт beauty:</b> сложные запросы в пределах компетенции, может быть наставником после назначения.</li></ul></div>
+            <div><h3>Красные флаги</h3><ul class="small">
+              <li>Не выявляет потребность, рекомендует только по цене.</li><li>Путает линейки, тип и состояние кожи.</li>
+              <li>Не понимает активы и последовательность ухода.</li><li>Даёт необоснованные обещания результата.</li>
+              <li>Механически навязывает дополнительные товары.</li><li>Выходит за пределы компетенции консультанта.</li></ul></div>
+          </div>
+        </section>
+
+        <section class="panel cons-sec" id="cons-docs" style="margin:18px 0 48px">
+          <h2>Документы стажировки</h2>
+          <p class="small">Регламент и бланки для наставника и стажёра — откройте и распечатайте.</p>
+          <ul class="ortho-videos">${docs}</ul>
+        </section>
+      </div>`;
+  }
+
+  function renderConsDays() {
+    const done = consLoad('days', []);
+    document.querySelectorAll('[data-cons-day]').forEach((cb) => { cb.checked = done.includes(Number(cb.dataset.consDay)); });
+    const n = done.length;
+    const cnt = document.getElementById('cons-days-count');
+    if (cnt) cnt.textContent = `· отмечено ${n} из ${CONS_DAYS.length}`;
+    const bar = document.getElementById('cons-days-bar');
+    if (bar) bar.innerHTML = progressBar(Math.round((n / CONS_DAYS.length) * 100));
+  }
+  function renderConsEntry() {
+    const vals = consLoad('entry', {});
+    document.querySelectorAll('[data-cons-entry]').forEach((b) => b.setAttribute('aria-pressed', String(vals[b.dataset.consEntry] === Number(b.dataset.v))));
+    const box = document.getElementById('cons-entry-result');
+    if (!box) return;
+    const answered = Object.keys(vals).length;
+    if (!answered) { box.innerHTML = ''; return; }
+    const sum = Object.values(vals).reduce((a, b) => a + b, 0);
+    const level = ENTRY_LEVELS.find(([min]) => sum >= min)[1];
+    const weak = CONS_ENTRY.map(([t, cid], i) => ({ t, cid, v: vals[i] })).filter((x) => x.v !== undefined && x.v <= 1);
+    const recIds = Array.from(new Set(weak.map((x) => x.cid)));
+    box.innerHTML = `<p><b>${sum} из 60</b>${answered < CONS_ENTRY.length ? ` <span class="muted small">(оценено ${answered} из ${CONS_ENTRY.length} блоков)</span>` : ''} — ${level}.</p>
+      ${weak.length ? `<p class="small">Требуют усиленного обучения: ${weak.map((x) => esc(x.t)).join(', ')}.</p>
+        <p class="small">Начните с курсов: ${recIds.map((id) => { const c = findCourse(id); return c ? `<a href="#/course/${id}">${esc(c.title)}</a>` : ''; }).join(' · ')}</p>` : '<p class="small">Слабых блоков нет — отличная основа для стажировки.</p>'}
+      <button type="button" class="btn btn--ghost btn--sm" data-cons-entry-reset>Сбросить самопроверку</button>`;
+  }
+  function initConsultants() { renderConsDays(); renderConsEntry(); }
+  document.addEventListener('change', (e) => {
+    const cb = e.target.closest('[data-cons-day]');
+    if (!cb) return;
+    const i = Number(cb.dataset.consDay);
+    const done = consLoad('days', []).filter((x) => x !== i);
+    if (cb.checked) done.push(i);
+    consSave('days', done);
+    renderConsDays();
+  });
+  document.addEventListener('click', (e) => {
+    const j = e.target.closest('[data-cons-jump]');
+    if (j) { e.preventDefault(); const el = document.querySelector(j.getAttribute('href')); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    const b = e.target.closest('[data-cons-entry]');
+    if (b) { const vals = consLoad('entry', {}); vals[b.dataset.consEntry] = Number(b.dataset.v); consSave('entry', vals); renderConsEntry(); return; }
+    if (e.target.closest('[data-cons-entry-reset]')) { consSave('entry', {}); renderConsEntry(); }
+  });
 
   /* ───────────── Заведующая: «Информация для заведующих» и «Моя аптека» ───────────── */
   function viewHeads() {
@@ -2831,6 +2988,7 @@
         <div class="field-row">
           <div class="field"><label for="u-role">Роль</label><select id="u-role" name="role">
             <option value="user" ${u.role === 'user' ? 'selected' : ''}>Сотрудник</option>
+            <option value="consultant" ${u.role === 'consultant' ? 'selected' : ''}>Консультант — раздел «Для консультантов»: стажировка, бренды, продажи</option>
             <option value="head" ${u.role === 'head' ? 'selected' : ''}>Заведующая аптекой — видит прогресс своей аптеки и обучение для заведующих</option>
             <option value="manager" ${u.role === 'manager' ? 'selected' : ''}>Руководитель — только просмотр результатов</option>
             <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Администратор — полный доступ</option>
@@ -3098,10 +3256,12 @@
     else if (page === 'xcert' && id) { html = viewExtCertificate(decodeURIComponent(id)); nav = 'profile'; }
     else if (page === 'heads' && canSeeHeads()) html = viewHeads();
     else if (page === 'mypharmacy' && isHead()) html = viewMyPharmacy();
+    else if (page === 'consultants' && canSeeCons()) html = viewConsultants();
     else if (c && c.heads && !canSeeHeads() && ['course', 'lesson', 'quiz', 'certificate'].includes(page)) html = viewNotFound();
-    else if (c && page === 'course') { html = viewCourse(c); nav = c.heads ? 'heads' : isOrtho(c) ? 'ortho' : 'courses'; }
-    else if (c && page === 'lesson') { html = viewLesson(c, parseInt(n, 10)); nav = c.heads ? 'heads' : isOrtho(c) ? 'ortho' : 'courses'; }
-    else if (c && page === 'quiz') { html = viewQuiz(c); nav = c.heads ? 'heads' : isOrtho(c) ? 'ortho' : 'courses'; }
+    else if (c && c.cons && !canSeeCons() && ['course', 'lesson', 'quiz', 'certificate'].includes(page)) html = viewNotFound();
+    else if (c && page === 'course') { html = viewCourse(c); nav = c.heads ? 'heads' : c.cons ? 'consultants' : isOrtho(c) ? 'ortho' : 'courses'; }
+    else if (c && page === 'lesson') { html = viewLesson(c, parseInt(n, 10)); nav = c.heads ? 'heads' : c.cons ? 'consultants' : isOrtho(c) ? 'ortho' : 'courses'; }
+    else if (c && page === 'quiz') { html = viewQuiz(c); nav = c.heads ? 'heads' : c.cons ? 'consultants' : isOrtho(c) ? 'ortho' : 'courses'; }
     else if (c && page === 'certificate') { html = viewCertificate(c); nav = 'profile'; }
     else html = viewNotFound();
 
@@ -3116,6 +3276,7 @@
     if (page === 'materials' && mode === 'server') { if (mats.list) renderMaterials(); loadMaterials(); }
     if (page === 'sales' && mode === 'server') loadSales(Number(id) || 0);
     if (page === 'mypharmacy' && isHead()) { team.open = null; loadMyPharmacy(); }
+    if (page === 'consultants' && canSeeCons()) initConsultants();
     if (page === 'profile' && mode === 'server') loadProfileSales();
     if (page === 'events' && mode === 'server') { if (evs.data) renderEvents(); loadEvents(); }
     if (page === 'profile' && mode === 'server') renderTgPanel();
@@ -3136,7 +3297,7 @@
     document.querySelectorAll('[data-nav]').forEach((a) => {
       a.classList.toggle('active', a.dataset.nav === active);
       a.hidden = loggedOut || (a.dataset.nav === 'admin' && !canViewAdmin()) || (['materials', 'events', 'sales'].includes(a.dataset.nav) && mode !== 'server')
-        || (a.dataset.nav === 'mypharmacy' && !isHead()) || (a.dataset.nav === 'heads' && !canSeeHeads());
+        || (a.dataset.nav === 'mypharmacy' && !isHead()) || (a.dataset.nav === 'heads' && !canSeeHeads()) || (a.dataset.nav === 'consultants' && !canSeeCons());
     });
     document.querySelector('.nav-logout').hidden = !(mode === 'server' && user);
     document.getElementById('nav').classList.remove('open');
