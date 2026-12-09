@@ -2141,7 +2141,7 @@
     const nextHref = isLast ? `#/quiz/${c.id}` : `#/lesson/${c.id}/${n + 1}`;
     return `
       <div class="wrap narrow">
-        <div class="crumbs"><a href="#/courses">Курсы</a> / <a href="#/course/${c.id}">${esc(c.title)}</a> / Урок ${n}</div>
+        <div class="crumbs">${c.heads ? '<a href="#/heads">Для заведующих</a>' : isOrtho(c) ? '<a href="#/ortho">Ортопедия</a>' : '<a href="#/courses">Курсы</a>'} / <a href="#/course/${c.id}">${esc(c.title)}</a> / Урок ${n}</div>
         <article class="lesson">
           <p class="muted" style="margin-bottom:6px">Урок ${n} из ${c.lessons.length} · ${l.minutes} мин</p>
           <h1>${esc(l.title)}</h1>
@@ -2169,7 +2169,7 @@
   }
 
   function quizCrumbs(c) {
-    return `<div class="crumbs"><a href="#/courses">Курсы</a> / <a href="#/course/${c.id}">${esc(c.title)}</a> / Тест</div>`;
+    return `<div class="crumbs">${c.heads ? '<a href="#/heads">Для заведующих</a>' : isOrtho(c) ? '<a href="#/ortho">Ортопедия</a>' : '<a href="#/courses">Курсы</a>'} / <a href="#/course/${c.id}">${esc(c.title)}</a> / Тест</div>`;
   }
 
   function viewQuiz(c) {
@@ -2533,9 +2533,14 @@
       <div class="wrap">
         <div class="crumbs"><a href="#/">Главная</a> / Информация для заведующих</div>
         <div class="section__head"><div><h1 style="margin:0">Информация для заведующих</h1>
-          <p>Обучение для заведующих аптеками: команда, план и продажи, стандарты обслуживания, порядок в аптеке. В каждом курсе — уроки и итоговый тест на 20 вопросов, за сданный тест — сертификат.${isHead() ? ` Ваш прогресс: сдано <b>${done}</b> из ${HEAD_COURSES.length}.` : ''}</p></div>
+          <p>Обучение для заведующих аптеками по программе дисциплины «Управление и экономика фармации», адаптированное к практике Вивафарм: команда и менеджмент, экономика аптеки, ассортимент и запасы, маркетинг и мерчандайзинг, план и продажи, стандарты обслуживания, порядок в аптеке. В каждом курсе — уроки с формулами и примерами и итоговый тест на 20 вопросов, за сданный тест — сертификат.${isHead() ? ` Ваш прогресс: сдано <b>${done}</b> из ${HEAD_COURSES.length}.` : ''}</p></div>
           ${isHead() ? '<a class="btn btn--ghost btn--sm" href="#/mypharmacy">Моя аптека →</a>' : ''}</div>
-        <div class="grid" style="margin-bottom:48px">${HEAD_COURSES.map(courseCard).join('')}</div>
+        ${[['Люди и управление', ['heads_team', 'heads_management', 'heads_service']], ['Экономика и товар', ['heads_economics', 'heads_stock', 'heads_plan', 'heads_marketing', 'heads_order']]].map(([t, ids]) => {
+          const list = ids.map((id) => HEAD_COURSES.find((c) => c.id === id)).filter(Boolean);
+          return list.length ? `<h2 style="margin:28px 0 12px">${t}</h2><div class="grid">${list.map(courseCard).join('')}</div>` : '';
+        }).join('')}
+        ${HEAD_COURSES.filter((c) => !['heads_team', 'heads_management', 'heads_service', 'heads_economics', 'heads_stock', 'heads_plan', 'heads_marketing', 'heads_order'].includes(c.id)).map(courseCard).join('')}
+        <div style="margin-bottom:48px"></div>
       </div>`;
   }
 
