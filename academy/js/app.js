@@ -721,8 +721,8 @@
         <div class="law-doc__foot">
           ${/^law\/[\w.-]+\.pdf$/.test(d.file || '') ? `<a class="btn btn--primary btn--sm" href="${esc(d.file)}?v=${window.APP_VERSION || ''}" target="_blank" rel="noopener">Открыть текст (PDF)</a>` : ''}
           ${url ? (internal ? `<a class="btn btn--primary btn--sm" href="${esc(url)}">Изучить и пройти тест</a>`
-            : `<a class="btn ${d.file ? 'btn--ghost' : 'btn--primary'} btn--sm" href="${esc(url)}" target="_blank" rel="noopener">${d.file ? 'На официальном сайте' : 'Открыть документ'}</a>`) : d.file ? '' : '<span class="badge">Ссылка уточняется</span>'}
-          ${internal ? '' : `<span class="small muted">${d.checked ? 'Редакция сверена: ' + esc(d.checked) : 'Редакция не сверена'}</span>`}
+            : `<a class="btn ${d.file ? 'btn--ghost' : 'btn--primary'} btn--sm" href="${esc(url)}" target="_blank" rel="noopener">${d.file ? 'На официальном сайте' : 'Открыть документ'}</a>`) : ''}
+          ${!internal && d.checked ? `<span class="small muted">Редакция сверена: ${esc(d.checked)}</span>` : ''}
         </div>
       </article>`;
     }).join('');
