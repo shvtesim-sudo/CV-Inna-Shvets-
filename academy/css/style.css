@@ -1329,3 +1329,21 @@ body.logged-in .footer .disclaimer, body.logged-in .footer__copy { color: var(--
 .prof-info dt { font-size: .82rem; color: var(--muted); }
 .prof-info dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .table tr.is-me td { background: var(--accent-soft); }
+
+/* Раздел «Для консультантов» */
+.cons-sec { scroll-margin-top: 90px; }
+.cons-programs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; margin: 8px 0; }
+.cons-programs div { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; background: var(--surface-2); }
+.cons-programs b { display: block; font-size: 1.15rem; }
+.cons-programs span { font-size: .9rem; color: var(--muted); }
+.cons-days { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
+.cons-days li { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
+.cons-days li p { margin: 4px 0 0 28px; }
+.cons-entry { display: grid; gap: 6px; margin: 10px 0; }
+.cons-entry__row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.cons-entry__btns { display: flex; gap: 6px; }
+.cons-entry__btns .chip { min-width: 40px; justify-content: center; }
+.cons-entry__result { margin: 10px 0; }
+.cons-levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+.cons-levels h3 { font-size: 1rem; margin: 0 0 6px; }
+.cons-levels ul { margin: 0; padding-left: 1.2em; }

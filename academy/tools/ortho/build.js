@@ -64,6 +64,7 @@ const out = `// Сгенерировано tools/ortho/build.js из tools/ortho
 (function () {
   window.CATEGORIES.ortho = 'Ортопедия';
   window.CATEGORIES.heads = 'Для заведующих';
+  window.CATEGORIES.consult = 'Для консультантов';
   const BLOCKS = ${JSON.stringify(ORTHO, null, 1)};
   window.ORTHO = Object.assign(${JSON.stringify(META)}, { blocks: BLOCKS.map((c) => c.id), notes: ${JSON.stringify(NOTES, null, 1)} });
   BLOCKS.forEach((c) => window.COURSES.push(c));

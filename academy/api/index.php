@@ -99,7 +99,7 @@ if ($action === 'me') {
         // Номер выкладки: по нему открытая страница узнаёт, что вышла новая версия
         // Сводные цифры для главной — только вошедшим сотрудникам, без персональных данных
         'stats' => $u ? [
-            'staff' => (int)q("SELECT COUNT(*) FROM users WHERE role IN ('user', 'head') AND active = 1")->fetchColumn(),
+            'staff' => (int)q("SELECT COUNT(*) FROM users WHERE role IN ('user', 'head', 'consultant') AND active = 1")->fetchColumn(),
             'certs' => (int)q('SELECT COUNT(*) FROM quiz_results WHERE passed_at IS NOT NULL')->fetchColumn() + external_passed_total(),
         ] : null,
         'version' => is_file(__DIR__ . '/version.txt') ? trim((string)file_get_contents(__DIR__ . '/version.txt')) : '',
@@ -537,7 +537,7 @@ switch ($action) {
             json_out(['branch' => '', 'users' => []]);
         }
         $rows = [];
-        foreach (q("SELECT * FROM users WHERE role IN ('user', 'head') AND archived_at IS NULL ORDER BY name")->fetchAll() as $r) {
+        foreach (q("SELECT * FROM users WHERE role IN ('user', 'head', 'consultant') AND archived_at IS NULL ORDER BY name")->fetchAll() as $r) {
             if (pharm_group_key((string)$r['branch']) === $key) {
                 $rows[] = $r;
             }
@@ -557,7 +557,7 @@ switch ($action) {
         $id = (int)(input()['id'] ?? 0);
         $login = mb_strtolower(str_in('login'));
         $name = str_in('name');
-        $role = in_array(str_in('role'), ['admin', 'manager', 'demo', 'head'], true) ? str_in('role') : 'user';
+        $role = in_array(str_in('role'), ['admin', 'manager', 'demo', 'head', 'consultant'], true) ? str_in('role') : 'user';
         $active = !empty(input()['active']) ? 1 : 0;
         $password = (string)(input()['password'] ?? '');
         if (!valid_login($login) || $name === '') {
@@ -721,7 +721,7 @@ switch ($action) {
         if (require_viewer()['role'] === 'demo') {
             fail(403, 'demo', 'В демо-доступе выгрузка с данными сотрудников недоступна.');
         }
-        $list = array_diff_key(courses(), heads_course_ids()); // курсы для заведующих — не в общем прогрессе
+        $list = array_diff_key(courses(), heads_course_ids()); // курсы для заведующих и консультантов — не в общем прогрессе
         $lessons = [];
         foreach (q('SELECT user_id, course_id, COUNT(*) AS n FROM lesson_progress GROUP BY user_id, course_id') as $r) {
             $lessons[$r['user_id']][$r['course_id']] = (int)$r['n'];
@@ -747,7 +747,7 @@ switch ($action) {
             $head[] = $c['title'];
         }
         fputcsv($out, $head, ';');
-        foreach (q("SELECT * FROM users WHERE role IN ('user', 'head') ORDER BY CASE WHEN archived_at IS NULL THEN 0 ELSE 1 END, branch, name") as $u) {
+        foreach (q("SELECT * FROM users WHERE role IN ('user', 'head', 'consultant') ORDER BY CASE WHEN archived_at IS NULL THEN 0 ELSE 1 END, branch, name") as $u) {
             $sum = 0;
             $certs = 0;
             $old = $extPassed[$u['id']] ?? [];
