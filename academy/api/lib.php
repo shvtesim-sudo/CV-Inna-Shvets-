@@ -1063,7 +1063,7 @@ function heads_course_ids(): array
 {
     $out = [];
     foreach (courses() as $cid => $c) {
-        if (!empty($c['heads']) || !empty($c['cons'])) { // и курсы для консультантов
+        if (!empty($c['heads']) || !empty($c['cons']) || !empty($c['newb'])) { // и курсы для консультантов и новых фармацевтов
             $out[$cid] = true;
         }
     }

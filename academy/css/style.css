@@ -1347,3 +1347,4 @@ body.logged-in .footer .disclaimer, body.logged-in .footer__copy { color: var(--
 .cons-levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
 .cons-levels h3 { font-size: 1rem; margin: 0 0 6px; }
 .cons-levels ul { margin: 0; padding-left: 1.2em; }
+.newb-block { font-size: 1rem; margin: 18px 0 4px; }
