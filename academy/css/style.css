@@ -1348,3 +1348,13 @@ body.logged-in .footer .disclaimer, body.logged-in .footer__copy { color: var(--
 .cons-levels h3 { font-size: 1rem; margin: 0 0 6px; }
 .cons-levels ul { margin: 0; padding-left: 1.2em; }
 .newb-block { font-size: 1rem; margin: 18px 0 4px; }
+.cons-test { margin-top: 14px; }
+.cons-test h3 { font-size: 1.05rem; }
+.cons-test__list { padding-left: 1.4em; display: grid; gap: 10px; }
+.cons-test__list p { margin: 0 0 6px; }
+.cons-test__opts { display: grid; gap: 6px; }
+.cons-test__opt { text-align: left; font: inherit; font-size: .92rem; color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; cursor: pointer; }
+.cons-test__opt:disabled { cursor: default; }
+.cons-test__opt.is-right { border-color: #2e8b57; background: rgba(46, 139, 87, .12); }
+.cons-test__opt.is-wrong { border-color: #c0392b; background: rgba(192, 57, 43, .12); }
+.cons-check { margin-top: 6px; }
