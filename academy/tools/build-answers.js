@@ -14,7 +14,7 @@ vm.runInNewContext(fs.readFileSync(path.join(root, 'js/data-ortho.js'), 'utf8'),
 const lines = sandbox.window.COURSES.map((c) => {
   const keys = c.quiz.map((q) => q.correct).join(', ');
   const title = c.title.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-  return `  '${c.id}' => ['title' => '${title}', 'lessons' => ${c.lessons.length}, 'answers' => [${keys}]${c.legacy ? `, 'legacy' => '${c.legacy.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'` : ''}${c.heads ? ", 'heads' => true" : ''}${c.cons ? ", 'cons' => true" : ''}],`;
+  return `  '${c.id}' => ['title' => '${title}', 'lessons' => ${c.lessons.length}, 'answers' => [${keys}]${c.legacy ? `, 'legacy' => '${c.legacy.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'` : ''}${c.heads ? ", 'heads' => true" : ''}${c.cons ? ", 'cons' => true" : ''}${c.newb ? ", 'newb' => true" : ''}],`;
 });
 
 const php = `<?php

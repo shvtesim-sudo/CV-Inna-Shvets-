@@ -7,7 +7,9 @@
   const HEAD_COURSES = ALL_COURSES.filter((c) => c.heads);
   // Курсы для консультантов — во вкладке «Для консультантов»
   const CONS_COURSES = ALL_COURSES.filter((c) => c.cons);
-  for (let i = COURSES.length - 1; i >= 0; i--) if (COURSES[i].heads || COURSES[i].cons) COURSES.splice(i, 1);
+  // Курсы стажировки новых фармацевтов — во вкладке «Для новых фармацевтов»
+  const NEWB_COURSES = ALL_COURSES.filter((c) => c.newb);
+  for (let i = COURSES.length - 1; i >= 0; i--) if (COURSES[i].heads || COURSES[i].cons || COURSES[i].newb) COURSES.splice(i, 1);
   const CATEGORIES = window.CATEGORIES;
   const STORE_KEY = 'viva-academy-v1';
   const API = 'api/index.php';
@@ -179,6 +181,7 @@
   const isStaffRole = (r) => r === 'user' || r === 'head' || r === 'consultant';
   const canSeeHeads = () => isHead() || canViewAdmin();
   const canSeeCons = () => isConsultant() || isHead() || canViewAdmin();
+  const canSeeNewb = () => (mode === 'server' && user && (user.role === 'user' || user.role === 'head')) || canViewAdmin();
   const coursesFor = (u) => (u.role === 'head' ? COURSES.concat(HEAD_COURSES) : u.role === 'consultant' ? CONS_COURSES : COURSES);
   const ROLE_LABEL = { admin: ' · администратор', manager: ' · руководитель (просмотр)', demo: ' · демо-доступ', head: ' · заведующая', consultant: ' · консультант' };
 
@@ -2067,7 +2070,7 @@
   }
 
   function viewCourses() {
-    const chips = [['all', 'Все']].concat(Object.entries(CATEGORIES).filter(([k]) => k !== 'heads' && k !== 'consult'))
+    const chips = [['all', 'Все']].concat(Object.entries(CATEGORIES).filter(([k]) => k !== 'heads' && k !== 'consult' && k !== 'newbie'))
       .map(([k, v]) => `<button class="chip" data-cat="${k}" aria-pressed="${filter.cat === k}">${esc(v)}</button>`).join('');
     return `
       ${demoBanner()}
@@ -2107,7 +2110,7 @@
       </li>`).join('');
     return `
       <div class="wrap">
-        <div class="crumbs"><a href="#/">Главная</a> / ${c.heads ? '<a href="#/heads">Информация для заведующих</a>' : c.cons ? '<a href="#/consultants">Для консультантов</a>' : isOrtho(c) ? '<a href="#/ortho">Ортопедия</a>' : '<a href="#/courses">Курсы</a>'} / ${esc(c.title)}</div>
+        <div class="crumbs"><a href="#/">Главная</a> / ${c.heads ? '<a href="#/heads">Информация для заведующих</a>' : c.cons ? '<a href="#/consultants">Для консультантов</a>' : c.newb ? '<a href="#/newbies">Для новых фармацевтов</a>' : isOrtho(c) ? '<a href="#/ortho">Ортопедия</a>' : '<a href="#/courses">Курсы</a>'} / ${esc(c.title)}</div>
         <div class="course-head">
           <div>
             <div class="card__icon" aria-hidden="true">${c.icon}</div>
@@ -2145,7 +2148,7 @@
     const nextHref = isLast ? `#/quiz/${c.id}` : `#/lesson/${c.id}/${n + 1}`;
     return `
       <div class="wrap narrow">
-        <div class="crumbs">${c.heads ? '<a href="#/heads">Для заведующих</a>' : c.cons ? '<a href="#/consultants">Для консультантов</a>' : isOrtho(c) ? '<a href="#/ortho">Ортопедия</a>' : '<a href="#/courses">Курсы</a>'} / <a href="#/course/${c.id}">${esc(c.title)}</a> / Урок ${n}</div>
+        <div class="crumbs">${c.heads ? '<a href="#/heads">Для заведующих</a>' : c.cons ? '<a href="#/consultants">Для консультантов</a>' : c.newb ? '<a href="#/newbies">Для новых фармацевтов</a>' : isOrtho(c) ? '<a href="#/ortho">Ортопедия</a>' : '<a href="#/courses">Курсы</a>'} / <a href="#/course/${c.id}">${esc(c.title)}</a> / Урок ${n}</div>
         <article class="lesson">
           <p class="muted" style="margin-bottom:6px">Урок ${n} из ${c.lessons.length} · ${l.minutes} мин</p>
           <h1>${esc(l.title)}</h1>
@@ -2173,7 +2176,7 @@
   }
 
   function quizCrumbs(c) {
-    return `<div class="crumbs">${c.heads ? '<a href="#/heads">Для заведующих</a>' : c.cons ? '<a href="#/consultants">Для консультантов</a>' : isOrtho(c) ? '<a href="#/ortho">Ортопедия</a>' : '<a href="#/courses">Курсы</a>'} / <a href="#/course/${c.id}">${esc(c.title)}</a> / Тест</div>`;
+    return `<div class="crumbs">${c.heads ? '<a href="#/heads">Для заведующих</a>' : c.cons ? '<a href="#/consultants">Для консультантов</a>' : c.newb ? '<a href="#/newbies">Для новых фармацевтов</a>' : isOrtho(c) ? '<a href="#/ortho">Ортопедия</a>' : '<a href="#/courses">Курсы</a>'} / <a href="#/course/${c.id}">${esc(c.title)}</a> / Тест</div>`;
   }
 
   function viewQuiz(c) {
@@ -2718,6 +2721,233 @@
     const b = e.target.closest('[data-cons-entry]');
     if (b) { const vals = consLoad('entry', {}); vals[b.dataset.consEntry] = Number(b.dataset.v); consSave('entry', vals); renderConsEntry(); return; }
     if (e.target.closest('[data-cons-entry-reset]')) { consSave('entry', {}); renderConsEntry(); }
+  });
+
+  /* ───────────── Раздел «Для новых фармацевтов»: стажировка, курсы, входная оценка, документы ───────────── */
+  const NEWB_DAYS22 = [
+    ['Дни 1–2. Введение в должность', 'Организация работы аптеки и коллектив, должностные обязанности, внутренний распорядок, охрана труда и техника безопасности, пожарная безопасность, санитарные требования, материальная ответственность, стандарты обслуживания «Вивафарм», проекты, акции, бонусные препараты, планы продаж, показатели аптеки.', 'День 3 — контроль знаний первого этапа'],
+    ['Дни 3–10. Ассортимент, хранение, сроки годности и неликвиды', 'Основные группы товара и их расположение, рецептурный и безрецептурный ассортимент, условия хранения, термолабильные препараты, сроки годности, неликвиды, санитарные требования, правила отпуска, выявление потребности, основные ситуации обращения покупателей.', 'Ежедневная проверка наставником, отметки в Дневнике'],
+    ['День 11. Промежуточная аттестация', 'Проверка знаний и навыков по первым двум этапам: тест, устный опрос, ситуационные задачи, практическое задание.', 'Тест от 80%; 70–79% — разбор и пересдача; ниже 70% — повторная отработка'],
+    ['Дни 12–14. Дополнительный ассортимент и медтехника', 'Дополнительный ассортимент, выявление потребности, открытые и закрытые вопросы, комплексное предложение, тонометры, глюкометры, небулайзеры, ирригаторы, электрические зубные щётки, гарантийные талоны.', 'День 14 — практический зачёт'],
+    ['День 15. Приёмочный контроль и выкладка', 'Порядок приёма товара, серия и срок годности, условия хранения, термолабильный товар, распределение по местам хранения, несоответствия; размещение, ротация, ценники, стандарты выкладки.', 'Приёмка и выкладка под контролем наставника'],
+    ['День 16. Работа в 1С', 'Операции в 1С в объёме должностных обязанностей: поиск товара и остатков, продажа, документы своей зоны ответственности.', 'Каждую обязательную операцию стажёр выполняет сам'],
+    ['Дни 17–18. Кассовая дисциплина', 'Кассовый аппарат, банковский терминал, мобильные платежи, чек, расчёт с покупателем, остаток в кассе, Z-отчёт, кассовая книга, инкассация в пределах полномочий, средний чек.', 'Практическая демонстрация кассовых операций'],
+    ['Дни 19–21. Самостоятельная работа под контролем', 'Обслуживание покупателей от контакта до завершения: потребность, консультация, отпуск, дополнительное предложение, возражения, 1С, касса.', 'Контрольное обслуживание покупателей'],
+    ['День 22. Итоговая аттестация', 'Итоговый тест и/или практический зачёт, оценка наставника, записи Дневника, результаты самостоятельной работы.', 'Решение о готовности к самостоятельной работе']
+  ];
+  const NEWB_DAYS14 = [
+    ['День 1. Входная оценка и адаптация', 'Входное тестирование и профессиональное собеседование, знакомство с аптекой, обязанности, распорядок, охрана труда, пожарная безопасность, санитарные требования, стандарты «Вивафарм», проекты, акции, бонусные препараты, планы продаж, показатели.', 'Лист входной оценки; темы для усиленной отработки'],
+    ['Дни 2–5. Ассортимент и профессиональные знания', 'Группы товара и их расположение, рецептурный и безрецептурный ассортимент, условия хранения, термолабильные препараты, сроки годности, неликвиды, санитарные требования, правила отпуска, выявление потребности, ситуации обращения покупателей.', 'День 5 — промежуточное тестирование и практический контроль'],
+    ['Дни 6–7. Дополнительный ассортимент и медтехника', 'Тонометры, глюкометры, небулайзеры, ирригаторы, электрические зубные щётки и другая медтехника, гарантийные талоны, выявление потребности, комплексное предложение.', 'День 7 — практический зачёт'],
+    ['День 8. Приёмочный контроль и выкладка', 'Приём товара, серия и срок годности, термолабильный товар, несоответствия, размещение и ротация, ценники, стандарты выкладки.', 'Приёмка и выкладка под контролем наставника'],
+    ['День 9. Работа в 1С', 'Операции в 1С в объёме должностных обязанностей.', 'Каждую обязательную операцию стажёр выполняет сам'],
+    ['День 10. Кассовые операции', 'Касса, терминал, мобильные платежи, чек, расчёт, остаток в кассе, Z-отчёт, кассовая книга, инкассация, средний чек.', 'Практическая демонстрация кассовых операций'],
+    ['Дни 11–13. Самостоятельная работа под контролем', 'Полный цикл обслуживания покупателя с консультацией, отпуском, дополнительным предложением, 1С и кассой.', 'Контрольное обслуживание покупателей'],
+    ['День 14. Итоговая аттестация', 'Итоговый тест и/или практический зачёт, оценка наставника, записи Дневника.', 'Решение о допуске к самостоятельной работе']
+  ];
+  const NEWB_DAYS5 = [
+    ['День 1. Входная диагностика и стандарты «Вивафарм»', 'Обязательная входная оценка: тест, собеседование, ситуационные задачи, практические задания; стандарты обслуживания, проекты, акции, система «Кошелёк», бонусные препараты, планы продаж.', 'Лист входной оценки; темы для доработки'],
+    ['День 2. Ассортимент, правила отпуска, хранение', 'Ассортимент подразделения, правила отпуска, хранение, сроки годности, неликвиды, приёмочный контроль, выкладка.', 'Проверка на практике'],
+    ['День 3. 1С, касса и внутренние процессы', 'Операции в 1С, кассовые операции, внутренние процессы сети.', 'Самостоятельное выполнение операций под контролем'],
+    ['День 4. Медтехника и работа с покупателем', 'Дополнительный ассортимент, медицинская техника, стандарты обслуживания, самостоятельная работа с покупателем.', 'Контрольное обслуживание покупателей'],
+    ['День 5. Контрольная работа и итоговая аттестация', 'Контрольная работа, итоговая аттестация, решение о допуске.', 'Решение о допуске к самостоятельной работе']
+  ];
+  const NEWB_PLANS = { 22: NEWB_DAYS22, 14: NEWB_DAYS14, 5: NEWB_DAYS5 };
+  // Лист входной оценки (Приложение № 7): блок → пункты [текст, курс для доработки]
+  const NEWB_ENTRY = [
+    ['Организация работы аптеки', [
+      ['Понимает организацию работы аптеки/фармацевтического пункта', 'newb_internship'], ['Знает основные обязанности фармацевта/провизора', 'newb_internship'],
+      ['Понимает распределение обязанностей между сотрудниками', 'newb_internship'], ['Знает требования внутреннего трудового распорядка', 'ethics'],
+      ['Понимает требования охраны труда и техники безопасности', 'newb_internship'], ['Знает требования пожарной безопасности', 'newb_internship'],
+      ['Знает санитарные требования к рабочему месту', 'quality']]],
+    ['Ассортимент', [
+      ['Ориентируется в основных фармакологических/товарных группах', 'consult'], ['Ориентируется в безрецептурном ассортименте', 'consult'],
+      ['Понимает особенности работы с рецептурным ассортиментом', 'newb_operations'], ['Ориентируется в дополнительном ассортименте', 'newb_operations'],
+      ['Может найти нужный товар в торговой зоне и местах хранения', 'newb_operations'], ['Понимает различия между аналогичными товарами в пределах компетенции', 'interactions']]],
+    ['Основные группы препаратов', [
+      ['Простудные заболевания/ОРВИ', 'cold'], ['Боль и жар', 'cold'], ['Аллергия', 'allergy'], ['Желудочно-кишечный тракт', 'digestion'],
+      ['Диарея, регидратация, сорбенты', 'digestion'], ['Запор', 'digestion'], ['Изжога и диспепсические жалобы', 'digestion'],
+      ['Наружные средства при боли в мышцах и суставах', 'cold'], ['Венотонические и сопутствующие категории', 'ortho_compression'],
+      ['Витамины и минеральные комплексы', 'supplements'], ['Средства местного применения для носа и горла', 'cold'], ['Дерматологический ассортимент', 'derma']]],
+    ['Хранение и контроль товара', [
+      ['Знает основные принципы хранения', 'quality'], ['Понимает необходимость соблюдения температурных условий', 'quality'],
+      ['Знает особенности работы с термолабильными товарами', 'newb_operations'], ['Контролирует сроки годности', 'newb_operations'],
+      ['Понимает принцип ротации товара', 'newb_operations'], ['Знает действия при обнаружении товара с истёкшим сроком', 'newb_operations'],
+      ['Понимает работу с неликвидным товаром', 'newb_operations']]],
+    ['Работа с покупателем', [
+      ['Устанавливает профессиональный контакт', 'service'], ['Выявляет потребность', 'consult'], ['Использует открытые вопросы', 'consult'],
+      ['Использует уточняющие/закрытые вопросы', 'consult'], ['Выясняет, для кого приобретается товар', 'consult'],
+      ['Уточняет значимые обстоятельства в пределах алгоритма консультации', 'consult'],
+      ['Понимает ситуации, требующие направления к врачу', 'consult'], ['Может объяснить способ применения товара', 'consult']]],
+    ['Комплексное предложение', [
+      ['Понимает принцип комплексной продажи', 'solution_selling_vivafarm'], ['Отличает профессиональное дополнение от навязывания', 'service'],
+      ['Может предложить логичный дополнительный товар', 'solution_selling_vivafarm'], ['Объясняет покупателю назначение дополнительного предложения', 'service'],
+      ['Учитывает потребность и бюджет', 'service']]],
+    ['Операционные навыки', [
+      ['Работа с 1С', 'newb_operations'], ['Поиск товара и остатков', 'newb_operations'], ['Работа с кассой', 'newb_operations'],
+      ['Наличный расчёт', 'newb_operations'], ['Безналичный расчёт', 'newb_operations'], ['Формирование и выдача чека', 'newb_operations'],
+      ['Кассовая дисциплина', 'newb_operations']]]
+  ];
+  const NEWB_ITEMS = [];
+  NEWB_ENTRY.forEach(([block, items], b) => items.forEach(([t, cid]) => NEWB_ITEMS.push({ t, cid, b, block })));
+  const NEWB_MAX = NEWB_ITEMS.length * 3;
+  const NEWB_DOCS = [
+    ['reglament-stazhirovki-farmacevta.pdf', 'Регламент организации и прохождения стажировки специалистов', 'Категории стажёров, направления, входная оценка, Дневник, критерии, аттестация, обязанности'],
+    ['programma-stazhirovki-22-dnya.pdf', 'Программа стажировки специалиста без опыта работы — 22 рабочих дня', 'Приложение № 1'],
+    ['programma-stazhirovki-14-dney.pdf', 'Программа стажировки специалиста с опытом до 1 года — 14 рабочих дней', 'Приложение № 3'],
+    ['programma-stazhirovki-5-dney.pdf', 'Программа стажировки специалиста с опытом более 1 года — 5 рабочих дней', 'Приложение № 5'],
+    ['list-vhodnoy-ocenki.pdf', 'Лист входной оценки специалиста с опытом работы', 'Приложение № 7: 52 пункта по 0–3 балла, максимум 156']
+  ];
+  // Курсы общего каталога, которые особенно нужны новичку
+  const NEWB_RECOMMENDED = ['consult', 'service', 'cold', 'digestion', 'allergy', 'quality', 'interactions', 'ethics'];
+  const newbKey = (k) => `viva-newb-${k}-${user ? user.id : 0}`;
+  const newbLoad = (k, def) => { try { const v = JSON.parse(localStorage.getItem(newbKey(k)) || 'null'); return v === null ? def : v; } catch (e) { return def; } };
+  const newbSave = (k, v) => { try { localStorage.setItem(newbKey(k), JSON.stringify(v)); } catch (e) { /* без хранилища */ } };
+  const newbPlan = () => { const p = Number(newbLoad('program', 22)); return NEWB_PLANS[p] ? p : 22; };
+  const daysWord = (n) => plural(n, 'рабочий день', 'рабочих дня', 'рабочих дней');
+
+  function viewNewbies() {
+    const done = NEWB_COURSES.filter(isPassed).length;
+    const docs = NEWB_DOCS.map(([f, t, d]) => `<li><a class="ortho-video ortho-video--doc" href="newbies/${f}?v=${window.APP_VERSION || ''}" target="_blank" rel="noopener"><span class="ortho-video__play" aria-hidden="true">PDF</span><span>${esc(t)}<small>${esc(d)}</small></span></a></li>`).join('');
+    const rec = NEWB_RECOMMENDED.map(findCourse).filter(Boolean);
+    const entry = NEWB_ENTRY.map(([block, items], b) => {
+      const start = NEWB_ITEMS.findIndex((x) => x.b === b);
+      return `<h3 class="newb-block">${b + 1}. ${esc(block)} <small class="muted" data-newb-sub="${b}"></small></h3>
+        <div class="cons-entry">${items.map(([t], k) => { const i = start + k; return `<div class="cons-entry__row"><span>${i + 1}. ${esc(t)}</span><span class="cons-entry__btns" role="radiogroup" aria-label="${esc(t)}">${[0, 1, 2, 3].map((v) => `<button type="button" class="chip" data-newb-entry="${i}" data-v="${v}" aria-pressed="false">${v}</button>`).join('')}</span></div>`; }).join('')}</div>`;
+    }).join('');
+    return `
+      <div class="wrap cons">
+        <div class="crumbs"><a href="#/">Главная</a> / Для новых фармацевтов</div>
+        <div class="section__head"><div><h1 style="margin:0">Для новых фармацевтов</h1>
+          <p>Всё для стажировки фармацевта (провизора) «Вивафарм» по Регламенту стажировки: план по дням для программ на 22, 14 и 5 рабочих дней, курсы с тестами, самопроверка по листу входной оценки, критерии допуска и бланки.${canViewAdmin() ? '' : ` Курсы стажировки: сдано <b>${done}</b> из ${NEWB_COURSES.length}.`}</p></div></div>
+        <div class="filters" role="group" aria-label="Разделы">
+          <a class="chip" href="#newb-plan" data-cons-jump>План стажировки</a><a class="chip" href="#newb-courses" data-cons-jump>Курсы</a><a class="chip" href="#newb-entry" data-cons-jump>Самопроверка</a><a class="chip" href="#newb-rules" data-cons-jump>Критерии и допуск</a><a class="chip" href="#newb-docs" data-cons-jump>Документы</a>
+        </div>
+
+        <section class="panel cons-sec" id="newb-plan">
+          <h2>Стажировка</h2>
+          <div class="cons-programs">
+            <div><b>22 рабочих дня</b><span>Категория I — специалист без опыта работы: первоначальное обучение и формирование навыков</span></div>
+            <div><b>14 рабочих дней</b><span>Категория II — опыт до 1 года включительно: проверка знаний, устранение пробелов</span></div>
+            <div><b>5 рабочих дней</b><span>Категория III — опыт более 1 года: входная оценка, стандарты сети, подтверждение готовности</span></div>
+          </div>
+          <p class="small muted">Допуск к самостоятельной работе дают результаты обучения, тестов, практической оценки и итоговой аттестации, а не число отработанных дней. Стаж сам по себе не даёт автоматического допуска.</p>
+          <p class="small">Каждый день: <b>тема → практика → контроль наставника → запись в Дневник</b>. Результат отмечается как «Выполняет самостоятельно», «Выполняет с подсказкой» или «Не выполняет».</p>
+          <div class="filters" role="group" aria-label="Программа" style="margin-top:14px">
+            <button type="button" class="chip" data-newb-program="22">22 дня — без опыта</button><button type="button" class="chip" data-newb-program="14">14 дней — опыт до года</button><button type="button" class="chip" data-newb-program="5">5 дней — опыт более года</button>
+          </div>
+          <h3 style="margin-top:8px"><span id="newb-days-title"></span> <small class="muted" id="newb-days-count"></small></h3>
+          <div id="newb-days-bar"></div>
+          <ol class="cons-days" id="newb-days"></ol>
+          <p class="small muted">Отметки сохраняются на этом устройстве. Официально прохождение фиксирует наставник в Дневнике стажировки.</p>
+        </section>
+
+        <section class="cons-sec" id="newb-courses">
+          <h2 style="margin:28px 0 12px">Курсы стажировки</h2>
+          <div class="grid">${NEWB_COURSES.map(courseCard).join('')}</div>
+          ${rec.length ? `<h3 style="margin:22px 0 10px">Пройдите также в общем каталоге</h3>
+          <div class="grid">${rec.map(courseCard).join('')}</div>` : ''}
+          <p class="small" style="margin-top:12px">Правила отпуска, приёмочного контроля и санитарного режима — в разделе <a href="#/law">«Нормативная база»</a>.</p>
+        </section>
+
+        <section class="panel cons-sec" id="newb-entry" style="margin-top:28px">
+          <h2>Самопроверка по листу входной оценки</h2>
+          <p class="small">Оцените себя по каждому пункту: <b>0</b> — не знаю / не могу выполнить, <b>1</b> — знаю частично, <b>2</b> — выполняю с подсказкой, <b>3</b> — уверенно и самостоятельно. Сайт посчитает сумму из ${NEWB_MAX} и подскажет, какие курсы пройти в первую очередь.</p>
+          ${entry}
+          <div class="cons-entry__result" id="newb-entry-result" aria-live="polite"></div>
+          <p class="small muted">Это самопроверка для подготовки. Официальную входную оценку проводит наставник и записывает в Лист входной оценки (Приложение № 7).</p>
+        </section>
+
+        <section class="panel cons-sec" id="newb-rules" style="margin-top:18px">
+          <h2>Критерии и допуск</h2>
+          <div class="cons-levels">
+            <div><h3>Результат теста</h3><ul class="small">
+              <li><b>80% и выше</b> — этап пройден.</li>
+              <li><b>70–79%</b> — разбор ошибок, дополнительное обучение, повторная проверка.</li>
+              <li><b>ниже 70%</b> — блок не освоен, повторная отработка.</li></ul>
+              <p class="small muted">Практический навык нельзя полностью заменить письменным тестом.</p></div>
+            <div><h3>Критические ошибки</h3><ul class="small">
+              <li>Нарушение правил отпуска.</li><li>Нарушение условий хранения.</li>
+              <li>Существенное нарушение кассовой дисциплины.</li><li>Неправильно выполненная критически значимая операция.</li>
+              <li>Угроза безопасности покупателя, сотрудника или сохранности товара.</li></ul>
+              <p class="small muted">Независимо от баллов — разбор, повторное обучение и повторная проверка.</p></div>
+            <div><h3>Решение по итогам</h3><ol class="small">
+              <li>Допустить к самостоятельной работе.</li><li>Допустить с дополнительной отработкой тем и контролем.</li>
+              <li>Назначить дополнительное обучение и повторную оценку.</li><li>Не рекомендовать допуск.</li></ol>
+              <p class="small muted">Оформляется в Итоговом листе оценки стажёра.</p></div>
+            <div><h3>Стажёр обязан</h3><ul class="small">
+              <li>Выполнять программу и задания наставника.</li><li>Проходить тесты и практические проверки.</li>
+              <li>Соблюдать дисциплину, охрану труда, пожарную безопасность, санитарный режим и стандарты обслуживания.</li>
+              <li>Сразу говорить наставнику о непонятном.</li><li><b>Не выполнять самостоятельно операции, к которым ещё не допущен.</b></li></ul></div>
+            <div><h3>Наставник обязан</h3><ul class="small">
+              <li>Каждый день ставить конкретные задачи, объяснять и показывать.</li><li>Давать отработать, проверять и разбирать ошибки.</li>
+              <li>Ежедневно заполнять Дневник стажировки.</li><li>Не подтверждать навык, которым стажёр фактически не владеет.</li></ul>
+              <p class="small muted">Заведующая обеспечивает условия для стажировки; региональный менеджер вправе выборочно её проверить.</p></div>
+          </div>
+        </section>
+
+        <section class="panel cons-sec" id="newb-docs" style="margin:18px 0 48px">
+          <h2>Документы стажировки</h2>
+          <p class="small">Регламент, программы и лист входной оценки — откройте и распечатайте.</p>
+          <ul class="ortho-videos">${docs}</ul>
+        </section>
+      </div>`;
+  }
+
+  function renderNewbDays() {
+    const list = document.getElementById('newb-days');
+    if (!list) return;
+    const prog = newbPlan();
+    const days = NEWB_PLANS[prog];
+    const done = newbLoad('days' + prog, []);
+    document.querySelectorAll('[data-newb-program]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.newbProgram) === prog)));
+    document.getElementById('newb-days-title').textContent = `План на ${prog} ${daysWord(prog)}`;
+    list.innerHTML = days.map(([t, what, ctrl], i) => `<li><label class="check"><input type="checkbox" data-newb-day="${i}" ${done.includes(i) ? 'checked' : ''}> <b>${esc(t)}</b></label><p class="small">${esc(what)}</p><p class="small muted">Контроль: ${esc(ctrl)}</p></li>`).join('');
+    document.getElementById('newb-days-count').textContent = `· отмечено ${done.length} из ${days.length}`;
+    document.getElementById('newb-days-bar').innerHTML = progressBar(Math.round((done.length / days.length) * 100));
+  }
+  function renderNewbEntry() {
+    const vals = newbLoad('entry', {});
+    document.querySelectorAll('[data-newb-entry]').forEach((b) => b.setAttribute('aria-pressed', String(vals[b.dataset.newbEntry] === Number(b.dataset.v))));
+    NEWB_ENTRY.forEach(([, items], b) => {
+      const el = document.querySelector(`[data-newb-sub="${b}"]`);
+      if (!el) return;
+      const idx = NEWB_ITEMS.map((x, i) => (x.b === b ? i : -1)).filter((i) => i >= 0);
+      const got = idx.filter((i) => vals[i] !== undefined);
+      el.textContent = got.length ? `· ${got.reduce((a, i) => a + vals[i], 0)} из ${items.length * 3}` : `· до ${items.length * 3} баллов`;
+    });
+    const box = document.getElementById('newb-entry-result');
+    if (!box) return;
+    const answered = Object.keys(vals).length;
+    if (!answered) { box.innerHTML = ''; return; }
+    const sum = Object.values(vals).reduce((a, b) => a + b, 0);
+    const share = sum / (answered * 3);
+    const level = share >= 0.8 ? 'уровень соответствует опыту — останутся точечные темы' : share >= 0.7 ? 'есть отдельные пробелы, которые нужно доработать' : 'есть существенные пробелы — понадобится усиленная отработка';
+    const weak = NEWB_ITEMS.map((x, i) => ({ ...x, v: vals[i] })).filter((x) => x.v !== undefined && x.v <= 1);
+    const weakBlocks = Array.from(new Set(weak.map((x) => x.block)));
+    const recIds = Array.from(new Set(weak.map((x) => x.cid)));
+    box.innerHTML = `<p><b>${sum} из ${NEWB_MAX}</b>${answered < NEWB_ITEMS.length ? ` <span class="muted small">(оценено ${answered} из ${NEWB_ITEMS.length} пунктов)</span>` : ''} — ${Math.round(share * 100)}% от возможного: ${level}.</p>
+      ${weak.length ? `<p class="small">Темы для усиленной отработки: ${weakBlocks.map(esc).join(', ')}.</p>
+        <p class="small">Начните с курсов: ${recIds.map((id) => { const c = findCourse(id); return c ? `<a href="#/course/${id}">${esc(c.title)}</a>` : ''; }).filter(Boolean).join(' · ')}</p>` : '<p class="small">Пунктов с оценкой 0–1 нет — хорошая основа для стажировки.</p>'}
+      <button type="button" class="btn btn--ghost btn--sm" data-newb-entry-reset>Сбросить самопроверку</button>`;
+  }
+  function initNewbies() { renderNewbDays(); renderNewbEntry(); }
+  document.addEventListener('change', (e) => {
+    const cb = e.target.closest('[data-newb-day]');
+    if (!cb) return;
+    const i = Number(cb.dataset.newbDay);
+    const prog = newbPlan();
+    const done = newbLoad('days' + prog, []).filter((x) => x !== i);
+    if (cb.checked) done.push(i);
+    newbSave('days' + prog, done);
+    renderNewbDays();
+  });
+  document.addEventListener('click', (e) => {
+    const pr = e.target.closest('[data-newb-program]');
+    if (pr) { newbSave('program', Number(pr.dataset.newbProgram)); renderNewbDays(); return; }
+    const b = e.target.closest('[data-newb-entry]');
+    if (b) { const vals = newbLoad('entry', {}); vals[b.dataset.newbEntry] = Number(b.dataset.v); newbSave('entry', vals); renderNewbEntry(); return; }
+    if (e.target.closest('[data-newb-entry-reset]')) { newbSave('entry', {}); renderNewbEntry(); }
   });
 
   /* ───────────── Заведующая: «Информация для заведующих» и «Моя аптека» ───────────── */
@@ -3294,11 +3524,13 @@
     else if (page === 'heads' && canSeeHeads()) html = viewHeads();
     else if (page === 'mypharmacy' && isHead()) html = viewMyPharmacy();
     else if (page === 'consultants' && canSeeCons()) html = viewConsultants();
+    else if (page === 'newbies' && canSeeNewb()) html = viewNewbies();
     else if (c && c.heads && !canSeeHeads() && ['course', 'lesson', 'quiz', 'certificate'].includes(page)) html = viewNotFound();
     else if (c && c.cons && !canSeeCons() && ['course', 'lesson', 'quiz', 'certificate'].includes(page)) html = viewNotFound();
-    else if (c && page === 'course') { html = viewCourse(c); nav = c.heads ? 'heads' : c.cons ? 'consultants' : isOrtho(c) ? 'ortho' : 'courses'; }
-    else if (c && page === 'lesson') { html = viewLesson(c, parseInt(n, 10)); nav = c.heads ? 'heads' : c.cons ? 'consultants' : isOrtho(c) ? 'ortho' : 'courses'; }
-    else if (c && page === 'quiz') { html = viewQuiz(c); nav = c.heads ? 'heads' : c.cons ? 'consultants' : isOrtho(c) ? 'ortho' : 'courses'; }
+    else if (c && c.newb && !canSeeNewb() && ['course', 'lesson', 'quiz', 'certificate'].includes(page)) html = viewNotFound();
+    else if (c && page === 'course') { html = viewCourse(c); nav = c.heads ? 'heads' : c.cons ? 'consultants' : c.newb ? 'newbies' : isOrtho(c) ? 'ortho' : 'courses'; }
+    else if (c && page === 'lesson') { html = viewLesson(c, parseInt(n, 10)); nav = c.heads ? 'heads' : c.cons ? 'consultants' : c.newb ? 'newbies' : isOrtho(c) ? 'ortho' : 'courses'; }
+    else if (c && page === 'quiz') { html = viewQuiz(c); nav = c.heads ? 'heads' : c.cons ? 'consultants' : c.newb ? 'newbies' : isOrtho(c) ? 'ortho' : 'courses'; }
     else if (c && page === 'certificate') { html = viewCertificate(c); nav = 'profile'; }
     else html = viewNotFound();
 
@@ -3314,6 +3546,7 @@
     if (page === 'sales' && mode === 'server') loadSales(Number(id) || 0);
     if (page === 'mypharmacy' && isHead()) { team.open = null; loadMyPharmacy(); }
     if (page === 'consultants' && canSeeCons()) initConsultants();
+    if (page === 'newbies' && canSeeNewb()) initNewbies();
     if (page === 'profile' && mode === 'server') loadProfileSales();
     if (page === 'events' && mode === 'server') { if (evs.data) renderEvents(); loadEvents(); }
     if (page === 'profile' && mode === 'server') renderTgPanel();
@@ -3334,7 +3567,7 @@
     document.querySelectorAll('[data-nav]').forEach((a) => {
       a.classList.toggle('active', a.dataset.nav === active);
       a.hidden = loggedOut || (a.dataset.nav === 'admin' && !canViewAdmin()) || (['materials', 'events', 'sales'].includes(a.dataset.nav) && mode !== 'server')
-        || (a.dataset.nav === 'mypharmacy' && !isHead()) || (a.dataset.nav === 'heads' && !canSeeHeads()) || (a.dataset.nav === 'consultants' && !canSeeCons());
+        || (a.dataset.nav === 'mypharmacy' && !isHead()) || (a.dataset.nav === 'heads' && !canSeeHeads()) || (a.dataset.nav === 'consultants' && !canSeeCons()) || (a.dataset.nav === 'newbies' && !canSeeNewb());
     });
     document.querySelector('.nav-logout').hidden = !(mode === 'server' && user);
     document.getElementById('nav').classList.remove('open');
