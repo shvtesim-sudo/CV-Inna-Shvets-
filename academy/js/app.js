@@ -394,7 +394,8 @@
     const greet = hour < 5 ? 'Доброй ночи' : hour < 12 ? 'Доброе утро' : hour < 18 ? 'Добрый день' : 'Добрый вечер';
     // «Фамилия Имя Отчество» → Имя; два слова — неизвестен порядок, обращаемся полностью
     const parts = (user.name || '').split(/\s+/).filter(Boolean);
-    const first = esc(parts.length === 3 ? parts[1] : parts.join(' '));
+    // Собственника — по имени и отчеству
+    const first = esc(parts.length === 3 ? (user.role === 'owner' ? parts[1] + ' ' + parts[2] : parts[1]) : parts.join(' '));
     const date = new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Chisinau' });
     // Курс, который стоит продолжить: начатый с наибольшим прогрессом, иначе первый несданный
     const started = COURSES.filter((c) => courseProgress(c) > 0 && !isPassed(c)).sort((a, b) => courseProgress(b) - courseProgress(a));
@@ -2604,12 +2605,17 @@
   }
   const delta = (a, b, unit) => { const d = a - b; return d ? `<small class="${d > 0 ? 'pct-ok' : 'pct-low'}">${d > 0 ? '▲' : '▼'} ${Math.abs(d)}${unit || ''} к прошлому кварталу</small>` : '<small class="muted">как в прошлом квартале</small>'; };
 
+  // «Фамилия Имя Отчество» собственника → «Имя Отчество» для обращения на странице
+  function ownerAddr() {
+    const p = ((user && user.role === 'owner' && user.name) || '').split(/\s+/).filter(Boolean);
+    return p.length === 3 ? esc(p[1] + ' ' + p[2]) : '';
+  }
   function viewOwner() {
     return `
       <div class="wrap owner">
         <div class="crumbs no-print"><a href="#/">Главная</a> / Обзор сети</div>
         <div class="section__head"><div><h1 style="margin:0">Обзор сети</h1>
-          <p>Вся академия на одной странице: обучение сотрудников по кварталам, аптеки, сильные и слабые темы, продажи и мероприятия. Цифры считаются по всем аптекам; сотрудники из архива учитываются в тех кварталах, когда работали.</p></div></div>
+          <p>${ownerAddr() ? ownerAddr() + ', здесь вся' : 'Вся'} академия на одной странице: обучение сотрудников по кварталам, аптеки, сильные и слабые темы, продажи и мероприятия. Цифры считаются по всем аптекам; сотрудники из архива учитываются в тех кварталах, когда работали.</p></div></div>
         <div id="owner-body"><p class="muted">Собираем данные…</p></div>
       </div>`;
   }
