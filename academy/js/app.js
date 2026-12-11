@@ -455,9 +455,9 @@
       if (box) box.innerHTML = topHtml(r, false);
     }).catch(() => {});
     call('materials').then((r) => {
-      mats.list = r.materials;
+      mats.list = withStatic(r.materials);
       const box = document.getElementById('home-mats');
-      const fresh = r.materials.slice(0, 3);
+      const fresh = mats.list.slice(0, 3);
       if (!box || !fresh.length) return;
       box.hidden = false;
       box.innerHTML = `<h2>Новое в материалах</h2><div class="mat-mini">${fresh.map((m) => `
@@ -1206,7 +1206,13 @@
 
   /* ───────────── Учебные материалы (презентации PDF) ───────────── */
   let mats = { list: null, cat: 'all', q: '' };
-  const matUrl = (m, dl, orig) => `${API}?action=material_file&id=${m.id}${dl ? '&dl=1' : ''}${orig ? '&orig=1' : ''}`;
+  // Встроенные материалы: файлы лежат в репозитории (academy/catalogs/) и видны всем сотрудникам вместе с загруженными
+  const STATIC_MATS = [
+    { id: 's-mixit-makeup', file: 'catalogs/mixit-make-up.pdf', type: 'pdf', title: 'MIXIT Make Up — каталог декоративной косметики', brand: 'MIXIT', category: 'beauty', size: 6272012, added: Date.UTC(2026, 11, 11),
+      description: 'Глаза: тушь для ресниц — 38 Degrees, Foxy Eyes, Volumizing Touch, Glam Doll Lash, LashLust Volume Max; подводка; каджал; жидкие тени Sparkle и Matte; палетки теней (тени для век). Брови: карандаши Perfect Slim Line и Brow Sculpting, гели для бровей. Лицо: праймер Radiant Primer 10 in 1; тональные основы (тональный крем) Only Matte и Blazy Look; консилер All-Day Flawless Fix; пудры; румяна, скульптор, хайлайтеры, стики, палетка Beauty Contour; матирующие салфетки; фиксирующие спреи; хайлайтер для тела. Губы: помада Lipstick Balm и Powder Lipstick; блеск для губ, тинт Jelly Lasting, карандаши для губ, бальзамы Soft Kiss Therapy. Аксессуары: кисти Multi Brush Set 4 in 1, спонж.' }
+  ];
+  const withStatic = (list) => list.concat(STATIC_MATS.filter((s) => !list.some((m) => m.id === s.id))).sort((a, b) => b.added - a.added);
+  const matUrl = (m, dl, orig) => (m.file ? `${m.file}?v=${encodeURIComponent(window.APP_VERSION || '')}` : `${API}?action=material_file&id=${m.id}${dl ? '&dl=1' : ''}${orig ? '&orig=1' : ''}`);
   const isPpt = (m) => m.type === 'pptx' || m.type === 'ppt';
   const isVideo = (m) => m.type === 'video';
   // PowerPoint без готовой PDF-копии можно только скачать; с копией — открыть в браузере, как PDF
@@ -1272,7 +1278,7 @@
 
   async function loadMaterials() {
     try {
-      mats.list = (await call('materials')).materials;
+      mats.list = withStatic((await call('materials')).materials);
     } catch (e) {
       const g = document.getElementById('mat-grid');
       if (g) g.innerHTML = formError(e.message);
@@ -1322,12 +1328,12 @@
               ${isVideo(m) ? `<button type="button" class="btn btn--primary btn--sm" data-play="${m.id}">▶ Смотреть</button>
               ${m.link ? `<a class="btn btn--ghost btn--sm" href="${esc(m.link)}" target="_blank" rel="noopener">${esc(linkHost(m.link))} ↗</a>` : `<a class="btn btn--ghost btn--sm" href="${matUrl(m, true)}">Скачать</a>`}` : pptOnly(m) ? `<a class="btn btn--primary btn--sm" href="${matUrl(m, true)}" title="Откроется в PowerPoint; на телефоне — в приложении PowerPoint или Google Презентации">Скачать PowerPoint</a>`
                 : `<a class="btn btn--primary btn--sm" href="${matUrl(m)}" target="_blank" rel="noopener">Открыть</a>
-              <a class="btn btn--ghost btn--sm" href="${matUrl(m, true)}">Скачать</a>`}
+              <a class="btn btn--ghost btn--sm" href="${matUrl(m, true)}"${m.file ? ` download="${esc(m.title)}.pdf"` : ''}>Скачать</a>`}
               ${c ? `<a class="btn btn--ghost btn--sm" href="#/course/${c.id}">${isPassed(c) ? 'Курс пройден ✓' : 'Тест по теме'}</a>` : ''}
             </div>
             ${isPpt(m) && m.pdf ? `<p class="mat-orig small"><a href="${matUrl(m, true, true)}">Оригинал PowerPoint (${fileSize(m.size)})</a></p>` : ''}
             ${pptOnly(m) && m.converting ? `<p class="muted small">Готовим версию для просмотра на сайте — обычно несколько минут.${isAdmin() ? ` <button type="button" class="link-btn" data-conv-kick>Подготовить PDF сейчас</button>` : ''}</p>` : ''}
-            ${isAdmin() ? `<div class="mat-admin"><button class="link-btn" data-mat-edit="${m.id}">Изменить</button><button class="link-btn" data-mat-delete="${m.id}">Удалить</button></div>` : ''}
+            ${isAdmin() && !m.file ? `<div class="mat-admin"><button class="link-btn" data-mat-edit="${m.id}">Изменить</button><button class="link-btn" data-mat-delete="${m.id}">Удалить</button></div>` : ''}
           </div>
         </article>`;
   }
@@ -1992,7 +1998,7 @@
   function loadOrthoVideos() {
     fillOrtho();
     if (mode !== 'server') return;
-    call('materials').then((r) => { mats.list = r.materials; fillOrtho(); }).catch(() => {});
+    call('materials').then((r) => { mats.list = withStatic(r.materials); fillOrtho(); }).catch(() => {});
   }
 
   // Конспект обучающего видео Крейт
