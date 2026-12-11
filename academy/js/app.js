@@ -428,6 +428,7 @@
             <div class="btn-row"><a class="btn btn--ghost btn--sm" href="#/profile">Мои сертификаты</a></div>
           </div>
           ${ORTHO_HOME()}
+          ${caseHome()}
           <section class="today-full" id="home-event" hidden></section>
           <div class="today-card today-full" id="home-mats" hidden></div>
           <div class="today-card today-full" id="install-card" hidden></div>
@@ -1202,6 +1203,23 @@
            <a class="btn btn--primary btn--sm btn--block" href="${esc(r.link)}" target="_blank" rel="noopener">Подключить Telegram</a>
            <p class="muted small">Откроется бот @${esc(r.bot)} — нажмите «Старт». Затем обновите эту страницу.</p>`;
     } catch (e) { box.remove(); }
+  }
+
+  /* ───────────── Иллюстрированные кейсы: карточка на главной ───────────── */
+  // Новые кейсы добавляются в начало списка; на главной показывается самый свежий
+  const CASES = [
+    { course: 'melatonin', lesson: 1, title: 'Почему мелатонин переводит часы, а не усыпляет', img: 'comics/melatonin-1.webp', text: 'Покупатель просит «мелатонин посильнее». Как провизор за 5 страниц разбирается в причине и что советует.' }
+  ];
+  function caseHome() {
+    const k = CASES[0];
+    const c = k && findCourse(k.course);
+    if (!c) return '';
+    const url = `#/lesson/${k.course}/${k.lesson}`;
+    return `<div class="today-card today-full case-card">
+      <a class="case-card__img" href="${url}" aria-hidden="true" tabindex="-1"><img src="${k.img}" alt="" width="1600" height="900" loading="lazy"></a>
+      <div class="case-card__body"><h2>Иллюстрированный кейс</h2><h3>${esc(k.title)}</h3><p class="muted small">${esc(k.text)}</p>
+        <div class="btn-row"><a class="btn btn--primary btn--sm" href="${url}">Смотреть кейс</a><a class="btn btn--ghost btn--sm" href="#/course/${c.id}">${isPassed(c) ? 'Курс пройден ✓' : 'Тест по теме'}</a></div></div>
+    </div>`;
   }
 
   /* ───────────── Учебные материалы (презентации PDF) ───────────── */

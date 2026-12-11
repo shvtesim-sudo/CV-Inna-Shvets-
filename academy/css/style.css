@@ -1361,3 +1361,8 @@ body.logged-in .footer .disclaimer, body.logged-in .footer__copy { color: var(--
 .comic { margin: 12px 0 18px; }
 .comic img { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--border); }
 .comic figcaption { font-size: .85rem; color: var(--muted); margin-top: 4px; text-align: center; }
+.case-card { flex-direction: row; align-items: center; gap: 18px; }
+.case-card__img { flex: 0 0 42%; display: block; }
+.case-card__img img { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--border); }
+.case-card__body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+@media (max-width: 640px) { .case-card { flex-direction: column; align-items: stretch; } .case-card__img { flex: none; } }

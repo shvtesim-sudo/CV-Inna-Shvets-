@@ -22,10 +22,10 @@ const META = {
   autumn_blues: ['Осенняя хандра у первого стола', '🍂']
 };
 
-// Комиксы-случаи у первого стола (картинки в academy/comics/): показываются в начале урока курса
+// Иллюстрированные кейсы (случаи у первого стола в картинках) (картинки в academy/comics/): показываются в начале урока курса
 const COMICS = {
   melatonin: {
-    title: 'Комикс: почему мелатонин переводит часы, а не усыпляет',
+    title: 'Иллюстрированный кейс: почему мелатонин переводит часы, а не усыпляет',
     minutes: 4,
     pages: [
       'Покупатель Артём, 24 года, просит мелатонин посильнее: не может уснуть в 23:00 уже несколько месяцев. Провизор Елена Викторовна сначала спрашивает, как он спит в выходные без будильника. В выходные он засыпает в три ночи и спит до одиннадцати, в будни встаёт в семь. Вывод: сон не сломан, внутренние часы (циркадные ритмы) идут позже, а мелатонин — не кнопка выключения.',
@@ -43,7 +43,7 @@ const comicHtml = (id) => {
   const n = c.pages.length;
   return `
 <h3>${esc(c.title)}</h3>
-<p>Случай у первого стола — ${n} страниц комикса. Нажмите на страницу, чтобы открыть её крупно.</p>
+<p>Случай у первого стола в ${n} иллюстрациях. Нажмите на страницу, чтобы открыть её крупно.</p>
 ${c.pages.map((alt, i) => `<figure class="comic"><a href="comics/${id}-${i + 1}.webp" target="_blank" rel="noopener"><img src="comics/${id}-${i + 1}.webp" alt="${esc(alt)}" width="1600" height="900" loading="lazy"></a><figcaption>Страница ${i + 1} из ${n}</figcaption></figure>`).join('\n')}
 <h3>Конспект</h3>`;
 };
@@ -74,7 +74,7 @@ ${Array.from(topics).map(([k, items]) => `<h3>${esc(k)}</h3>
     level: 'Базовый',
     icon,
     legacy: title,
-    lessons: [{ title: COMICS[t.id] ? 'Комикс и конспект перед тестом' : 'Конспект перед тестом', minutes: Math.max(5, Math.round(t.questions.length * 0.6)) + (COMICS[t.id] ? COMICS[t.id].minutes : 0), html, takeaways }],
+    lessons: [{ title: COMICS[t.id] ? 'Иллюстрированный кейс и конспект перед тестом' : 'Конспект перед тестом', minutes: Math.max(5, Math.round(t.questions.length * 0.6)) + (COMICS[t.id] ? COMICS[t.id].minutes : 0), html, takeaways }],
     quiz: t.questions.map((q) => {
       if (q.options.length < 2 || q.correctOption < 1 || q.correctOption > q.options.length) {
         throw new Error(`${t.id}, вопрос ${q.number}: неверный номер правильного ответа`);
