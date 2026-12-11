@@ -173,7 +173,7 @@
   const pct = (x) => Math.round(x * 100);
   const isAdmin = () => mode === 'server' && user && user.role === 'admin';
   // Руководитель видит кабинет руководителя и выгрузку, но ничего не меняет
-  const canViewAdmin = () => mode === 'server' && user && ['admin', 'manager', 'demo'].includes(user.role);
+  const canViewAdmin = () => mode === 'server' && user && ['admin', 'owner', 'manager', 'demo'].includes(user.role);
   const isDemo = () => mode === 'server' && user && user.role === 'demo';
   // Заведующая аптекой: фармацевт + «Моя аптека» + обучение для заведующих
   const isHead = () => mode === 'server' && user && user.role === 'head';
@@ -183,7 +183,7 @@
   const canSeeCons = () => isConsultant() || isHead() || canViewAdmin();
   const canSeeNewb = () => (mode === 'server' && user && (user.role === 'user' || user.role === 'head')) || canViewAdmin();
   const coursesFor = (u) => (u.role === 'head' ? COURSES.concat(HEAD_COURSES) : u.role === 'consultant' ? CONS_COURSES : COURSES);
-  const ROLE_LABEL = { admin: ' · администратор', manager: ' · руководитель (просмотр)', demo: ' · демо-доступ', head: ' · заведующая', consultant: ' · консультант' };
+  const ROLE_LABEL = { admin: ' · администратор', owner: ' · собственник', manager: ' · руководитель (просмотр)', demo: ' · демо-доступ', head: ' · заведующая', consultant: ' · консультант' };
 
   function courseProgress(c) {
     if (!isQuizPassed(c) && legacyRes(c)) return 100;
@@ -417,6 +417,9 @@
         <h1 class="today__hello">${greet}${first ? ', ' + first : ''}!</h1>
         <p class="today__date">${esc(date)}</p>
         <div class="today-grid">
+          ${canViewAdmin() ? `<div class="today-card today-full owner-home"><h2>Для руководства</h2><h3>Обзор сети: итоги квартала по всем аптекам</h3>
+            <p class="muted small">Обучение по кварталам и динамика, аптеки-лидеры и отстающие, сильные и слабые темы, продажи и мероприятия.</p>
+            <div class="btn-row"><a class="btn btn--primary btn--sm" href="#/owner">Открыть обзор</a><a class="btn btn--ghost btn--sm" href="#/admin">Кабинет руководителя</a></div></div>` : ''}
           ${cont}
           <div class="today-card">
             <h2>Мой прогресс</h2>
@@ -2562,6 +2565,195 @@
       </table></div>`;
   }
 
+  /* ───────────── Обзор сети: взгляд собственника и руководства на всю академию ───────────── */
+  let own = { users: null, top: null, sales: null, events: null, qtr: null };
+  const sqlMs = (v) => (v ? new Date(String(v).replace(' ', 'T') + (/Z|[+-]\d\d:?\d\d$/.test(v) ? '' : 'Z')).getTime() : 0);
+  const qRange = (key) => { const [y, q] = key.split('-').map(Number); return [new Date(y, q * 3, 1).getTime(), new Date(y, q * 3 + 3, 1).getTime()]; };
+  const prevQ = (key) => { let [y, q] = key.split('-').map(Number); q -= 1; if (q < 0) { q = 3; y -= 1; } return `${y}-${q}`; };
+  // Аптека по номеру: «Аптека №7» и «Аптека № 7, г. Тирасполь» — одна аптека
+  const pharmGroup = (b) => { const m = String(b || '').match(/№\s*(\d+)/); return m ? `Аптека №${m[1]}` : (String(b || '').trim() || 'Без аптеки'); };
+  // Когда сотрудник впервые сдал курс (тест академии или результат до запуска); null — не сдан
+  function passTime(u, c) {
+    const r = u.quiz[c.id];
+    const leg = legacyResult(c, u.external);
+    const t = [];
+    if (r && r.passed) t.push(r.passedAt || 0);
+    if (leg) t.push(leg.date ? sqlMs(leg.date) : 0);
+    return t.length ? Math.min(...t) : null;
+  }
+  // Итоги квартала по каждому сотруднику, работавшему к концу квартала
+  function qtrStaff(key) {
+    const [start, end] = qRange(key);
+    return (own.users || [])
+      .filter((u) => isStaffRole(u.role) && sqlMs(u.createdAt) < end && (!u.archivedAt || sqlMs(u.archivedAt) >= end))
+      .map((u) => {
+        let inQ = 0, done = 0;
+        const list = coursesFor(u);
+        list.forEach((c) => { const t = passTime(u, c); if (t !== null && t < end) { done++; if (t >= start) inQ++; } });
+        return { u, inQ, done, total: list.length, missing: list.length - done, pharm: pharmGroup(u.branch) };
+      });
+  }
+  function qtrSummary(rows) {
+    const n = rows.length;
+    const certs = rows.reduce((s, r) => s + r.inQ, 0);
+    const learned = rows.filter((r) => r.inQ > 0).length;
+    const allDone = rows.filter((r) => r.missing === 0).length;
+    const missing = rows.reduce((s, r) => s + r.missing, 0);
+    const cover = rows.reduce((s, r) => s + (r.total ? r.done / r.total : 0), 0);
+    return { n, certs, learned, allDone, missing, learnedPct: n ? Math.round((learned / n) * 100) : 0, allDonePct: n ? Math.round((allDone / n) * 100) : 0, coverPct: n ? Math.round((cover / n) * 100) : 0 };
+  }
+  const delta = (a, b, unit) => { const d = a - b; return d ? `<small class="${d > 0 ? 'pct-ok' : 'pct-low'}">${d > 0 ? '▲' : '▼'} ${Math.abs(d)}${unit || ''} к прошлому кварталу</small>` : '<small class="muted">как в прошлом квартале</small>'; };
+
+  function viewOwner() {
+    return `
+      <div class="wrap owner">
+        <div class="crumbs no-print"><a href="#/">Главная</a> / Обзор сети</div>
+        <div class="section__head"><div><h1 style="margin:0">Обзор сети</h1>
+          <p>Вся академия на одной странице: обучение сотрудников по кварталам, аптеки, сильные и слабые темы, продажи и мероприятия. Цифры считаются по всем аптекам; сотрудники из архива учитываются в тех кварталах, когда работали.</p></div></div>
+        <div id="owner-body"><p class="muted">Собираем данные…</p></div>
+      </div>`;
+  }
+  async function loadOwner() {
+    try {
+      const r = await call('admin_users');
+      own.users = r.users;
+    } catch (e) {
+      const b = document.getElementById('owner-body');
+      if (b) b.innerHTML = formError(e.message);
+      return;
+    }
+    own.qtr = own.qtr || quarterList()[0];
+    renderOwner();
+    call('top').then((t) => { own.top = t; renderOwner(); }).catch(() => {});
+    call('sales').then((t) => { own.sales = t; renderOwner(); }).catch(() => {});
+    call('events').then((t) => { own.events = t; renderOwner(); }).catch(() => {});
+  }
+  function renderOwner() {
+    const body = document.getElementById('owner-body');
+    if (!body || !own.users) return;
+    const key = own.qtr;
+    const rows = qtrStaff(key);
+    const S = qtrSummary(rows);
+    const P = qtrSummary(qtrStaff(prevQ(key)));
+    const current = key === quarterList()[0];
+    const staffNow = own.users.filter((u) => isStaffRole(u.role) && !u.archivedAt);
+    const monthAgo = Date.now() - 30 * 864e5;
+    const active30 = staffNow.filter((u) => sqlMs(u.lastLogin) > monthAgo).length;
+    const byRole = (r) => staffNow.filter((u) => u.role === r).length;
+
+    // Динамика сертификатов за 6 кварталов
+    const qs = quarterList().slice().reverse();
+    const trend = qs.map((k) => ({ k, s: qtrSummary(qtrStaff(k)) }));
+    const maxC = Math.max(1, ...trend.map((t) => t.s.certs));
+
+    // Аптеки
+    const ph = {};
+    rows.forEach((r) => { (ph[r.pharm] = ph[r.pharm] || []).push(r); });
+    const pharms = Object.entries(ph).map(([name, rs]) => ({ name, s: qtrSummary(rs) }))
+      .sort((a, b) => b.s.coverPct - a.s.coverPct || b.s.certs - a.s.certs || a.name.localeCompare(b.name, 'ru', { numeric: true }));
+
+    // Темы: доля сдавших курс среди тех, кому он положен (на конец квартала)
+    const [, end] = qRange(key);
+    const courseRate = ALL_COURSES.map((c) => {
+      const who = rows.filter((r) => coursesFor(r.u).includes(c));
+      const ok = who.filter((r) => { const t = passTime(r.u, c); return t !== null && t < end; }).length;
+      return { c, n: who.length, pct: who.length ? Math.round((ok / who.length) * 100) : 0 };
+    }).filter((x) => x.n >= 3);
+    const strong = courseRate.slice().sort((a, b) => b.pct - a.pct).slice(0, 5);
+    const weak = courseRate.slice().sort((a, b) => a.pct - b.pct).slice(0, 5);
+
+    // Направления
+    const track = (list, role) => {
+      const who = rows.filter((r) => !role || r.u.role === role);
+      const ok = who.reduce((s, r) => s + list.filter((c) => { const t = passTime(r.u, c); return t !== null && t < end; }).length, 0);
+      return { who: who.length, ok, of: who.length * list.length };
+    };
+    const tHeads = track(HEAD_COURSES, 'head');
+    const tCons = track(CONS_COURSES, 'consultant');
+    const newbPassed = rows.filter((r) => NEWB_COURSES.some((c) => { const t = passTime(r.u, c); return t !== null && t < end; })).length;
+
+    // Продажи
+    const sl = own.sales;
+    const salesHtml = !sl ? '<p class="muted small">Загружаем…</p>' : !sl.period ? '<p class="muted small">Рейтинг продаж ещё не загружен.</p>'
+      : sl.period.kind && sl.pharmacies && sl.pharmacies.length ? `<p class="small">Период: <b>${esc(sl.period.title)}</b></p>
+        <ol class="owner-list">${sl.pharmacies.slice(0, 5).map((x) => `<li><span>${esc(x.short || x.name || '')}</span><b>${typeof x.pctAvg === 'number' ? (Math.round(x.pctAvg * 10) / 10).toLocaleString('ru-RU') + '%' : ''}</b></li>`).join('')}</ol>
+        ${sl.pharmacies.length > 5 ? `<p class="small muted">Последнее место: ${esc(sl.pharmacies[sl.pharmacies.length - 1].short || '')} — ${(Math.round(sl.pharmacies[sl.pharmacies.length - 1].pctAvg * 10) / 10).toLocaleString('ru-RU')}%</p>` : ''}`
+        : `<p class="small">Период: <b>${esc(sl.period.title)}</b>. Подробности — в разделе «Рейтинги».</p>`;
+
+    // Мероприятия квартала
+    const [qs0, qe0] = qRange(key);
+    const evAll = own.events ? (own.events.upcoming || []).concat(own.events.past || []) : [];
+    const evQ = evAll.filter((e) => e.startsAt >= qs0 && e.startsAt < qe0);
+    const evHtml = !own.events ? '<p class="muted small">Загружаем…</p>' : evQ.length ? `<p class="small">В квартале: <b>${evQ.length}</b> ${plural(evQ.length, 'мероприятие', 'мероприятия', 'мероприятий')}, записей — <b>${evQ.reduce((s, e) => s + e.registered, 0)}</b>.</p>
+      <ul class="owner-list">${evQ.sort((a, b) => a.startsAt - b.startsAt).slice(0, 6).map((e) => `<li><span>${esc(e.title)}<small class="muted"> · ${formatDate(e.startsAt)}</small></span><b>${e.registered}${e.capacity ? ' / ' + e.capacity : ''}</b></li>`).join('')}</ul>`
+      : '<p class="muted small">В этом квартале мероприятий нет.</p>';
+
+    // Лидеры обучения
+    const topHtmlOwn = own.top && own.top.top && own.top.top.length ? `<ol class="owner-list">${own.top.top.slice(0, 5).map((x) => `<li><span>${esc(x.name)}<small class="muted"> · ${esc(x.branch || '')}</small></span><b>${x.points} ${plural(x.points, 'балл', 'балла', 'баллов')}</b></li>`).join('')}</ol>` : '<p class="muted small">Рейтинг появится, когда сотрудники начнут сдавать тесты.</p>';
+
+    body.innerHTML = `
+      <div class="filters no-print" role="group" aria-label="Квартал">
+        <select id="own-q" aria-label="Квартал">${quarterList().map((k, i) => `<option value="${k}" ${k === key ? 'selected' : ''}>${quarterLabel(k)}${i === 0 ? ' (текущий)' : ''}</option>`).join('')}</select>
+        <button type="button" class="btn btn--ghost btn--sm" data-own-csv>Скачать итоги по аптекам (Excel)</button>
+        <button type="button" class="btn btn--ghost btn--sm" data-own-print>Печать / PDF</button>
+      </div>
+      <h2 class="owner-h">${quarterLabel(key)}${current ? ' — данные на сегодня' : ''}</h2>
+      <div class="owner-kpis">
+        <div class="owner-kpi"><b>${S.n}</b><span>сотрудников в обучении</span><small class="muted">${byRole('user')} фарм. · ${byRole('head')} завед. · ${byRole('consultant')} конс. сейчас</small></div>
+        <div class="owner-kpi"><b>${S.certs}</b><span>сертификатов за квартал</span>${delta(S.certs, P.certs)}</div>
+        <div class="owner-kpi"><b>${S.learnedPct}%</b><span>учились в квартале</span><small class="muted">${S.learned} из ${S.n} сдали хотя бы один тест</small>${delta(S.learnedPct, P.learnedPct, ' п.п.')}</div>
+        <div class="owner-kpi"><b>${S.coverPct}%</b><span>программы пройдено</span><small class="muted">средняя доля сданных тестов на конец квартала</small>${delta(S.coverPct, P.coverPct, ' п.п.')}</div>
+        <div class="owner-kpi"><b>${S.allDonePct}%</b><span>сдали все тесты</span><small class="muted">${S.allDone} из ${S.n} сотрудников</small></div>
+        <div class="owner-kpi"><b>${active30}</b><span>заходили за 30 дней</span><small class="muted">из ${staffNow.length} сотрудников сейчас</small></div>
+      </div>
+
+      <section class="panel owner-sec">
+        <h2>Динамика: сертификаты по кварталам</h2>
+        <div class="owner-bars">${trend.map((t) => `<div class="owner-bar${t.k === key ? ' is-on' : ''}"><b>${t.s.certs}</b><i style="height:${Math.round((t.s.certs / maxC) * 100)}%"></i><span>${QNAMES[Number(t.k.split('-')[1])]} кв. ${t.k.split('-')[0].slice(2)}</span></div>`).join('')}</div>
+      </section>
+
+      <section class="panel owner-sec">
+        <h2>Аптеки за квартал</h2>
+        <p class="small muted">Отсортировано по доле пройденной программы. Зелёным — три лучшие аптеки, красным — три, которым нужно внимание.</p>
+        <div class="table-wrap"><table class="table owner-table">
+          <thead><tr><th>Аптека</th><th>Сотр.</th><th>Программа пройдена</th><th>Сертификатов за квартал</th><th>Учились</th><th>Сдали всё</th><th>Не сдано тестов</th></tr></thead>
+          <tbody>${pharms.map((p, i) => `<tr class="${pharms.length > 6 && i < 3 ? 'own-top' : pharms.length > 6 && i >= pharms.length - 3 ? 'own-low' : ''}"><td><b>${esc(p.name)}</b></td><td class="t-num">${p.s.n}</td><td>${progressBar(p.s.coverPct)}<small>${p.s.coverPct}%</small></td><td class="t-num">${p.s.certs}</td><td class="t-num">${p.s.learnedPct}%</td><td class="t-num">${p.s.allDonePct}%</td><td class="t-num">${p.s.missing}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">Нет данных за этот квартал.</td></tr>'}</tbody>
+        </table></div>
+      </section>
+
+      <div class="owner-grid">
+        <section class="panel owner-sec"><h2>Сильные темы</h2><p class="small muted">Курсы, которые сдало больше всего сотрудников.</p>
+          <ol class="owner-list">${strong.map((x) => `<li><span>${esc(x.c.title)}</span><b class="pct-ok">${x.pct}%</b></li>`).join('')}</ol></section>
+        <section class="panel owner-sec"><h2>Темы, где пробелы</h2><p class="small muted">Курсы, которые сдало меньше всего сотрудников — кандидаты для тренингов.</p>
+          <ol class="owner-list">${weak.map((x) => `<li><span>${esc(x.c.title)}</span><b class="pct-low">${x.pct}%</b></li>`).join('')}</ol></section>
+        <section class="panel owner-sec"><h2>Направления</h2><ul class="owner-list">
+          <li><span>Заведующие: курсы для заведующих</span><b>${tHeads.of ? Math.round((tHeads.ok / tHeads.of) * 100) + '%' : '—'}</b></li>
+          <li><span>Консультанты: курсы для консультантов</span><b>${tCons.of ? Math.round((tCons.ok / tCons.of) * 100) + '%' : '—'}</b></li>
+          <li><span>Стажировка новых фармацевтов: сдали курс</span><b>${newbPassed}</b></li></ul>
+          <p class="small muted">Доля сданных курсов своего направления на конец квартала.</p></section>
+        <section class="panel owner-sec"><h2>Лидеры обучения</h2>${topHtmlOwn}<p class="small"><a href="#/sales">Все рейтинги</a></p></section>
+        <section class="panel owner-sec"><h2>Продажи: лучшие аптеки</h2>${salesHtml}</section>
+        <section class="panel owner-sec"><h2>Мероприятия</h2>${evHtml}</section>
+      </div>
+      <p class="small muted no-print" style="margin:18px 0 48px">Подробно по каждому сотруднику, отчёт о несданных тестах и Excel — в <a href="#/admin">кабинете руководителя</a>.</p>`;
+  }
+  document.addEventListener('change', (e) => {
+    if (e.target.id === 'own-q') { own.qtr = e.target.value; renderOwner(); }
+  });
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-own-print]')) { window.print(); return; }
+    if (e.target.closest('[data-own-csv]')) {
+      const key = own.qtr;
+      const ph = {};
+      qtrStaff(key).forEach((r) => { (ph[r.pharm] = ph[r.pharm] || []).push(r); });
+      const rows = Object.entries(ph).map(([name, rs]) => { const s = qtrSummary(rs); return [name, quarterLabel(key), s.n, s.coverPct + '%', s.certs, s.learnedPct + '%', s.allDonePct + '%', s.missing]; })
+        .sort((a, b) => a[0].localeCompare(b[0], 'ru', { numeric: true }));
+      const all = qtrSummary(qtrStaff(key));
+      rows.push(['Вся сеть', quarterLabel(key), all.n, all.coverPct + '%', all.certs, all.learnedPct + '%', all.allDonePct + '%', all.missing]);
+      downloadCsv(`viva-academy-obzor-${key}.csv`, [['Аптека', 'Квартал', 'Сотрудников', 'Программа пройдена', 'Сертификатов за квартал', 'Учились в квартале', 'Сдали все тесты', 'Не сдано тестов']].concat(rows));
+    }
+  });
+
   /* ───────────── Раздел «Для консультантов»: стажировка, курсы, самопроверка, документы ───────────── */
   const CONS_DAYS = [
     ['День 1. Адаптация в «Вивафарм»', 'Структура подразделения, обязанности, распорядок, охрана труда и пожарная безопасность, санитарные требования, материальная ответственность, стандарты обслуживания, проекты, акции, бонусные товары, планы продаж, показатели консультанта, расположение категорий.', 'Устный опрос и ориентация по подразделению'],
@@ -3426,6 +3618,7 @@
             <option value="user" ${u.role === 'user' ? 'selected' : ''}>Сотрудник</option>
             <option value="consultant" ${u.role === 'consultant' ? 'selected' : ''}>Консультант — раздел «Для консультантов»: стажировка, бренды, продажи</option>
             <option value="head" ${u.role === 'head' ? 'selected' : ''}>Заведующая аптекой — видит прогресс своей аптеки и обучение для заведующих</option>
+            <option value="owner" ${u.role === 'owner' ? 'selected' : ''}>Собственник — обзор всей сети и итоги по кварталам, всё только для просмотра</option>
             <option value="manager" ${u.role === 'manager' ? 'selected' : ''}>Руководитель — только просмотр результатов</option>
             <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Администратор — полный доступ</option>
             <option value="demo" ${u.role === 'demo' ? 'selected' : ''}>Демо — показать сайт: интерфейс руководителя, ФИО скрыты, изменить ничего нельзя</option>
@@ -3688,6 +3881,7 @@
     else if (page === 'help') html = viewHelp();
     else if (page === 'drugs') html = viewDrugs(id === 'check' ? 'check' : 'search');
     else if (page === 'admin' && canViewAdmin()) html = viewAdmin();
+    else if (page === 'owner' && canViewAdmin()) html = viewOwner();
     else if (page === 'verify' && id) html = viewVerify(decodeURIComponent(id));
     else if (page === 'xcert' && id) { html = viewExtCertificate(decodeURIComponent(id)); nav = 'profile'; }
     else if (page === 'heads' && canSeeHeads()) html = viewHeads();
@@ -3721,6 +3915,7 @@
     if (page === 'profile' && mode === 'server') renderTgPanel();
     if (page === 'drugs') { if (id === 'check') initCheck(); else initDrugs(); }
     if (page === 'admin' && canViewAdmin()) loadAdmin();
+    if (page === 'owner' && canViewAdmin()) loadOwner();
     if (page === 'verify' && id) loadVerify(decodeURIComponent(id));
 
     updateNav(nav);
@@ -3735,7 +3930,7 @@
     document.body.classList.toggle('logged-in', !!user && mode !== 'error');
     document.querySelectorAll('[data-nav]').forEach((a) => {
       a.classList.toggle('active', a.dataset.nav === active);
-      a.hidden = loggedOut || (a.dataset.nav === 'admin' && !canViewAdmin()) || (['materials', 'events', 'sales'].includes(a.dataset.nav) && mode !== 'server')
+      a.hidden = loggedOut || ((a.dataset.nav === 'admin' || a.dataset.nav === 'owner') && !canViewAdmin()) || (['materials', 'events', 'sales'].includes(a.dataset.nav) && mode !== 'server')
         || (a.dataset.nav === 'mypharmacy' && !isHead()) || (a.dataset.nav === 'heads' && !canSeeHeads()) || (a.dataset.nav === 'consultants' && !canSeeCons()) || (a.dataset.nav === 'newbies' && !canSeeNewb());
     });
     document.querySelector('.nav-logout').hidden = !(mode === 'server' && user);

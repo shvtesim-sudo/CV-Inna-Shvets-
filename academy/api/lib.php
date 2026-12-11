@@ -398,7 +398,7 @@ function require_admin(): array
 function require_viewer(): array
 {
     $u = require_user();
-    if (!in_array($u['role'], ['admin', 'manager', 'demo'], true)) {
+    if (!in_array($u['role'], VIEWER_ROLES, true)) {
         fail(403, 'forbidden', 'Доступно только руководителям.');
     }
     return $u;
@@ -1053,6 +1053,8 @@ function staff_rows(array $userRows, array $viewer): array
 
 // Роли сотрудников аптек: фармацевт и заведующая (у заведующей ещё «Моя аптека» и обучение для заведующих)
 const STAFF_ROLES = ['user', 'head', 'consultant'];
+// Видят кабинет руководителя и обзор сети: администратор, собственник, руководитель (просмотр), демо-доступ
+const VIEWER_ROLES = ['admin', 'owner', 'manager', 'demo'];
 function is_staff(array $u): bool
 {
     return in_array($u['role'], STAFF_ROLES, true);

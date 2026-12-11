@@ -300,7 +300,7 @@ if ($action === 'sales') {
     if ($rep !== false) {
         $pr = q('SELECT * FROM sales_periods WHERE id = ?', [$id])->fetch();
         $data = json_decode($rep, true) ?: [];
-        $viewer = in_array($u['role'], ['admin', 'manager', 'demo'], true);
+        $viewer = in_array($u['role'], VIEWER_ROLES, true);
         $isPlan = isset($data['people']);
         $r = $isPlan ? sales_plan_people($data) : sales_pharm_report($data);
         $sellers = null;
@@ -347,7 +347,7 @@ if ($action === 'sales') {
     if (!$period) {
         fail(404, 'not_found', 'Период не найден.');
     }
-    $viewer = in_array($u['role'], ['admin', 'manager', 'demo'], true);
+    $viewer = in_array($u['role'], VIEWER_ROLES, true);
     $pub = function ($p) use ($u, $viewer) {
         return ['place' => $p['place'], 'name' => demo_viewer() ? demo_name($p['userId']) : $p['name'], 'branch' => $p['branch'], 'qty' => round($p['qty'], 2),
                 'amount' => round($p['amount'], 2), 'value' => round($p['value'], 2), 'promoCount' => count($p['promos']),
@@ -557,7 +557,7 @@ switch ($action) {
         $id = (int)(input()['id'] ?? 0);
         $login = mb_strtolower(str_in('login'));
         $name = str_in('name');
-        $role = in_array(str_in('role'), ['admin', 'manager', 'demo', 'head', 'consultant'], true) ? str_in('role') : 'user';
+        $role = in_array(str_in('role'), ['admin', 'owner', 'manager', 'demo', 'head', 'consultant'], true) ? str_in('role') : 'user';
         $active = !empty(input()['active']) ? 1 : 0;
         $password = (string)(input()['password'] ?? '');
         if (!valid_login($login) || $name === '') {
