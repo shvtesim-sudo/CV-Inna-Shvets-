@@ -1358,3 +1358,6 @@ body.logged-in .footer .disclaimer, body.logged-in .footer__copy { color: var(--
 .cons-test__opt.is-right { border-color: #2e8b57; background: rgba(46, 139, 87, .12); }
 .cons-test__opt.is-wrong { border-color: #c0392b; background: rgba(192, 57, 43, .12); }
 .cons-check { margin-top: 6px; }
+.comic { margin: 12px 0 18px; }
+.comic img { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--border); }
+.comic figcaption { font-size: .85rem; color: var(--muted); margin-top: 4px; text-align: center; }
