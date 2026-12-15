@@ -1231,7 +1231,11 @@
   // Встроенные материалы: файлы лежат в репозитории (academy/catalogs/) и видны всем сотрудникам вместе с загруженными
   const STATIC_MATS = [
     { id: 's-mixit-makeup', file: 'catalogs/mixit-make-up.pdf', type: 'pdf', title: 'MIXIT Make Up — каталог декоративной косметики', brand: 'MIXIT', category: 'beauty', size: 6272012, added: Date.UTC(2026, 11, 11),
-      description: 'Глаза: тушь для ресниц — 38 Degrees, Foxy Eyes, Volumizing Touch, Glam Doll Lash, LashLust Volume Max; подводка; каджал; жидкие тени Sparkle и Matte; палетки теней (тени для век). Брови: карандаши Perfect Slim Line и Brow Sculpting, гели для бровей. Лицо: праймер Radiant Primer 10 in 1; тональные основы (тональный крем) Only Matte и Blazy Look; консилер All-Day Flawless Fix; пудры; румяна, скульптор, хайлайтеры, стики, палетка Beauty Contour; матирующие салфетки; фиксирующие спреи; хайлайтер для тела. Губы: помада Lipstick Balm и Powder Lipstick; блеск для губ, тинт Jelly Lasting, карандаши для губ, бальзамы Soft Kiss Therapy. Аксессуары: кисти Multi Brush Set 4 in 1, спонж.' }
+      description: 'Глаза: тушь для ресниц — 38 Degrees, Foxy Eyes, Volumizing Touch, Glam Doll Lash, LashLust Volume Max; подводка; каджал; жидкие тени Sparkle и Matte; палетки теней (тени для век). Брови: карандаши Perfect Slim Line и Brow Sculpting, гели для бровей. Лицо: праймер Radiant Primer 10 in 1; тональные основы (тональный крем) Only Matte и Blazy Look; консилер All-Day Flawless Fix; пудры; румяна, скульптор, хайлайтеры, стики, палетка Beauty Contour; матирующие салфетки; фиксирующие спреи; хайлайтер для тела. Губы: помада Lipstick Balm и Powder Lipstick; блеск для губ, тинт Jelly Lasting, карандаши для губ, бальзамы Soft Kiss Therapy. Аксессуары: кисти Multi Brush Set 4 in 1, спонж.' },
+    { id: 's-818-vse-linii', file: 'catalogs/818-beauty-formula-vse-linii.pdf', type: 'pdf', title: '8.1.8 Beauty Formula — презентация «Все линии»', brand: '8.1.8 Beauty Formula', category: 'beauty', size: 9391417, added: Date.UTC(2026, 11, 15),
+      description: 'Косметика для чувствительной кожи с защитой от стресса (Stress Block Complex), «Протек». Линии: B. Vitamin 25+, B. Hyaluronic 35+ (гиалуроновая кислота), B. Collagen 45+ (коллаген), B. Pure (жирная проблемная кожа, акне), B. Moisture (сухая кожа, церамиды), B. Sun (солнцезащитный крем SPF 50, детский), B. Panthenol (пантенол, ожоги), B. Thermal (термальная вода), B. Strong Hair (шампунь, выпадение волос, перхоть), B. Fresh (дезодорант), B. Health (витамины, биотин), B. Anti Pigment (пигментация), B. Enzyme (энзимная пудра), B. AHA-Acids (кислоты, пилинг). Курс «8.1.8 Beauty Formula: все линии бренда».' },
+    { id: 's-818-kratko', file: 'catalogs/818-beauty-formula-kratko.pdf', type: 'pdf', title: '8.1.8 Beauty Formula — все линии кратко (таблица)', brand: '8.1.8 Beauty Formula', category: 'beauty', size: 428804, added: Date.UTC(2026, 11, 15),
+      description: 'Шпаргалка на 2 страницы: ассортимент, тип кожи, возраст, действие, основной и трендовые компоненты, срок годности и цвет упаковки линий Hyaluronic, Collagen, Vitamin, Pure, Moisture, Thermal, Sun, пантенол, Fresh, Strong Hair.' }
   ];
   const withStatic = (list) => list.concat(STATIC_MATS.filter((s) => !list.some((m) => m.id === s.id))).sort((a, b) => b.added - a.added);
   const matUrl = (m, dl, orig) => (m.file ? `${m.file}?v=${encodeURIComponent(window.APP_VERSION || '')}` : `${API}?action=material_file&id=${m.id}${dl ? '&dl=1' : ''}${orig ? '&orig=1' : ''}`);
@@ -2989,6 +2993,8 @@
         <section class="cons-sec" id="cons-courses">
           <h2 style="margin:28px 0 12px">Курсы консультанта</h2>
           <div class="grid">${CONS_COURSES.map(courseCard).join('')}</div>
+          ${COURSES.some((c) => c.forCons) ? `<h3 style="margin:24px 0 12px">Курсы по брендам — для всех сотрудников</h3>
+          <div class="grid">${COURSES.filter((c) => c.forCons).map(courseCard).join('')}</div>` : ''}
         </section>
 
         <section class="panel cons-sec" id="cons-entry" style="margin-top:28px">
