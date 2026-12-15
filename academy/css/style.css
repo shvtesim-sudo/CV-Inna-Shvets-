@@ -1484,6 +1484,15 @@ ul.owner-list { list-style: none; padding-left: 0; }
 :root[data-theme="dark"] .rv--mixit .rv-tags span, :root[data-theme="dark"] .rv--mixit .rv-test__n { background: rgba(196,90,126,.18); color: #f3b9c8; }
 :root[data-theme="dark"] .rv--mixit .rv-card__foot a { color: #f0a3bb; }
 .rv-promo--mixit { background: radial-gradient(120% 160% at 100% 0%, #f3b9c8 0%, #c45a7e 50%, #3b1f33 100%); }
+.rv--vois .rv-hero { background: radial-gradient(120% 150% at 100% 0%, #ff6fb1 0%, #d81f7a 38%, #2a3fd1 78%, #141f6e 100%); }
+.rv--vois .rv-test:hover { border-color: #2a3fd1; }
+.rv--vois .rv-card--star { border-color: #b9c3f5; }
+.rv--vois .rv-card__star { background: #d81f7a; }
+.rv--vois .rv-tags span { background: #eef0fd; color: #2433a8; }
+.rv--vois .rv-card__foot a { color: #2a3fd1; }
+:root[data-theme="dark"] .rv--vois .rv-tags span { background: rgba(42,63,209,.22); color: #c2cbff; }
+:root[data-theme="dark"] .rv--vois .rv-card__foot a { color: #9fb0ff; }
+.rv-promo--vois { background: radial-gradient(120% 160% at 100% 0%, #ff6fb1 0%, #d81f7a 45%, #2a3fd1 100%); }
 
 /* ───────── Revyline: «почему продаётся» (медиакит) ───────── */
 .rvs { margin: 4px 0 30px; }
