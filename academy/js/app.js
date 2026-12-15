@@ -2139,7 +2139,7 @@
       </div>`;
   }
 
-  /* ───────────── Бренд-витрины (Revyline, MIXIT) ───────────── */
+  /* ───────────── Бренд-витрины (Revyline, MIXIT, VOIS) ───────────── */
   const RV = window.REVYLINE || { groups: [], items: [] };
   const isRevyline = (c) => c && /^revyline_/.test(c.id);
   const SHOWCASES = {
@@ -2163,8 +2163,19 @@
       promoText: 'макияж и уход: тон, тушь, губы, лицо, тело, волосы',
       star: 'Хит',
       foot: '★ Хит — флагманские продукты линейки по каталогу и сайту бренда. Оттенки, объёмы и наличие в аптеке сверяйте по остаткам.'
+    },
+    vois: {
+      data: window.VOIS || { groups: [], items: [] }, name: 'VOIS', host: 'vois.ru', img: 'brands/vois/', theme: ' rv--vois',
+      kicker: 'Бренд-витрина · уход за лицом, волосами и телом',
+      intro: 'Профессиональный уход по понятной цене: очищение, сыворотки, кремы, SPF, патчи и маски, шампуни и маски для волос, уход за телом. Фото, «кому подходит» и аптечные подсказки — что сказать и о чём предупредить.',
+      hero: ['blemish-control-serum', 'health-hair-mask', 'patch-pink-80', 'face-cream-day'], promo: ['patch-pink-80', 'health-hair-mask', 'enzyme-powder'],
+      tests: [],
+      promoText: 'лицо, SPF, патчи, волосы и тело',
+      star: 'Бестселлер',
+      foot: '★ Бестселлер — по отметкам на сайте бренда. Объёмы и наличие в аптеке сверяйте по остаткам.'
     }
   };
+  const isShowcase = (p) => Object.prototype.hasOwnProperty.call(SHOWCASES, p || '');
   /* «Почему Revyline продаётся» — по медиакиту бренда (10.2026) */
   function revylineSell() {
     const M = 'brands/revyline/mk/';
@@ -2344,7 +2355,7 @@
         <p class="muted small no-print">Перечень типового брака и контакты сервиса — из письма компании Revyline (декабрь 2026). Срок и условия талона — внутренние правила Вивафарм.</p>
       </div>`;
   }
-  const showState = { revyline: 'all', mixit: 'all' };
+  const showState = { revyline: 'all', mixit: 'all', vois: 'all' };
   function rvCourses(sc) {
     return Array.from(new Set((sc || SHOWCASES.revyline).data.groups.map((g) => g.course).filter(Boolean))).map(findCourse).filter(Boolean);
   }
@@ -2423,7 +2434,7 @@
       <small>${D.items.length} ${plural(D.items.length, 'товар', 'товара', 'товаров')} с фото: ${esc(sc.promoText)}${courses.length ? ` · ${courses.length} ${plural(courses.length, 'курс', 'курса', 'курсов')} с тестами · сдано ${passed} из ${courses.length}` : ''}</small></span>
       <span class="ortho-promo__go" aria-hidden="true">→</span></a>`;
   }
-  const RV_HOME = () => showcasePromo('revyline') + showcasePromo('mixit');
+  const RV_HOME = () => showcasePromo('revyline') + showcasePromo('mixit') + showcasePromo('vois');
 
   function viewCourses() {
     const chips = [['all', 'Все']].concat(Object.entries(CATEGORIES).filter(([k]) => k !== 'heads' && k !== 'consult' && k !== 'newbie'))
@@ -4211,7 +4222,7 @@
     else if (page === 'ortho' && id === 'note') html = viewOrthoNote(decodeURIComponent(n || ''));
     else if (page === 'ortho') html = viewOrtho();
     else if (page === 'revyline' && id === 'garantiya') html = viewRvWarranty();
-    else if (page === 'revyline' || page === 'mixit') html = viewShowcase(page);
+    else if (isShowcase(page)) html = viewShowcase(page);
     else if (page === 'law') { html = viewLaw({ buh: 'acc', pharm: 'pharm', local: 'local' }[id] || null); }
     else if (page === 'team' && teamReady()) html = viewTeam();
     else if (page === 'profile') html = viewProfile();
@@ -4242,7 +4253,7 @@
     if (!page) { startPillars(); if (mode === 'server' && user) loadTodayExtras(); }
     if (page === 'law') renderLaw();
     if (page === 'courses') renderCourseGrid();
-    if (page === 'revyline' || page === 'mixit') renderShowcase(page);
+    if (isShowcase(page)) renderShowcase(page);
     if (page === 'ortho' || (page === 'course' && c)) loadOrthoVideos();
     if (page === 'lesson' || (page === 'ortho' && id === 'note')) labelLessonTables();
     if (page === 'materials' && mode === 'server') { if (mats.list) renderMaterials(); loadMaterials(); }
