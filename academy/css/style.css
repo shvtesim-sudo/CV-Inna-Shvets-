@@ -1586,6 +1586,7 @@ ul.owner-list { list-style: none; padding-left: 0; }
 .talon__head small { color: #5b6b7b; }
 .talon__no { margin-left: auto; font-weight: 600; }
 .talon__f { display: flex; align-items: flex-end; gap: 8px; margin: 8px 0; font-size: .86rem; flex: 1; min-width: 0; }
+.talon__f span:empty { display: none; }
 .talon__f span { flex: 0 1 auto; min-width: 0; color: #3d5266; }
 .talon__f i { flex: 1; border-bottom: 1px solid #8a9aab; height: 1.1em; min-width: 40px; }
 .talon__row { display: flex; gap: 18px; }
@@ -1596,8 +1597,9 @@ ul.owner-list { list-style: none; padding-left: 0; }
 @media (max-width: 600px) { .talon__row { flex-direction: column; gap: 0; } .talon__mp { flex-basis: auto; width: 110px; } .rvg-strip { margin-top: 0; } }
 @media print {
   body.print-talon * { visibility: hidden !important; }
-  body.print-talon .talon, body.print-talon .talon * { visibility: visible !important; }
-  body.print-talon .talon { position: absolute; left: 0; top: 0; width: 100%; max-width: none; margin: 0; border: 0; padding: 0; }
+  body.print-talon .talon--print, body.print-talon .talon--print * { visibility: visible !important; }
+  body.print-talon .talon:not(.talon--print) { display: none !important; }
+  body.print-talon .talon--print { position: absolute; left: 0; top: 0; width: 100%; max-width: none; margin: 0; border: 0; padding: 0; }
 }
 .rvg-grid--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 700px) { .rvg-grid--2 { grid-template-columns: 1fr; } }
