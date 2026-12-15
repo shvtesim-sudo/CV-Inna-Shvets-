@@ -1,16 +1,20 @@
-# Инструкция по сайту (слайды с голосом)
+# Инструкции по сайту (слайды с голосом)
 
-Файлы в `academy/guide/`: `sNN.jpg` — экран слайда, `sNN.mp3` — озвучка, `vivaacademy-instrukciya.mp4` — всё видео целиком.
-Инструкция для руководителей — так же в `academy/guide/admin/` (тексты в `slides-admin.json`, видео `vivaacademy-rukovoditelyu.mp4`).
-Тексты слайдов — в `slides.json`: `t` — заголовок, `x` — подпись на сайте (она же в `GUIDE` в `js/app.js`), `s` — текст для озвучки
-(«эм эн эн», «пэ дэ эф» и ударения знаком U+0301, чтобы синтезатор читал правильно).
+Три инструкции, у каждой — слайды `sNN.jpg`, озвучка `sNN.mp3` и видео целиком:
 
-Озвучка сделана синтезатором речи Piper (голос ru_RU-irina-medium):
+- для фармацевтов и провизоров — `academy/guide/` (тексты `slides.json`, видео `vivaacademy-instrukciya.mp4`);
+- для заведующих — `academy/guide/head/` (тексты `slides-head.json`, видео `vivaacademy-zaveduyushchim.mp4`);
+- для руководства — `academy/guide/admin/` (тексты `slides-admin.json`, видео `vivaacademy-rukovoditelyu.mp4`).
 
-    pip install piper-tts
-    python3 -m piper -m ru_RU-irina-medium.onnx -f v01.wav --length-scale 1.05 --sentence-silence 0.35 < text.txt
-    ffmpeg -i v01.wav -af "adelay=300,loudnorm=I=-16:TP=-1.5,apad=pad_dur=0.4" -ac 1 -ar 24000 -b:a 64k s01.mp3
+В JSON: `t` — заголовок, `x` — подпись на сайте (она же в `GUIDE_STAFF` / `GUIDE_HEAD` / `GUIDE_ADMIN` в `js/app.js`),
+`s` — текст для озвучки: без цифр и латиницы («эм эн эн», «пэ дэ эф», «эксель»), ударение можно поставить знаком U+0301 после гласной.
+
+Скриншоты — с локальной копии сайта на тестовых данных (вымышленные сотрудники), 1440×900; на слайдах обведено то, о чём идёт речь.
+
+Озвучка — Vosk TTS, модель `vosk-model-tts-ru-0.10-multi` (Apache 2.0, https://alphacephei.com/vosk/models), диктор 48:
+из женских голосов модели он распознаётся точнее всех и звучит естественнее синтезатора Piper, которым была сделана прошлая версия.
+
+    pip install vosk-tts
+    python3 tools/guide/build.py staff|head|admin путь/к/vosk-model-tts-ru-0.10-multi [номера слайдов]
 
 Видео: каждый кадр (`sNN.jpg` + полоса с заголовком) длится столько, сколько его `sNN.mp3`, затем ролики склеиваются `ffmpeg -f concat`.
-
-Всё сразу (озвучка всех слайдов и видео): `python3 tools/guide/build.py staff|admin путь/к/ru_RU-irina-medium.onnx [номера слайдов]`.
