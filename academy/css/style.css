@@ -1391,3 +1391,16 @@ ul.owner-list { list-style: none; padding-left: 0; }
 @media print { .nav, .tabbar, .bottom-nav, .guide-fab, .help-fab { display: none !important; } .owner .panel { break-inside: avoid; } }
 .owner .filters { flex-wrap: wrap; overflow: visible; }
 @media (max-width: 640px) { .owner-kpis { grid-template-columns: 1fr 1fr; gap: 8px; } .owner-kpi { padding: 10px 12px; } .owner-kpi b { font-size: 1.4rem; } .owner-kpi span { font-size: .9rem; } }
+
+/* ───────────── Новинки: пометка у курсов и материалов, блок на главной ───────────── */
+.badge.badge--new { background: var(--brand); color: #fff; font-weight: 600; }
+.card__badges { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.mat-mini a > span:nth-child(2) { flex: 1; min-width: 0; }
+.mat-mini .badge--new { flex: none; }
+.mat-mini .pdf.pdf--course { background: var(--accent); }
+.home-news h2::after { content: ' ✨'; }
+/* Вопросы «Проверьте себя» в уроках */
+.lesson details { border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; margin: 10px 0; background: var(--surface); }
+.lesson details summary { cursor: pointer; font-weight: 600; }
+.lesson details p { margin: 8px 0 0; }
+@media (max-width: 600px) { .mat-mini .badge--new { font-size: .62rem; padding: 2px 7px; align-self: flex-start; } }

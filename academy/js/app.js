@@ -183,6 +183,16 @@
   const canSeeCons = () => isConsultant() || isHead() || canViewAdmin();
   const canSeeNewb = () => (mode === 'server' && user && (user.role === 'user' || user.role === 'head')) || canViewAdmin();
   const coursesFor = (u) => (u.role === 'head' ? COURSES.concat(HEAD_COURSES) : u.role === 'consultant' ? CONS_COURSES : COURSES);
+  // «Новинка»: курсы (поле added в исходнике курса) и материалы, появившиеся за последние NEW_DAYS дней
+  const NEW_DAYS = 30;
+  const courseAdded = (c) => (c.added ? Date.parse(c.added) : 0);
+  const isNew = (ts) => !!ts && Date.now() - ts < NEW_DAYS * 864e5;
+  const NEW_BADGE = '<span class="badge badge--new">Новинка</span>';
+  // Курсы, которые этот сотрудник видит: общий каталог и программы его роли
+  const visibleCourses = () => COURSES
+    .concat(canSeeHeads() ? HEAD_COURSES : [])
+    .concat(canSeeCons() ? CONS_COURSES : [])
+    .concat(canSeeNewb() ? NEWB_COURSES : []);
   const ROLE_LABEL = { admin: ' · администратор', owner: ' · собственник', manager: ' · руководитель (просмотр)', demo: ' · демо-доступ', head: ' · заведующая', consultant: ' · консультант' };
 
   function courseProgress(c) {
@@ -313,7 +323,7 @@
       : p > 0 ? `<span class="badge">${p}%</span>` : `<span class="badge">${esc(c.level)}</span>`;
     return `
       <a class="card" href="#/course/${c.id}">
-        <div class="card__top"><div class="card__icon" aria-hidden="true">${c.icon}</div>${status}</div>
+        <div class="card__top"><div class="card__icon" aria-hidden="true">${c.icon}</div><span class="card__badges">${isNew(courseAdded(c)) ? NEW_BADGE : ''}${status}</span></div>
         <h3>${esc(c.title)}</h3>
         <p>${esc(c.short)}</p>
         <div class="meta"><span>${esc(CATEGORIES[c.category])}</span><span>${c.lessons.length} ${plural(c.lessons.length, 'урок', 'урока', 'уроков')} + тест</span><span>≈ ${courseMinutes(c)} мин</span></div>
@@ -459,17 +469,36 @@
       const box = document.getElementById('top10');
       if (box) box.innerHTML = topHtml(r, false);
     }).catch(() => {});
-    call('materials').then((r) => {
-      mats.list = withStatic(r.materials);
-      const box = document.getElementById('home-mats');
-      const fresh = mats.list.slice(0, 3);
-      if (!box || !fresh.length) return;
-      box.hidden = false;
-      box.innerHTML = `<h2>Новое в материалах</h2><div class="mat-mini">${fresh.map((m) => `
-        <a ${matOpen(m)}><span class="pdf">${matType(m)}</span><span><b>${esc(m.title)}</b><small>${esc(m.brand || CATEGORIES[m.category] || '')} · ${formatDate(m.added)}</small></span></a>`).join('')}</div>
-        <div class="btn-row"><a class="btn btn--ghost btn--sm" href="#/materials">Все материалы</a></div>`;
-    }).catch(() => {});
+    call('materials').then((r) => { mats.list = withStatic(r.materials); return mats.list; })
+      .catch(() => withStatic([]))
+      .then(renderHomeNews);
     renderInstallCard();
+  }
+
+  // Главная: «Новинки» — свежие курсы и материалы за NEW_DAYS дней, самые новые сверху.
+  // Если новинок нет — три последних материала, как раньше.
+  function renderHomeNews(list) {
+    const box = document.getElementById('home-mats');
+    if (!box) return;
+    const items = visibleCourses().filter((c) => isNew(courseAdded(c))).map((c) => ({
+      at: courseAdded(c), href: `#/course/${c.id}`, attrs: '', kind: 'КУРС', title: c.title,
+      sub: `${CATEGORIES[c.category] || ''} · ${c.lessons.length} ${plural(c.lessons.length, 'урок', 'урока', 'уроков')} + тест`
+    })).concat(list.filter((m) => isNew(m.added)).map((m) => ({
+      at: m.added, attrs: matOpen(m), kind: matType(m), title: m.title, sub: m.brand || CATEGORIES[m.category] || ''
+    }))).sort((a, b) => b.at - a.at).slice(0, 6);
+    const row = (it, badge) => `<a ${it.href ? `href="${it.href}"` : it.attrs}><span class="pdf${it.kind === 'КУРС' ? ' pdf--course' : ''}">${it.kind}</span><span><b>${esc(it.title)}</b><small>${esc(it.sub)}${it.sub ? ' · ' : ''}${formatDate(it.at)}</small></span>${badge ? NEW_BADGE : ''}</a>`;
+    if (items.length) {
+      box.hidden = false;
+      box.classList.add('home-news');
+      box.innerHTML = `<h2>Новинки</h2><div class="mat-mini">${items.map((it) => row(it, true)).join('')}</div>
+        <div class="btn-row"><a class="btn btn--ghost btn--sm" href="#/courses">Все курсы</a><a class="btn btn--ghost btn--sm" href="#/materials">Все материалы</a></div>`;
+      return;
+    }
+    const fresh = list.slice(0, 3);
+    if (!fresh.length) return;
+    box.hidden = false;
+    box.innerHTML = `<h2>Новое в материалах</h2><div class="mat-mini">${fresh.map((m) => row({ at: m.added, attrs: matOpen(m), kind: matType(m), title: m.title, sub: m.brand || CATEGORIES[m.category] || '' }, false)).join('')}</div>
+      <div class="btn-row"><a class="btn btn--ghost btn--sm" href="#/materials">Все материалы</a></div>`;
   }
 
   /* ───────────── Установка на телефон (PWA) ───────────── */
@@ -1212,6 +1241,7 @@
   /* ───────────── Иллюстрированные кейсы: карточка на главной ───────────── */
   // Новые кейсы добавляются в начало списка; на главной показывается самый свежий
   const CASES = [
+    { course: 'brand_818', lesson: 7, title: 'Стажёр Артём учится подбирать линию 8.1.8', img: 'comics/818-1.webp', text: 'Наставник показывает два фильтра подбора — возраст и тип кожи — и три правила, которые делают консультацию профессиональной, а не рекламной.' },
     { course: 'melatonin', lesson: 1, title: 'Почему мелатонин переводит часы, а не усыпляет', img: 'comics/melatonin-1.webp', text: 'Покупатель просит «мелатонин посильнее». Как провизор за 5 страниц разбирается в причине и что советует.' }
   ];
   function caseHome() {
@@ -1235,7 +1265,9 @@
     { id: 's-818-vse-linii', file: 'catalogs/818-beauty-formula-vse-linii.pdf', type: 'pdf', title: '8.1.8 Beauty Formula — презентация «Все линии»', brand: '8.1.8 Beauty Formula', category: 'beauty', size: 9391417, added: Date.UTC(2026, 11, 15),
       description: 'Косметика для чувствительной кожи с защитой от стресса (Stress Block Complex), «Протек». Линии: B. Vitamin 25+, B. Hyaluronic 35+ (гиалуроновая кислота), B. Collagen 45+ (коллаген), B. Pure (жирная проблемная кожа, акне), B. Moisture (сухая кожа, церамиды), B. Sun (солнцезащитный крем SPF 50, детский), B. Panthenol (пантенол, ожоги), B. Thermal (термальная вода), B. Strong Hair (шампунь, выпадение волос, перхоть), B. Fresh (дезодорант), B. Health (витамины, биотин), B. Anti Pigment (пигментация), B. Enzyme (энзимная пудра), B. AHA-Acids (кислоты, пилинг). Курс «8.1.8 Beauty Formula: все линии бренда».' },
     { id: 's-818-kratko', file: 'catalogs/818-beauty-formula-kratko.pdf', type: 'pdf', title: '8.1.8 Beauty Formula — все линии кратко (таблица)', brand: '8.1.8 Beauty Formula', category: 'beauty', size: 428804, added: Date.UTC(2026, 11, 15),
-      description: 'Шпаргалка на 2 страницы: ассортимент, тип кожи, возраст, действие, основной и трендовые компоненты, срок годности и цвет упаковки линий Hyaluronic, Collagen, Vitamin, Pure, Moisture, Thermal, Sun, пантенол, Fresh, Strong Hair.' }
+      description: 'Шпаргалка на 2 страницы: ассортимент, тип кожи, возраст, действие, основной и трендовые компоненты, срок годности и цвет упаковки линий Hyaluronic, Collagen, Vitamin, Pure, Moisture, Thermal, Sun, пантенол, Fresh, Strong Hair.' },
+    { id: 's-818-rukovodstvo', file: 'catalogs/818-rukovodstvo-po-prodazham.pdf', type: 'pdf', title: '8.1.8 Beauty Formula — практическое руководство по аптечным продажам', brand: '8.1.8 Beauty Formula', category: 'beauty', size: 3841895, added: Date.UTC(2026, 11, 15, 12),
+      description: '30 слайдов: концепция 8.1.8, алгоритм консультации из 5 шагов, скрипты и работа с возражениями по линиям Hyaluronic, Collagen, Vitamin, Pure, Moisture, Anti Pigment, Sun, Panthenol; допродажа к лекарствам (ретиноиды, антигистаминные, капли для глаз), сводная матрица подбора, 5 практических кейсов, памятка первостольника. Поправки к слайдам — в 6-м уроке курса «8.1.8 Beauty Formula».' }
   ];
   const withStatic = (list) => list.concat(STATIC_MATS.filter((s) => !list.some((m) => m.id === s.id))).sort((a, b) => b.added - a.added);
   const matUrl = (m, dl, orig) => (m.file ? `${m.file}?v=${encodeURIComponent(window.APP_VERSION || '')}` : `${API}?action=material_file&id=${m.id}${dl ? '&dl=1' : ''}${orig ? '&orig=1' : ''}`);
@@ -1338,7 +1370,6 @@
 
   // Карточка материала: страница «Материалы» и раздел «Ортопедия»
   function matCard(m) {
-    const fresh = Date.now() - 14 * 864e5;
     const c = m.course && findCourse(m.course);
       return `
         <article class="mat-card">
@@ -1347,7 +1378,7 @@
             <span class="mat-cover__type">${matType(m)}</span><span class="mat-cover__brand">${esc(m.brand || CATEGORIES[m.category] || 'Вивафарм')}</span>
           </a>
           <div class="mat-body">
-            <div class="meta">${m.category && CATEGORIES[m.category] ? `<span>${esc(CATEGORIES[m.category])}</span>` : ''}<span>${m.link ? esc(linkHost(m.link)) : fileSize(m.pdf ? m.pdfSize : m.size)}</span><span>${formatDate(m.added)}</span>${m.added > fresh ? '<span class="badge badge--done">новое</span>' : ''}</div>
+            <div class="meta">${m.category && CATEGORIES[m.category] ? `<span>${esc(CATEGORIES[m.category])}</span>` : ''}<span>${m.link ? esc(linkHost(m.link)) : fileSize(m.pdf ? m.pdfSize : m.size)}</span><span>${formatDate(m.added)}</span>${isNew(m.added) ? NEW_BADGE : ''}</div>
             <h3>${esc(m.title)}</h3>
             ${m.description ? `<p class="muted small">${esc(m.description)}</p>` : ''}
             <div class="btn-row">
