@@ -898,6 +898,37 @@ function pharm_group_key(string $branch): string
     return $k !== '' ? $k : (sales_norm($branch) !== '' ? 'n' . sales_norm($branch) : '');
 }
 
+// Все аптеки из поля «Аптека»: у заведующей по совмещению там может быть «Аптека №7; Аптека №14»
+function pharm_group_keys(string $branch): array
+{
+    $s = mb_strtolower(str_replace(['ё', 'Ё'], 'е', $branch));
+    $keys = [];
+    if (preg_match_all('/(аптек\w*|ф\.?\s*п\.?|фармпункт\w*|аптечн\w*\s+пункт\w*)\s*№?\s*(\d+)/u', $s, $m, PREG_SET_ORDER)) {
+        foreach ($m as $x) {
+            $keys[] = (preg_match('/^апте/u', $x[1]) ? 'a' : 'fp') . (int)$x[2];
+        }
+    }
+    if (!$keys && pharm_group_key($branch) !== '') {
+        $keys[] = pharm_group_key($branch);
+    }
+    return array_values(array_unique($keys));
+}
+
+// Ключ ФИО для сверки со списком: «фамилия имя» без регистра и «ё»
+function person_key(string $name): string
+{
+    $w = preg_split('/[^\p{L}]+/u', mb_strtolower(str_replace(['ё', 'Ё'], 'е', $name)), -1, PREG_SPLIT_NO_EMPTY);
+    return count($w) >= 2 ? $w[0] . ' ' . $w[1] : '';
+}
+
+function translit_ru(string $s): string
+{
+    $map = ['а' => 'a', 'б' => 'b', 'в' => 'v', 'г' => 'g', 'д' => 'd', 'е' => 'e', 'ё' => 'e', 'ж' => 'zh', 'з' => 'z', 'и' => 'i', 'й' => 'y',
+            'к' => 'k', 'л' => 'l', 'м' => 'm', 'н' => 'n', 'о' => 'o', 'п' => 'p', 'р' => 'r', 'с' => 's', 'т' => 't', 'у' => 'u', 'ф' => 'f',
+            'х' => 'kh', 'ц' => 'ts', 'ч' => 'ch', 'ш' => 'sh', 'щ' => 'sch', 'ъ' => '', 'ы' => 'y', 'ь' => '', 'э' => 'e', 'ю' => 'yu', 'я' => 'ya'];
+    return preg_replace('/[^a-z0-9]+/', '', strtr(mb_strtolower($s), $map));
+}
+
 // Бланк по продавцам: колонки — сотрудники (ФИО), план на 1 фармацевта у каждого свой.
 // Продавцы считаются по тем же правилам, что и аптеки; аптека = сумма её продавцов (план × число продавцов).
 function sales_plan_people(array $d): array

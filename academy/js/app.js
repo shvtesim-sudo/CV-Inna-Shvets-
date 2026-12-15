@@ -3701,14 +3701,23 @@
       </div>`;
   }
 
-  let team = { users: null, branch: '', open: null, error: '' };
+  let team = { users: null, branch: '', open: null, error: '', pharm: '' };
+  // Аптеки из поля «Аптека»: у заведующей по совмещению — «Аптека №7; Аптека №14»
+  function pharmLabels(b) {
+    const out = [];
+    String(b || '').replace(/(аптек\S*|ф\.?\s*п\.?|фармпункт\S*)\s*№?\s*(\d+)/gi, (m0, w, n) => { const l = /^апт/i.test(w) ? `Аптека №${+n}` : `ФП №${+n}`; if (!out.includes(l)) out.push(l); return m0; });
+    if (!out.length && String(b || '').trim()) out.push(String(b).trim());
+    return out;
+  }
+  const andList = (a) => (a.length > 1 ? a.slice(0, -1).join(', ') + ' и ' + a[a.length - 1] : a[0] || '');
   function viewMyPharmacy() {
+    const ph = pharmLabels(user.branch);
     return `
       <div class="wrap">
-        <div class="crumbs"><a href="#/">Главная</a> / Моя аптека</div>
-        <div class="section__head"><div><h1 style="margin:0">Моя аптека${user.branch ? ': ' + esc(user.branch) : ''}</h1>
-          <p>Прогресс обучения вашей аптеки — ваш и ваших фармацевтов. Нажмите на имя, чтобы увидеть курсы и тесты сотрудника.</p></div>
-          <div class="btn-row"><a class="btn btn--ghost btn--sm" href="#/heads">Информация для заведующих</a><a class="btn btn--ghost btn--sm" href="#/sales">Рейтинги и продажи</a></div></div>
+        <div class="crumbs"><a href="#/">Главная</a> / ${ph.length > 1 ? 'Мои аптеки' : 'Моя аптека'}</div>
+        <div class="section__head"><div><h1 style="margin:0">${ph.length > 1 ? 'Мои аптеки' : 'Моя аптека'}${ph.length ? ': ' + esc(andList(ph)) : ''}</h1>
+          <p>Результаты обучения ваших фармацевтов и провизоров: прогресс, сданные и несданные тесты, когда заходили. Нажмите на имя — откроются все курсы и тесты сотрудника.</p></div>
+          <div class="btn-row"><button class="btn btn--ghost btn--sm" data-team-xlsx>Скачать в Excel</button><a class="btn btn--ghost btn--sm" href="#/heads">Информация для заведующих</a><a class="btn btn--ghost btn--sm" href="#/sales">Рейтинги и продажи</a></div></div>
         <div id="team-body"><p class="muted">Загружаем данные…</p></div>
       </div>`;
   }
@@ -3724,6 +3733,16 @@
       if (box) box.innerHTML = formError(e.message);
     }
   }
+  function teamList() {
+    const mine = pharmLabels(team.branch);
+    return team.users.map((u) => {
+      const st = userStats(u);
+      const missing = coursesFor(u).filter((c) => passTime(u, c) === null);
+      return Object.assign({}, u, st, { missing, pharm: pharmLabels(u.branch).find((l) => mine.includes(l)) || mine[0] || '' });
+    })
+      .filter((u) => !team.pharm || u.pharm === team.pharm || u.id === user.id)
+      .sort((a, b) => (b.id === user.id) - (a.id === user.id) || (a.pharm || '').localeCompare(b.pharm || '', 'ru', { numeric: true }) || b.missing.length - a.missing.length || a.name.localeCompare(b.name, 'ru'));
+  }
   function renderMyPharmacy() {
     const box = document.getElementById('team-body');
     if (!box || !team.users) return;
@@ -3731,32 +3750,39 @@
       box.innerHTML = '<div class="empty">В вашей карточке не указана аптека. Попросите руководителя указать её, например «Аптека №7» или «ФП №55» — тогда здесь появятся ваши сотрудники.</div>';
       return;
     }
-    const list = team.users.map((u) => Object.assign({}, u, userStats(u)))
-      .sort((a, b) => (b.id === user.id) - (a.id === user.id) || a.name.localeCompare(b.name, 'ru'));
+    const mine = pharmLabels(team.branch);
+    if (team.pharm && !mine.includes(team.pharm)) team.pharm = '';
+    const multi = mine.length > 1;
+    const list = teamList();
     const weekAgo = Date.now() - 7 * 864e5;
     const active = list.filter((u) => u.lastLogin && new Date(u.lastLogin.replace(' ', 'T') + 'Z') > weekAgo).length;
     const avg = list.length ? Math.round(list.reduce((s2, u) => s2 + u.progress, 0) / list.length) : 0;
-    const certs = list.reduce((s2, u) => s2 + u.certs, 0);
+    const allDone = list.filter((u) => !u.missing.length).length;
+    const chips = multi ? `<div class="filters" role="group" aria-label="Аптеки">${[['', 'Все аптеки']].concat(mine.map((m) => [m, m])).map(([k, t]) => `<button class="chip" data-team-pharm="${esc(k)}" aria-pressed="${team.pharm === k}">${esc(t)} <span class="muted">${team.users.filter((u) => !k || pharmLabels(u.branch).includes(k)).length}</span></button>`).join('')}</div>` : '';
+    const cols = multi ? 6 : 5;
     const rows = list.map((u) => `
       <tr class="${u.id === user.id ? 'is-me' : ''}">
         <td><button class="link-btn" data-team-open="${u.id}" aria-expanded="${team.open === u.id}"><b>${esc(u.name)}</b></button>${u.id === user.id ? ' <span class="badge badge--done">это вы</span>' : ''}<small>${esc(u.position || '')}${u.role === 'head' && !/завед/i.test(u.position || '') ? ' · заведующая' : ''}</small></td>
+        ${multi ? `<td>${esc(u.pharm)}</td>` : ''}
         <td class="t-progress"><span>${u.progress}%</span>${progressBar(u.progress)}</td>
-        <td class="t-num">${u.certs} / ${u.total}</td>
+        <td class="t-num">${u.certs} из ${u.total}</td>
+        <td class="t-num">${u.missing.length ? `<b class="pct-low">${u.missing.length}</b>` : '<span class="pct-ok">все ✓</span>'}</td>
         <td class="t-num">${formatDateTime(u.lastLogin)}</td>
       </tr>
-      ${team.open === u.id ? `<tr class="detail-row"><td colspan="4">${userDetail(u)}</td></tr>` : ''}`).join('');
+      ${team.open === u.id ? `<tr class="detail-row"><td colspan="${cols}">${userDetail(u)}</td></tr>` : ''}`).join('');
     box.innerHTML = `
+      ${chips}
       <div class="stats">
         <div class="stat"><b>${list.length}</b><span>сотрудников, включая вас</span></div>
-        <div class="stat"><b>${active}</b><span>заходили за 7 дней</span></div>
+        <div class="stat"><b>${allDone}</b><span>сдали все тесты</span></div>
         <div class="stat"><b>${avg}%</b><span>средний прогресс</span></div>
-        <div class="stat"><b>${certs}</b><span>сертификатов</span></div>
+        <div class="stat"><b>${active}</b><span>заходили за 7 дней</span></div>
       </div>
       <section class="panel">
-        <h2>Сотрудники аптеки</h2>
-        ${list.length > 1 ? '' : '<p class="muted small">Пока в аптеке найдены только вы. Сотрудники появятся здесь, когда у них в карточке будет указана та же аптека (например, «Аптека №7»).</p>'}
+        <h2>Сотрудники${multi ? (team.pharm ? ': ' + esc(team.pharm) : ' аптек') : ' аптеки'}</h2>
+        ${list.length > 1 ? '<p class="muted small">Сверху — у кого больше всего несданных тестов.</p>' : '<p class="muted small">Пока в аптеке найдены только вы. Сотрудники появятся здесь, когда у них в карточке будет указана та же аптека (например, «Аптека №7»).</p>'}
         <div class="table-wrap"><table class="table">
-          <thead><tr><th>Сотрудник</th><th>Прогресс</th><th>Сертификаты</th><th>Вход</th></tr></thead>
+          <thead><tr><th>Сотрудник</th>${multi ? '<th>Аптека</th>' : ''}<th>Прогресс</th><th>Тесты сданы</th><th>Не сдано</th><th>Вход</th></tr></thead>
           <tbody>${rows}</tbody>
         </table></div>
         <p class="muted small">У заведующей в прогресс входят и курсы для заведующих. Добавить сотрудника, сменить аптеку или пароль может руководитель.</p>
@@ -3772,6 +3798,7 @@
           <div class="btn-row">${isAdmin() ? `
             <button class="btn btn--primary btn--sm" data-admin="new">+ Сотрудник</button>
             <button class="btn btn--ghost btn--sm" data-admin="import">Импорт списка</button>
+            <button class="btn btn--ghost btn--sm" data-admin="staff">Заведующие и аптеки</button>
             <button class="btn btn--ghost btn--sm" data-admin="sheets">Логины по аптекам</button>
             <button class="btn btn--ghost btn--sm" data-admin="results">Импорт результатов</button>
             <button class="btn btn--ghost btn--sm" data-admin="sales">Импорт продаж</button>` : ''}
@@ -4059,6 +4086,99 @@
         </div>
       </div>`;
     modal.lastImport = r.created;
+  }
+
+  /* Штатный список из Excel: кто в какой аптеке, должность и кто заведующая (с совмещением аптек) */
+  let staffSync = null;
+  function openStaffSync() {
+    staffSync = null;
+    modal.innerHTML = `
+      <form id="staff-form" class="modal__body">
+        <h2>Заведующие и аптеки</h2>
+        <p class="muted small">Загрузите штатный список Excel: в строке — <b>аптека; должность; ФИО</b> (и примечание вроде «совмещение а14»). Сотрудники находятся по фамилии и имени. Заведующим ставится роль «заведующая» — они увидят результаты своей аптеки (при совмещении — обеих). Сначала покажем, что изменится; ничего не сохранится, пока вы не подтвердите.</p>
+        <div class="field"><label for="staff-file">Файл Excel или CSV</label><input id="staff-file" type="file" accept=".xlsx,.xls,.csv,.txt" required></div>
+        <div class="form-msg"></div>
+        <div class="btn-row"><button class="btn btn--primary">Проверить список</button><button type="button" class="btn btn--ghost" data-close>Отмена</button></div>
+      </form>`;
+    modal.showModal();
+  }
+  const staffBranch = (v) => {
+    const s0 = String(v || '').replace(/\s+/g, ' ').trim();
+    let m = s0.match(/^апт[а-яё]*\s*№?\s*(\d+)/i) || s0.match(/^а\s*(\d+)$/i);
+    if (m) return `Аптека №${m[1]}`;
+    m = s0.match(/^(?:фп|ф\.\s*п\.?|фармпункт[а-яё]*)\s*№?\s*(\d+)/i);
+    if (m) return `ФП №${m[1]}`;
+    return s0 ? s0[0].toUpperCase() + s0.slice(1) : '';
+  };
+  const staffRole = (pos) => (/сет/i.test(pos) ? '' : /завед|^зав\.?\s/i.test(pos) ? 'head' : /консульт/i.test(pos) ? 'consultant' : 'user');
+  async function parseStaffFile(file) {
+    let rows;
+    if (/\.(xlsx|xls)$/i.test(file.name)) {
+      await loadXlsx();
+      const wb = window.XLSX.read(await file.arrayBuffer(), { type: 'array' });
+      rows = window.XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: '' });
+    } else {
+      rows = (await file.text()).replace(/^﻿/, '').split(/\r?\n/).map((l) => l.split(l.includes('\t') ? '\t' : ';'));
+    }
+    const POS = /завед|^зав\.?\s|фармацевт|провизор|консульт|помощник|кассир|оператор|санитар|стажер|стажёр/i;
+    const BR = /^(апт|фп\s*№?\s*\d|ф\.\s*п|фармпункт|справочн|склад|офис)/i;
+    const people = new Map();
+    rows.forEach((r) => {
+      const cells = r.map((c) => String(c ?? '').replace(/\s+/g, ' ').trim()).filter(Boolean);
+      const pos = cells.find((c) => POS.test(c) && c.split(' ').length <= 5) || '';
+      const br = cells.find((c) => c !== pos && BR.test(c)) || '';
+      const name = cells.find((c) => c !== pos && c !== br && !/совмещ/i.test(c) && /^[А-ЯЁA-Z][а-яёa-z'-]+\s+[А-ЯЁA-Z]/.test(c)) || '';
+      if (!name || !br) return;
+      const key = name.toLowerCase().replace(/ё/g, 'е').split(/[^a-zа-я]+/).filter(Boolean).slice(0, 2).join(' ');
+      const branches = [staffBranch(br)];
+      const note = cells.find((c) => /совмещ/i.test(c));
+      if (note) { const m = note.match(/совмещ\w*\s+(а|фп)\s*№?\s*(\d+)/i); if (m) branches.push(m[1].toLowerCase() === 'а' ? `Аптека №${m[2]}` : `ФП №${m[2]}`); }
+      const position = pos ? pos[0].toUpperCase() + pos.slice(1).toLowerCase() : '';
+      const p = people.get(key) || { name: name.replace(/\s*\/.*$/, ''), branches: [], position: '', role: 'user' };
+      branches.forEach((b) => { if (!p.branches.includes(b)) p.branches.push(b); });
+      const role = staffRole(position);
+      if (role === 'head' || p.role !== 'head') { p.position = position || p.position; p.role = role; }
+      people.set(key, p);
+    });
+    return Array.from(people.values()).map((p) => ({ name: p.name, branch: p.branches.join('; '), position: p.position, role: p.role }));
+  }
+  const ROLE_RU = { head: 'заведующая', user: 'сотрудник', consultant: 'консультант' };
+  function staffChange(c) {
+    const f = { branch: 'аптека', position: 'должность', role: 'роль' };
+    return Object.keys(c.after).map((k) => `${f[k]}: <s>${esc((k === 'role' ? ROLE_RU[c.before[k]] : c.before[k]) || '—')}</s> → <b>${esc(k === 'role' ? ROLE_RU[c.after[k]] : c.after[k])}</b>`).join(' · ');
+  }
+  function renderStaffSync(r, done) {
+    const heads = staffSync.rows.filter((x) => x.role === 'head');
+    const multi = heads.filter((x) => x.branch.includes(';'));
+    const toHead = r.changes.filter((c) => c.after.role === 'head').length;
+    const li = (arr, fn) => `<ul class="staff-list">${arr.map(fn).join('')}</ul>`;
+    modal.innerHTML = `
+      <div class="modal__body staff-sync">
+        <h2>${done ? 'Список применён' : 'Что изменится'}</h2>
+        <p>В файле: <b>${staffSync.rows.length}</b> сотрудников, из них заведующих — <b>${heads.length}</b>${multi.length ? ` (по совмещению две аптеки у ${multi.length})` : ''}.</p>
+        <ul class="small">
+          <li>${done ? 'Обновлено' : 'Обновить'}: <b>${r.changes.length}</b>${toHead ? ` — в том числе роль «заведующая» получат ${toHead}` : ''}</li>
+          <li>Уже всё верно: <b>${r.same}</b></li>
+          <li>${done ? 'Создано новых' : 'Нет в Академии'}: <b>${r.created.length}</b></li>
+          ${r.ambiguous.length ? `<li>Не удалось однозначно найти: <b>${r.ambiguous.length}</b></li>` : ''}
+          ${r.skipped.length ? `<li>Пропущено: <b>${r.skipped.length}</b></li>` : ''}
+        </ul>
+        ${multi.length ? `<details open><summary>Заведующие по совмещению</summary>${li(multi, (x) => `<li><b>${esc(x.name)}</b> — ${esc(x.branch)}</li>`)}</details>` : ''}
+        ${r.changes.length ? `<details${done ? '' : ' open'}><summary>Изменения (${r.changes.length})</summary>${li(r.changes, (c) => `<li><b>${esc(c.name)}</b><br><small>${staffChange(c)}</small></li>`)}</details>` : ''}
+        ${r.created.length ? `<details><summary>${done ? 'Созданы учётные записи' : 'Нет в Академии'} (${r.created.length})</summary>${li(r.created, (c) => `<li><b>${esc(c.name)}</b> · ${esc(c.branch)}${c.role === 'head' ? ' · заведующая' : ''}${c.password ? ` — логин <code>${esc(c.login)}</code>, пароль <code>${esc(c.password)}</code>` : ''}</li>`)}</details>` : ''}
+        ${r.ambiguous.length ? `<details><summary>Не удалось однозначно найти (${r.ambiguous.length}) — поправьте вручную</summary>${li(r.ambiguous, (c) => `<li><b>${esc(c.name)}</b> (${esc(c.branch)}): ${c.candidates.map(esc).join('; ')}</li>`)}</details>` : ''}
+        ${r.skipped.length ? `<details><summary>Пропущено (${r.skipped.length})</summary>${li(r.skipped, (c) => `<li>${esc(c.name || '(пусто)')} — ${esc(c.reason)}</li>`)}</details>` : ''}
+        ${r.missing.length ? `<details><summary>Есть в Академии, но нет в списке (${r.missing.length})</summary><p class="muted small">Их не меняем. Если человек уволился — отправьте в архив в его карточке.</p>${li(r.missing, (c) => `<li>${esc(c.name)} · ${esc(c.branch || '—')}${c.role === 'head' ? ' · заведующая' : ''}</li>`)}</details>` : ''}
+        ${done && r.created.length ? '<p class="note">Сохраните логины и пароли сейчас — после закрытия окна пароли больше не будут показаны.</p>' : ''}
+        ${done ? '' : `${r.created.length ? '<label class="check"><input type="checkbox" id="staff-create"> Создать учётные записи тем, кого нет в Академии (логин и пароль покажем один раз)</label>' : ''}`}
+        <div class="form-msg"></div>
+        <div class="btn-row" style="margin-top:16px">
+          ${done ? (r.created.length ? '<button class="btn btn--primary" data-cred-download>Скачать логины и пароли</button><button class="btn btn--ghost" data-cred-print>Печать по аптекам</button>' : '')
+            : (r.changes.length || r.created.length ? '<button class="btn btn--primary" data-staff-apply>Применить</button>' : '')}
+          <button class="btn btn--ghost" data-close>${done ? 'Закрыть' : 'Отмена'}</button>
+        </div>
+      </div>`;
+    if (done) modal.lastImport = r.created;
   }
 
   /* Импорт результатов тестов со старого сайта тестирования */
@@ -4402,6 +4522,24 @@
       return;
     }
     if (t.hasAttribute('data-mat-new')) { openMaterialForm(null); return; }
+    if (t.dataset.teamPharm !== undefined) {
+      team.pharm = t.dataset.teamPharm;
+      team.open = null;
+      renderMyPharmacy();
+      return;
+    }
+    if (t.hasAttribute('data-team-xlsx')) {
+      if (!team.users) return;
+      const list = teamList();
+      const ph = pharmLabels(team.branch);
+      await downloadXlsx(`viva-academy-${translit(team.pharm || ph.join('-'))}.xlsx`, {
+        title: `Обучение: ${team.pharm || andList(ph)}`, subtitle: `на ${new Date().toLocaleDateString('ru-RU')} · сотрудников: ${list.length}`,
+        head: ['Сотрудник', 'Должность', 'Аптека', 'Прогресс, %', 'Тесты сданы', 'Не сдано', 'Несданные тесты', 'Последний вход'],
+        rows: list.map((u) => [u.name, u.position || '', u.pharm, u.progress, `${u.certs} из ${u.total}`, u.missing.length, u.missing.map((c) => c.title).join('; '), formatDateTime(u.lastLogin)]),
+        widths: [30, 18, 14, 11, 11, 9, 60, 16], rowHeight: 30, landscape: true
+      });
+      return;
+    }
     if (t.dataset.teamOpen) {
       const id = Number(t.dataset.teamOpen);
       team.open = team.open === id ? null : id;
@@ -4518,6 +4656,8 @@
       openUserForm(null);
     } else if (t.dataset.admin === 'import') {
       openImport();
+    } else if (t.dataset.admin === 'staff') {
+      openStaffSync();
     } else if (t.dataset.admin === 'results') {
       openResultsImport();
     } else if (t.dataset.admin === 'sales') {
@@ -4745,6 +4885,13 @@
         await loadMaterials();
         return;
       }
+      if (formId === 'staff-form') {
+        const rows = await parseStaffFile(document.getElementById('staff-file').files[0]);
+        if (!rows.length) throw new Error('В файле не найдено строк «аптека; должность; ФИО».');
+        staffSync = { rows };
+        renderStaffSync(await call('admin_staff_sync', { rows, dry: true }), false);
+        return;
+      }
       if (formId === 'import-form') {
         const file = document.getElementById('imp-file').files[0];
         const text = (file ? await file.text() : '') + '\n' + f.text.value;
@@ -4793,6 +4940,16 @@
         downloadCsv(base + '.csv', [head].concat(rows)); // нет связи с библиотекой — хотя бы CSV
       }
       t.disabled = false;
+    } else if (t.hasAttribute('data-staff-apply')) {
+      const create = !!(modal.querySelector('#staff-create') || {}).checked;
+      t.disabled = true;
+      try {
+        renderStaffSync(await call('admin_staff_sync', { rows: staffSync.rows, create }), true);
+        await loadAdmin();
+      } catch (err) {
+        showFormMsg(modal.querySelector('.modal__body'), err.message);
+        t.disabled = false;
+      }
     } else if (t.hasAttribute('data-genpass')) {
       modal.querySelector('#u-password').value = genPassword();
     } else if (t.hasAttribute('data-cred-download')) {
