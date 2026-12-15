@@ -532,13 +532,13 @@ switch ($action) {
         if ($me['role'] !== 'head') {
             fail(403, 'forbidden', 'Раздел доступен заведующим аптеками.');
         }
-        $key = pharm_group_key((string)$me['branch']);
-        if ($key === '') {
+        $keys = pharm_group_keys((string)$me['branch']);
+        if (!$keys) {
             json_out(['branch' => '', 'users' => []]);
         }
         $rows = [];
         foreach (q("SELECT * FROM users WHERE role IN ('user', 'head', 'consultant') AND archived_at IS NULL ORDER BY name")->fetchAll() as $r) {
-            if (pharm_group_key((string)$r['branch']) === $key) {
+            if ((int)$r['id'] === (int)$me['id'] || array_intersect(pharm_group_keys((string)$r['branch']), $keys)) {
                 $rows[] = $r;
             }
         }
@@ -591,6 +591,118 @@ switch ($action) {
               [$login, $name, str_in('branch'), str_in('position'), $role, password_hash($password, PASSWORD_DEFAULT), $active, now()]);
         }
         json_out(['ok' => true]);
+
+    // Сверка со штатным списком (Excel: аптека; должность; ФИО): аптека, должность и роль заведующей.
+    // dry — только показать, что изменится. Руководителей и администраторов не трогаем.
+    case 'admin_staff_sync':
+        require_admin();
+        @set_time_limit(300);
+        $rows = input()['rows'] ?? [];
+        $dry = !empty(input()['dry']);
+        $create = !empty(input()['create']);
+        if (!is_array($rows) || count($rows) > 2000) {
+            fail(422, 'invalid', 'Некорректный список.');
+        }
+        $users = [];
+        $index = [];
+        foreach (q('SELECT * FROM users WHERE archived_at IS NULL')->fetchAll() as $u) {
+            $users[(int)$u['id']] = $u;
+            $k = person_key((string)$u['name']);
+            if ($k !== '') {
+                $index[$k][(int)$u['id']] = true;
+                $w = explode(' ', $k);
+                $index[$w[1] . ' ' . $w[0]][(int)$u['id']] = true; // «Мария Иванова»
+            }
+        }
+        $out = ['changes' => [], 'same' => 0, 'created' => [], 'ambiguous' => [], 'skipped' => [], 'missing' => []];
+        $seen = [];
+        $logins = array_flip(array_map(function ($u) { return $u['login']; }, $users));
+        foreach (q('SELECT login FROM users WHERE archived_at IS NOT NULL') as $r) {
+            $logins[$r['login']] = true;
+        }
+        if (!$dry) {
+            db()->beginTransaction();
+        }
+        foreach ($rows as $row) {
+            $name = mb_substr(trim(preg_replace('/\s+/u', ' ', (string)($row['name'] ?? ''))), 0, 120);
+            $branch = mb_substr(trim((string)($row['branch'] ?? '')), 0, 120);
+            $position = mb_substr(trim((string)($row['position'] ?? '')), 0, 120);
+            $role = in_array($row['role'] ?? '', STAFF_ROLES, true) ? $row['role'] : '';
+            $key = person_key($name);
+            if ($key === '') {
+                $out['skipped'][] = ['name' => $name, 'reason' => 'нужны фамилия и имя'];
+                continue;
+            }
+            $ids = array_keys($index[$key] ?? []);
+            if (count($ids) > 1) {
+                $out['ambiguous'][] = ['name' => $name, 'branch' => $branch,
+                    'candidates' => array_map(function ($id) use ($users) { return $users[$id]['name'] . ' · ' . $users[$id]['branch']; }, $ids)];
+                foreach ($ids as $id) {
+                    $seen[$id] = true;
+                }
+                continue;
+            }
+            if ($ids) {
+                $u = $users[$ids[0]];
+                $seen[(int)$u['id']] = true;
+                if (!in_array($u['role'], STAFF_ROLES, true)) {
+                    $out['skipped'][] = ['name' => $name, 'reason' => 'это учётная запись руководителя — не меняем'];
+                    continue;
+                }
+                $set = [];
+                $a = pharm_group_keys((string)$u['branch']);
+                $b = pharm_group_keys($branch);
+                sort($a);
+                sort($b);
+                if ($branch !== '' && $a !== $b) {
+                    $set['branch'] = $branch;
+                }
+                if ($position !== '' && mb_strtolower(trim((string)$u['position'])) !== mb_strtolower($position)) {
+                    $set['position'] = $position;
+                }
+                if ($role !== '' && $role !== $u['role']) {
+                    $set['role'] = $role;
+                }
+                if (!$set) {
+                    $out['same']++;
+                    continue;
+                }
+                $out['changes'][] = ['id' => (int)$u['id'], 'name' => $u['name'],
+                    'before' => array_intersect_key(['branch' => $u['branch'], 'position' => $u['position'], 'role' => $u['role']], $set), 'after' => $set];
+                if (!$dry) {
+                    $cols = implode(', ', array_map(function ($c) { return "$c = ?"; }, array_keys($set)));
+                    q("UPDATE users SET $cols WHERE id = ?", array_merge(array_values($set), [(int)$u['id']]));
+                }
+                continue;
+            }
+            if (!$create) {
+                $out['created'][] = ['name' => $name, 'branch' => $branch, 'role' => $role ?: 'user'];
+                continue;
+            }
+            $w = explode(' ', $key);
+            $base = translit_ru($w[0]) . '.' . mb_substr(translit_ru($w[1]), 0, 1);
+            $login = $base;
+            for ($i = 2; isset($logins[$login]); $i++) {
+                $login = $base . $i;
+            }
+            $logins[$login] = true;
+            $password = substr(str_replace(['+', '/', '='], '', base64_encode(random_bytes(9))), 0, 10);
+            if (!$dry) {
+                q('INSERT INTO users (login, name, branch, position, role, password_hash, active, created_at)
+                   VALUES (?, ?, ?, ?, ?, ?, 1, ?)',
+                  [$login, $name, $branch, $position, $role ?: 'user', password_hash($password, PASSWORD_DEFAULT), now()]);
+            }
+            $out['created'][] = ['name' => $name, 'branch' => $branch, 'role' => $role ?: 'user', 'login' => $login, 'password' => $dry ? '' : $password];
+        }
+        if (!$dry) {
+            db()->commit();
+        }
+        foreach ($users as $id => $u) {
+            if (!isset($seen[$id]) && in_array($u['role'], STAFF_ROLES, true)) {
+                $out['missing'][] = ['name' => $u['name'], 'branch' => $u['branch'], 'role' => $u['role']];
+            }
+        }
+        json_out($out);
 
     case 'admin_import':
         require_admin();
