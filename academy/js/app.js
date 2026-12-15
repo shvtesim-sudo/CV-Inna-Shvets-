@@ -2099,6 +2099,7 @@
             ${progressBar(done)}
           </aside>
         </section>
+        ${showcasePromo('kreit')}
         <div class="ortho-blocks">
           ${blocks.map((c, i) => {
             const next = nextStepFor(c);
@@ -2139,7 +2140,7 @@
       </div>`;
   }
 
-  /* ───────────── Бренд-витрины (Revyline, MIXIT, VOIS) ───────────── */
+  /* ───────────── Бренд-витрины (Revyline, MIXIT, VOIS, Крейт) ───────────── */
   const RV = window.REVYLINE || { groups: [], items: [] };
   const isRevyline = (c) => c && /^revyline_/.test(c.id);
   const SHOWCASES = {
@@ -2173,8 +2174,31 @@
       promoText: 'лицо, SPF, патчи, волосы и тело',
       star: 'Бестселлер',
       foot: '★ Бестселлер — по отметкам на сайте бренда. Объёмы и наличие в аптеке сверяйте по остаткам.'
+    },
+    kreit: {
+      data: window.KREIT || { groups: [], items: [] }, name: 'Крейт', host: 'kreitspb.ru', img: 'brands/kreit/', theme: ' rv--kreit',
+      crumb: '<a href="#/ortho">Ортопедия</a> / ',
+      kicker: 'Бренд-витрина · ортопедия и компрессионный трикотаж',
+      intro: 'Реклинаторы и корсеты, послеоперационные и грыжевые бандажи, изделия после мастэктомии, стельки, магниты и грелки, компрессионный трикотаж и бандажи на суставы — с фото, отличиями моделей и ссылкой на урок раздела «Ортопедия», где тема разобрана.',
+      hero: ['b-502-6mr', 'kr-394', 'sk-140', 'b-333'], promo: ['b-503-e', 'kr-294', 'sk-140'],
+      tests: [['ortho_spine', 'Спина и осанка'], ['ortho_postop', 'После операций и грыжи'], ['ortho_mastectomy', 'После мастэктомии'], ['ortho_foot', 'Стопа, магниты, новинки'], ['ortho_compression', 'Компрессионный трикотаж']],
+      sell: kreitRules,
+      promoText: 'корсеты, бандажи, стельки, трикотаж',
+      star: 'Ходовая',
+      foot: '★ Ходовая — модели, с которых удобно начинать подбор. Размер подбирается только по меркам из таблицы производителя; наличие в аптеке сверяйте по остаткам.'
     }
   };
+  /* Аптечные правила продажи ортопедии — над витриной Крейт */
+  function kreitRules() {
+    const r = [
+      ['📏', 'Размер — только по меркам', 'Снимите мерку сантиметром (талия, грудь, обхват над лодыжкой и т. д.) и сверьте с таблицей на упаковке. «Возьму на размер больше» — не работает: изделие не будет держать.'],
+      ['🩺', 'Жёсткий корсет — по рекомендации врача', 'Корсеты с металлическими рёбрами носят по назначению и ограниченное время в день, иначе слабеют мышцы спины. Реклинатор от сутулости — напоминание, а не лечение.'],
+      ['⚠️', 'Грыжевой бандаж — только при вправимой грыже', 'Надевают лёжа, когда грыжа вправлена. Боль, грыжа не вправляется, покраснение — не бандаж, а срочно к хирургу.'],
+      ['🧦', 'Компрессия 2 класса — после флеболога', 'Противопоказана при выраженной артериальной недостаточности ног, диабетической ангиопатии, воспалении кожи. Надевают утром, не вставая с постели.'],
+      ['🧲', 'Магниты — не всем', 'Нельзя при кардиостимуляторе и других имплантированных приборах, при беременности, онкологии, кровотечениях, остром воспалении. Это вспомогательное средство, а не замена лечению.']
+    ].map(([i, t, p]) => `<article class="rvs-why"><span class="rvs-why__i" aria-hidden="true">${i}</span><h3>${t}</h3><p>${p}</p></article>`).join('');
+    return `<h2 class="rv-h2">Пять правил продажи ортопедии</h2><div class="rvs-whys">${r}</div>`;
+  }
   const isShowcase = (p) => Object.prototype.hasOwnProperty.call(SHOWCASES, p || '');
   /* «Почему Revyline продаётся» — по медиакиту бренда (10.2026) */
   function revylineSell() {
@@ -2355,7 +2379,7 @@
         <p class="muted small no-print">Перечень типового брака и контакты сервиса — из письма компании Revyline (декабрь 2026). Срок и условия талона — внутренние правила Вивафарм.</p>
       </div>`;
   }
-  const showState = { revyline: 'all', mixit: 'all', vois: 'all' };
+  const showState = { revyline: 'all', mixit: 'all', vois: 'all', kreit: 'all' };
   function rvCourses(sc) {
     return Array.from(new Set((sc || SHOWCASES.revyline).data.groups.map((g) => g.course).filter(Boolean))).map(findCourse).filter(Boolean);
   }
@@ -2403,7 +2427,7 @@
       .concat(courses.length ? [`<span><b>${courses.length}</b> ${plural(courses.length, 'курс', 'курса', 'курсов')}</span>`, `<span><b>${passed} из ${courses.length}</b> тестов сдано</span>`] : [`<span><b>${D.groups.length}</b> ${plural(D.groups.length, 'группа', 'группы', 'групп')}</span>`]).join('');
     return `
       <div class="wrap${sc.theme}">
-        <div class="crumbs"><a href="#/">Главная</a> / ${esc(sc.name)}</div>
+        <div class="crumbs"><a href="#/">Главная</a> / ${sc.crumb || ''}${esc(sc.name)}</div>
         <section class="rv-hero">
           <div>
             <span class="rv-hero__kicker">${esc(sc.kicker)}</span>
@@ -2434,7 +2458,7 @@
       <small>${D.items.length} ${plural(D.items.length, 'товар', 'товара', 'товаров')} с фото: ${esc(sc.promoText)}${courses.length ? ` · ${courses.length} ${plural(courses.length, 'курс', 'курса', 'курсов')} с тестами · сдано ${passed} из ${courses.length}` : ''}</small></span>
       <span class="ortho-promo__go" aria-hidden="true">→</span></a>`;
   }
-  const RV_HOME = () => showcasePromo('revyline') + showcasePromo('mixit') + showcasePromo('vois');
+  const RV_HOME = () => showcasePromo('revyline') + showcasePromo('mixit') + showcasePromo('vois') + showcasePromo('kreit');
 
   function viewCourses() {
     const chips = [['all', 'Все']].concat(Object.entries(CATEGORIES).filter(([k]) => k !== 'heads' && k !== 'consult' && k !== 'newbie'))
@@ -4222,7 +4246,7 @@
     else if (page === 'ortho' && id === 'note') html = viewOrthoNote(decodeURIComponent(n || ''));
     else if (page === 'ortho') html = viewOrtho();
     else if (page === 'revyline' && id === 'garantiya') html = viewRvWarranty();
-    else if (isShowcase(page)) html = viewShowcase(page);
+    else if (isShowcase(page)) { html = viewShowcase(page); if (page === 'kreit') nav = 'ortho'; }
     else if (page === 'law') { html = viewLaw({ buh: 'acc', pharm: 'pharm', local: 'local' }[id] || null); }
     else if (page === 'team' && teamReady()) html = viewTeam();
     else if (page === 'profile') html = viewProfile();

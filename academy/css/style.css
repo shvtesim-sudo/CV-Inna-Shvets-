@@ -1422,7 +1422,8 @@ ul.owner-list { list-style: none; padding-left: 0; }
 .rv-test { display: flex; gap: 12px; align-items: center; padding: 14px; border: 1px solid var(--border); border-radius: calc(var(--radius) * 1.3);
   background: var(--surface); color: var(--heading); text-decoration: none; box-shadow: var(--shadow); min-width: 0; }
 .rv-test:hover { border-color: #1677c7; }
-.rv-test b { display: block; font-size: .95rem; }
+.rv-test > span:last-child { min-width: 0; }
+.rv-test b { display: block; font-size: .95rem; overflow-wrap: anywhere; hyphens: auto; }
 .rv-test small { display: block; color: var(--muted); font-size: .8rem; margin-top: 2px; }
 .rv-test__n { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #e3f1fb; color: #1677c7; font-weight: 700; }
 .rv-test.done .rv-test__n { background: var(--accent); color: #fff; }
@@ -1458,6 +1459,7 @@ ul.owner-list { list-style: none; padding-left: 0; }
 .rv-promo__pics img + img { margin-left: -14px; }
 .rv-promo--slim { margin: 0 0 22px; }
 @media (max-width: 900px) { .rv-tests { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 420px) { .rv-tests { grid-template-columns: 1fr; } }
 @media (max-width: 760px) {
   .rv-hero { grid-template-columns: 1fr; padding: 20px; }
   .rv-hero__pics { grid-template-columns: repeat(4, 1fr); gap: 8px; }
@@ -1493,6 +1495,15 @@ ul.owner-list { list-style: none; padding-left: 0; }
 :root[data-theme="dark"] .rv--vois .rv-tags span { background: rgba(42,63,209,.22); color: #c2cbff; }
 :root[data-theme="dark"] .rv--vois .rv-card__foot a { color: #9fb0ff; }
 .rv-promo--vois { background: radial-gradient(120% 160% at 100% 0%, #ff6fb1 0%, #d81f7a 45%, #2a3fd1 100%); }
+.rv--kreit .rv-hero { background: radial-gradient(120% 150% at 100% 0%, #6fd3b0 0%, #129a78 38%, #0b6a5a 72%, #073d3a 100%); }
+.rv--kreit .rv-test:hover { border-color: #129a78; }
+.rv--kreit .rv-card--star { border-color: #a8ddcb; }
+.rv--kreit .rv-card__star { background: #0f8a6c; }
+.rv--kreit .rv-tags span { background: #e6f6f0; color: #0b6a5a; }
+.rv--kreit .rv-card__foot a { color: #0f8a6c; }
+:root[data-theme="dark"] .rv--kreit .rv-tags span { background: rgba(18,154,120,.22); color: #a9ecd5; }
+:root[data-theme="dark"] .rv--kreit .rv-card__foot a { color: #7fdcbc; }
+.rv-promo--kreit { background: radial-gradient(120% 160% at 100% 0%, #6fd3b0 0%, #129a78 45%, #073d3a 100%); }
 
 /* ───────── Revyline: «почему продаётся» (медиакит) ───────── */
 .rvs { margin: 4px 0 30px; }
