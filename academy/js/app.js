@@ -442,6 +442,7 @@
             <div class="btn-row"><a class="btn btn--ghost btn--sm" href="#/profile">Мои сертификаты</a></div>
           </div>
           ${ORTHO_HOME()}
+          ${RV_HOME()}
           ${caseHome()}
           <section class="today-full" id="home-event" hidden></section>
           <div class="today-card today-full" id="home-mats" hidden></div>
@@ -2138,6 +2139,79 @@
       </div>`;
   }
 
+  /* ───────────── Витрина Revyline ───────────── */
+  const RV = window.REVYLINE || { groups: [], items: [] };
+  const rvState = { g: 'all' };
+  const isRevyline = (c) => c && /^revyline_/.test(c.id);
+  function rvCourses() {
+    return Array.from(new Set(RV.groups.map((g) => g.course))).map(findCourse).filter(Boolean);
+  }
+  function rvCard(it) {
+    const [cid, ln] = it.lesson.split('/');
+    return `<article class="rv-card${it.star ? ' rv-card--star' : ''}">
+      <a class="rv-card__img" href="${esc(it.url)}" target="_blank" rel="noopener" title="Открыть на revyline.ru">
+        <img src="brands/revyline/${esc(it.id)}.webp" alt="${esc(it.name)}" width="440" height="440" loading="lazy">
+        ${it.star ? '<span class="rv-card__star">★ Основа ассортимента</span>' : ''}
+      </a>
+      <div class="rv-card__body">
+        <h3>${esc(it.name)}</h3>
+        <p>${esc(it.note)}</p>
+        <div class="rv-tags">${it.tags.map((t) => `<span>${esc(t)}</span>`).join('')}</div>
+        <div class="rv-card__foot"><a href="#/lesson/${esc(cid)}/${esc(ln)}">В уроке →</a><a href="${esc(it.url)}" target="_blank" rel="noopener">revyline.ru ↗</a></div>
+      </div>
+    </article>`;
+  }
+  function renderRevyline() {
+    const box = document.getElementById('rv-shelf');
+    if (!box) return;
+    box.innerHTML = RV.groups.filter((g) => rvState.g === 'all' || rvState.g === g.id).map((g) => g.subs.map((sub) => {
+      const list = RV.items.filter((it) => it.sub === sub.id);
+      return list.length ? `<section class="rv-group" id="rv-${esc(sub.id)}">
+        <h2><span aria-hidden="true">${g.icon}</span> ${esc(g.subs.length > 1 ? g.title + ': ' + sub.title.split(' — ')[0].toLowerCase() : g.title)}</h2>
+        <p class="muted">${esc(sub.title)} · ${list.length} ${plural(list.length, 'позиция', 'позиции', 'позиций')}</p>
+        <div class="rv-grid">${list.map(rvCard).join('')}</div></section>` : '';
+    }).join('')).join('');
+    document.querySelectorAll('[data-rv]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.rv === rvState.g));
+  }
+  function viewRevyline() {
+    const courses = rvCourses();
+    const passed = courses.filter(isPassed).length;
+    const hero = ['rl-450-neo', 'rl-075-black-by-dr-baburov', 'swit-rl-460', 'rl-095-capybara-voice'].filter((id) => RV.items.some((it) => it.id === id));
+    const chips = [['all', 'Все товары', RV.items.length]].concat(RV.groups.map((g) => [g.id, g.icon + ' ' + g.title, RV.items.filter((it) => g.subs.some((s) => s.id === it.sub)).length]))
+      .map(([k, t, n]) => `<button class="chip" data-rv="${k}" aria-pressed="${rvState.g === k}">${esc(t)} <span class="muted">${n}</span></button>`).join('');
+    const tests = [['revyline_irrigators', 'Ирригаторы'], ['revyline_electric', 'Электрические щётки'], ['revyline_manual', 'Мануальные щётки'], ['revyline_care', 'Пасты, ополаскиватели, аксессуары']]
+      .map(([id, t], i) => { const c = findCourse(id); if (!c) return ''; const r = quizResult(c); return `<a class="rv-test${isPassed(c) ? ' done' : ''}" href="#/course/${id}">
+        <span class="rv-test__n">${isPassed(c) ? '✓' : i + 1}</span><span><b>${esc(t)}</b><small>${c.lessons.length} ${plural(c.lessons.length, 'урок', 'урока', 'уроков')} · тест 20 вопросов${r ? ' · ' + pct(r.best) + '%' : ''}</small></span></a>`; }).join('');
+    return `
+      <div class="wrap">
+        <div class="crumbs"><a href="#/">Главная</a> / Revyline</div>
+        <section class="rv-hero">
+          <div>
+            <span class="rv-hero__kicker">Бренд-витрина · гигиена полости рта</span>
+            <h1>Revyline</h1>
+            <p>Ирригаторы, звуковые и мануальные щётки, пасты, ополаскиватели и аксессуары — с фотографиями, отличиями и ссылкой на урок, где товар разобран. Покажите покупателю фото и выберите вместе.</p>
+            <div class="rv-hero__stats"><span><b>${RV.items.length}</b> ${plural(RV.items.length, 'товар', 'товара', 'товаров')}</span><span><b>${courses.length}</b> курса</span><span><b>${passed} из ${courses.length}</b> тестов сдано</span></div>
+          </div>
+          <div class="rv-hero__pics" aria-hidden="true">${hero.map((id) => `<img src="brands/revyline/${id}.webp" alt="" width="440" height="440">`).join('')}</div>
+        </section>
+        <h2 class="rv-h2">Обучение и тесты по группам</h2>
+        <div class="rv-tests">${tests}</div>
+        <div class="filters rv-filters" role="group" aria-label="Группы товаров">${chips}</div>
+        <div id="rv-shelf"></div>
+        <p class="muted small">Фото и описания — с сайта производителя <a href="${esc(RV.site)}" target="_blank" rel="noopener">revyline.ru ↗</a>. Цвета и комплектации меняются: перед продажей сверяйте упаковку. ★ — модели, которые бренд называет основой ассортимента Вивафарм; наличие в своей аптеке проверяйте по остаткам.</p>
+      </div>`;
+  }
+  function RV_HOME() {
+    if (!RV.items.length) return '';
+    const courses = rvCourses();
+    const passed = courses.filter(isPassed).length;
+    return `<a class="today-card today-full rv-promo" href="#/revyline">
+      <span class="rv-promo__pics" aria-hidden="true">${['rl-640-neo', 'rl-060', 'rl-095-kids'].map((id) => `<img src="brands/revyline/${id}.webp" alt="" width="440" height="440">`).join('')}</span>
+      <span><b>Витрина Revyline ${NEW_BADGE}</b>
+      <small>${RV.items.length} ${plural(RV.items.length, 'товар', 'товара', 'товаров')} с фото: ирригаторы, щётки, пасты и аксессуары · ${courses.length} курса с тестами · сдано ${passed} из ${courses.length}</small></span>
+      <span class="ortho-promo__go" aria-hidden="true">→</span></a>`;
+  }
+
   function viewCourses() {
     const chips = [['all', 'Все']].concat(Object.entries(CATEGORIES).filter(([k]) => k !== 'heads' && k !== 'consult' && k !== 'newbie'))
       .map(([k, v]) => `<button class="chip" data-cat="${k}" aria-pressed="${filter.cat === k}">${esc(v)}</button>`).join('');
@@ -2179,7 +2253,7 @@
       </li>`).join('');
     return `
       <div class="wrap">
-        <div class="crumbs"><a href="#/">Главная</a> / ${c.heads ? '<a href="#/heads">Информация для заведующих</a>' : c.cons ? '<a href="#/consultants">Для консультантов</a>' : c.newb ? '<a href="#/newbies">Для новых фармацевтов</a>' : isOrtho(c) ? '<a href="#/ortho">Ортопедия</a>' : '<a href="#/courses">Курсы</a>'} / ${esc(c.title)}</div>
+        <div class="crumbs"><a href="#/">Главная</a> / ${c.heads ? '<a href="#/heads">Информация для заведующих</a>' : c.cons ? '<a href="#/consultants">Для консультантов</a>' : c.newb ? '<a href="#/newbies">Для новых фармацевтов</a>' : isOrtho(c) ? '<a href="#/ortho">Ортопедия</a>' : isRevyline(c) ? '<a href="#/revyline">Revyline</a>' : '<a href="#/courses">Курсы</a>'} / ${esc(c.title)}</div>
         <div class="course-head">
           <div>
             <div class="card__icon" aria-hidden="true">${c.icon}</div>
@@ -2196,6 +2270,7 @@
           </aside>
         </div>
         ${mode === 'server' ? `<section class="ortho-course-media" hidden><h2>Видео и презентации</h2><div data-ortho-videos="${c.id}"></div></section>` : ''}
+        ${isRevyline(c) ? `<a class="today-card rv-promo rv-promo--slim" href="#/revyline"><span class="rv-promo__pics" aria-hidden="true">${RV.items.filter((it) => it.lesson.startsWith(c.id + '/')).slice(0, 3).map((it) => `<img src="brands/revyline/${esc(it.id)}.webp" alt="" width="440" height="440">`).join('')}</span><span><b>Витрина Revyline</b><small>Фото товаров этой группы, отличия и ссылки на уроки</small></span><span class="ortho-promo__go" aria-hidden="true">→</span></a>` : ''}
         <h2>Программа курса</h2>
         <ol class="lesson-list">
           ${lessons}
@@ -2217,7 +2292,7 @@
     const nextHref = isLast ? `#/quiz/${c.id}` : `#/lesson/${c.id}/${n + 1}`;
     return `
       <div class="wrap narrow">
-        <div class="crumbs">${c.heads ? '<a href="#/heads">Для заведующих</a>' : c.cons ? '<a href="#/consultants">Для консультантов</a>' : c.newb ? '<a href="#/newbies">Для новых фармацевтов</a>' : isOrtho(c) ? '<a href="#/ortho">Ортопедия</a>' : '<a href="#/courses">Курсы</a>'} / <a href="#/course/${c.id}">${esc(c.title)}</a> / Урок ${n}</div>
+        <div class="crumbs">${c.heads ? '<a href="#/heads">Для заведующих</a>' : c.cons ? '<a href="#/consultants">Для консультантов</a>' : c.newb ? '<a href="#/newbies">Для новых фармацевтов</a>' : isOrtho(c) ? '<a href="#/ortho">Ортопедия</a>' : isRevyline(c) ? '<a href="#/revyline">Revyline</a>' : '<a href="#/courses">Курсы</a>'} / <a href="#/course/${c.id}">${esc(c.title)}</a> / Урок ${n}</div>
         <article class="lesson">
           <p class="muted" style="margin-bottom:6px">Урок ${n} из ${c.lessons.length} · ${l.minutes} мин</p>
           <h1>${esc(l.title)}</h1>
@@ -2245,7 +2320,7 @@
   }
 
   function quizCrumbs(c) {
-    return `<div class="crumbs">${c.heads ? '<a href="#/heads">Для заведующих</a>' : c.cons ? '<a href="#/consultants">Для консультантов</a>' : c.newb ? '<a href="#/newbies">Для новых фармацевтов</a>' : isOrtho(c) ? '<a href="#/ortho">Ортопедия</a>' : '<a href="#/courses">Курсы</a>'} / <a href="#/course/${c.id}">${esc(c.title)}</a> / Тест</div>`;
+    return `<div class="crumbs">${c.heads ? '<a href="#/heads">Для заведующих</a>' : c.cons ? '<a href="#/consultants">Для консультантов</a>' : c.newb ? '<a href="#/newbies">Для новых фармацевтов</a>' : isOrtho(c) ? '<a href="#/ortho">Ортопедия</a>' : isRevyline(c) ? '<a href="#/revyline">Revyline</a>' : '<a href="#/courses">Курсы</a>'} / <a href="#/course/${c.id}">${esc(c.title)}</a> / Тест</div>`;
   }
 
   function viewQuiz(c) {
@@ -3922,6 +3997,7 @@
     else if (page === 'sales' && mode === 'server') html = viewSales();
     else if (page === 'ortho' && id === 'note') html = viewOrthoNote(decodeURIComponent(n || ''));
     else if (page === 'ortho') html = viewOrtho();
+    else if (page === 'revyline') html = viewRevyline();
     else if (page === 'law') { html = viewLaw({ buh: 'acc', pharm: 'pharm', local: 'local' }[id] || null); }
     else if (page === 'team' && teamReady()) html = viewTeam();
     else if (page === 'profile') html = viewProfile();
@@ -3940,9 +4016,9 @@
     else if (c && c.heads && !canSeeHeads() && ['course', 'lesson', 'quiz', 'certificate'].includes(page)) html = viewNotFound();
     else if (c && c.cons && !canSeeCons() && ['course', 'lesson', 'quiz', 'certificate'].includes(page)) html = viewNotFound();
     else if (c && c.newb && !canSeeNewb() && ['course', 'lesson', 'quiz', 'certificate'].includes(page)) html = viewNotFound();
-    else if (c && page === 'course') { html = viewCourse(c); nav = c.heads ? 'heads' : c.cons ? 'consultants' : c.newb ? 'newbies' : isOrtho(c) ? 'ortho' : 'courses'; }
-    else if (c && page === 'lesson') { html = viewLesson(c, parseInt(n, 10)); nav = c.heads ? 'heads' : c.cons ? 'consultants' : c.newb ? 'newbies' : isOrtho(c) ? 'ortho' : 'courses'; }
-    else if (c && page === 'quiz') { html = viewQuiz(c); nav = c.heads ? 'heads' : c.cons ? 'consultants' : c.newb ? 'newbies' : isOrtho(c) ? 'ortho' : 'courses'; }
+    else if (c && page === 'course') { html = viewCourse(c); nav = c.heads ? 'heads' : c.cons ? 'consultants' : c.newb ? 'newbies' : isOrtho(c) ? 'ortho' : isRevyline(c) ? 'revyline' : 'courses'; }
+    else if (c && page === 'lesson') { html = viewLesson(c, parseInt(n, 10)); nav = c.heads ? 'heads' : c.cons ? 'consultants' : c.newb ? 'newbies' : isOrtho(c) ? 'ortho' : isRevyline(c) ? 'revyline' : 'courses'; }
+    else if (c && page === 'quiz') { html = viewQuiz(c); nav = c.heads ? 'heads' : c.cons ? 'consultants' : c.newb ? 'newbies' : isOrtho(c) ? 'ortho' : isRevyline(c) ? 'revyline' : 'courses'; }
     else if (c && page === 'certificate') { html = viewCertificate(c); nav = 'profile'; }
     else html = viewNotFound();
 
@@ -3952,6 +4028,7 @@
     if (!page) { startPillars(); if (mode === 'server' && user) loadTodayExtras(); }
     if (page === 'law') renderLaw();
     if (page === 'courses') renderCourseGrid();
+    if (page === 'revyline') renderRevyline();
     if (page === 'ortho' || (page === 'course' && c)) loadOrthoVideos();
     if (page === 'lesson' || (page === 'ortho' && id === 'note')) labelLessonTables();
     if (page === 'materials' && mode === 'server') { if (mats.list) renderMaterials(); loadMaterials(); }
@@ -4135,6 +4212,11 @@
         toast('Материал удалён');
         await loadMaterials();
       } catch (err) { toast(err.message); }
+      return;
+    }
+    if (t.dataset.rv) {
+      rvState.g = t.dataset.rv;
+      renderRevyline();
       return;
     }
     if (t.dataset.cat) {
