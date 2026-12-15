@@ -1472,3 +1472,15 @@ ul.owner-list { list-style: none; padding-left: 0; }
   .rv-filters .chip { flex: none; }
   .rv-promo__pics img { width: 42px; height: 42px; }
 }
+
+/* Витрина MIXIT — та же раскладка, свои цвета */
+.rv--mixit .rv-hero { background: radial-gradient(120% 150% at 100% 0%, #f3b9c8 0%, #c45a7e 45%, #3b1f33 100%); }
+.rv--mixit .rv-test:hover { border-color: #c45a7e; }
+.rv--mixit .rv-test__n { background: #fbe7ed; color: #a23d63; font-size: .78rem; }
+.rv--mixit .rv-card--star { border-color: #eab3c4; }
+.rv--mixit .rv-card__star { background: #a23d63; }
+.rv--mixit .rv-tags span { background: #fbecf1; color: #8a2f53; }
+.rv--mixit .rv-card__foot a { color: #a23d63; }
+:root[data-theme="dark"] .rv--mixit .rv-tags span, :root[data-theme="dark"] .rv--mixit .rv-test__n { background: rgba(196,90,126,.18); color: #f3b9c8; }
+:root[data-theme="dark"] .rv--mixit .rv-card__foot a { color: #f0a3bb; }
+.rv-promo--mixit { background: radial-gradient(120% 160% at 100% 0%, #f3b9c8 0%, #c45a7e 50%, #3b1f33 100%); }
