@@ -255,20 +255,20 @@
       document.head.appendChild(s);
     }));
   }
-  // sheet: { title, subtitle, head: [...], rows: [[...]], widths: [...], rowHeight }
+  // sheet: { title, subtitle, head: [...], rows: [[...]], widths: [...], rowHeight, mark: [true/false по строкам — подсветить] }
   async function downloadXlsx(filename, sheet) {
     await loadJsZip();
     const x = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
     const col = (i) => String.fromCharCode(65 + i);
     const last = col(sheet.head.length - 1);
     const cell = (ref, v, st) => (typeof v === 'number'
-      ? `<c r="${ref}" s="${st === 3 ? 4 : st}"><v>${v}</v></c>`
+      ? `<c r="${ref}" s="${st === 3 ? 4 : st === 6 ? 7 : st}"><v>${v}</v></c>`
       : `<c r="${ref}" t="inlineStr" s="${st}"><is><t xml:space="preserve">${x(v)}</t></is></c>`);
     const rowsXml = [
       `<row r="1" ht="24" customHeight="1">${cell('A1', sheet.title, 1)}</row>`,
       `<row r="2">${cell('A2', sheet.subtitle || '', 5)}</row>`,
       `<row r="4" ht="22" customHeight="1">${sheet.head.map((h, i) => cell(col(i) + 4, h, 2)).join('')}</row>`,
-      ...sheet.rows.map((r, k) => `<row r="${k + 5}" ht="${sheet.rowHeight || 30}" customHeight="1">${r.map((v, i) => cell(col(i) + (k + 5), v, 3)).join('')}</row>`),
+      ...sheet.rows.map((r, k) => `<row r="${k + 5}" ht="${sheet.rowHeight || 30}" customHeight="1">${r.map((v, i) => cell(col(i) + (k + 5), v, sheet.mark && sheet.mark[k] ? 6 : 3)).join('')}</row>`),
     ].join('');
     const ws = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
@@ -283,16 +283,18 @@
     const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
 <fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font><font><sz val="10"/><color rgb="FF555555"/><name val="Calibri"/></font></fonts>
-<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF2F2F2"/><bgColor indexed="64"/></patternFill></fill></fills>
+<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF2F2F2"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFE2CC"/><bgColor indexed="64"/></patternFill></fill></fills>
 <borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FF666666"/></left><right style="thin"><color rgb="FF666666"/></right><top style="thin"><color rgb="FF666666"/></top><bottom style="thin"><color rgb="FF666666"/></bottom><diagonal/></border></borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="6">
+<cellXfs count="8">
 <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
 <xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="center"/></xf>
 <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
 <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
 <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
 <xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+<xf numFmtId="0" fontId="0" fillId="3" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="0" fillId="3" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
 </cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>`;
@@ -4578,8 +4580,18 @@
     if (t.dataset.salesPeriod) { loadSales(Number(t.dataset.salesPeriod)); return; }
     if (t.dataset.salesCsv === 'sellers' && sales.data && sales.data.sellers) {
       const r = sales.data;
-      downloadCsv(`viva-academy-prodavcy-${translit(r.period.title).slice(0, 40)}.csv`, [['Место', 'Сотрудник', 'Аптека', 'План, уп.', 'Факт, уп.', '% по количеству', 'Итоговый %', 'Выполнено групп', 'Найден в Академии', 'Период']]
-        .concat(r.sellers.all.map((x) => [x.place, x.name, x.branch, x.plan, x.fact, pct1(x.pctQty), pct1(x.pctAvg), x.done, x.linked ? 'да' : 'нет', r.period.title])));
+      const all = r.sellers.all;
+      const lost = all.filter((x) => x.linked === false).length;
+      try {
+        await downloadXlsx(`viva-academy-prodavcy-${translit(r.period.title).slice(0, 40)}.xlsx`, {
+          title: `Рейтинг продавцов · ${r.period.title}`,
+          subtitle: `Продавцов: ${all.length}${lost ? ` · не найдены в Академии: ${lost} (выделены цветом — ФИО в файле не совпало с ФИО в Академии, продажи в личном кабинете они не видят)` : ' · все найдены в Академии'}`,
+          head: ['Место', 'Сотрудник', 'Отметка', 'Аптека', 'План, уп.', 'Факт, уп.', '% по количеству', 'Итоговый %', 'Выполнено групп'],
+          rows: all.map((x) => [x.place, x.name, x.linked === false ? 'не найден' : '', x.branch, x.plan, x.fact, pct1(x.pctQty), pct1(x.pctAvg), x.done]),
+          mark: all.map((x) => x.linked === false),
+          widths: [7, 34, 12, 44, 10, 10, 13, 11, 11], rowHeight: 30, landscape: true,
+        });
+      } catch (err) { toast('Не удалось подготовить файл. Проверьте интернет и попробуйте ещё раз.'); }
       return;
     }
     if (t.dataset.salesCsv === 'pharmsum' && sales.data && sales.data.pharmBoard) {
@@ -4596,8 +4608,17 @@
     }
     if (t.dataset.salesCsv === 'people' && sales.data && sales.data.all) {
       const r = sales.data;
-      downloadCsv(`viva-academy-prodazhi-${translit(r.period.title).slice(0, 40)}.csv`, [['Место', 'Сотрудник', 'Аптека', 'Акций', 'Количество, шт.', 'Сумма, руб.', 'Найден в Академии', 'Период']]
-        .concat(r.all.map((x) => [x.place, x.name, x.branch, x.promoCount, x.qty, x.amount, x.linked ? 'да' : 'нет', r.period.title])));
+      const lost = r.all.filter((x) => x.linked === false).length;
+      try {
+        await downloadXlsx(`viva-academy-prodazhi-${translit(r.period.title).slice(0, 40)}.xlsx`, {
+          title: `Продажи сотрудников · ${r.period.title}`,
+          subtitle: `Сотрудников: ${r.all.length}${lost ? ` · не найдены в Академии: ${lost} (выделены цветом — ФИО в файле не совпало с ФИО в Академии)` : ' · все найдены в Академии'}`,
+          head: ['Место', 'Сотрудник', 'Отметка', 'Аптека', 'Акций', 'Количество, шт.', 'Сумма, руб.'],
+          rows: r.all.map((x) => [x.place, x.name, x.linked === false ? 'не найден' : '', x.branch, x.promoCount, x.qty, x.amount]),
+          mark: r.all.map((x) => x.linked === false),
+          widths: [7, 34, 12, 44, 8, 14, 14], rowHeight: 30, landscape: true,
+        });
+      } catch (err) { toast('Не удалось подготовить файл. Проверьте интернет и попробуйте ещё раз.'); }
       return;
     }
     if (t.dataset.salesDelete) {
