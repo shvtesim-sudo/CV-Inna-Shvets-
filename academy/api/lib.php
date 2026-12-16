@@ -65,7 +65,7 @@ function schema(): array
     $id = $sqlite ? 'INTEGER PRIMARY KEY AUTOINCREMENT' : 'INT UNSIGNED AUTO_INCREMENT PRIMARY KEY';
     $ref = $sqlite ? 'INTEGER' : 'INT UNSIGNED';
     $tail = $sqlite ? '' : ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
-    return [
+    return array_merge([
         "CREATE TABLE IF NOT EXISTS users (
             id $id,
             login VARCHAR(120) NOT NULL UNIQUE,
@@ -197,11 +197,26 @@ function schema(): array
             period_id INT NOT NULL PRIMARY KEY,
             data " . ($sqlite ? 'TEXT' : 'MEDIUMTEXT') . " NOT NULL
         )$tail",
-    ];
+        // Журнал посещений: визит — работа на сайте без перерыва дольше 30 минут
+        "CREATE TABLE IF NOT EXISTS visits (
+            id $id,
+            user_id $ref NOT NULL,
+            started_at DATETIME NOT NULL,
+            last_at DATETIME NOT NULL,
+            views INT NOT NULL DEFAULT 0,
+            device VARCHAR(10) NOT NULL DEFAULT ''," . ($sqlite ? '' : "
+            INDEX visits_user (user_id, last_at),
+            INDEX visits_start (started_at),") . "
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        )$tail",
+    ], $sqlite ? [
+        'CREATE INDEX IF NOT EXISTS visits_user ON visits (user_id, last_at)',
+        'CREATE INDEX IF NOT EXISTS visits_start ON visits (started_at)',
+    ] : []);
 }
 
 // Новые таблицы для уже установленной платформы: создаются один раз при первом запросе
-const SCHEMA_VERSION = '10';
+const SCHEMA_VERSION = '11';
 function migrate(): void
 {
     try {
@@ -236,6 +251,44 @@ function migrate(): void
     } catch (Throwable $e) {
         // Сайт продолжает работать; без новой таблицы недоступен только импорт старых результатов
         error_log('[viva-academy] migrate: ' . $e->getMessage());
+    }
+}
+
+/* ── Журнал посещений ── */
+
+const VISIT_GAP = 1800; // перерыв дольше 30 минут — новый визит
+
+function device_kind(): string
+{
+    $ua = (string)($_SERVER['HTTP_USER_AGENT'] ?? '');
+    if (preg_match('/iPad|Tablet/i', $ua)) {
+        return 'tablet';
+    }
+    return preg_match('/Mobile|Android|iPhone|iPod/i', $ua) ? 'phone' : 'pc';
+}
+
+// Отмечает, что сотрудник сейчас на сайте: продлевает текущий визит или начинает новый.
+// $views — сколько страниц открыто с прошлой отметки. Сбой журнала не должен мешать работе сайта.
+function touch_visit(array $u, int $views = 0): void
+{
+    if ($u['role'] === 'demo') {
+        return;
+    }
+    try {
+        $now = now();
+        $v = q('SELECT id, last_at FROM visits WHERE user_id = ? ORDER BY last_at DESC LIMIT 1', [$u['id']])->fetch();
+        if ($v && strtotime($v['last_at'] . ' UTC') > time() - VISIT_GAP) {
+            q('UPDATE visits SET last_at = ?, views = views + ? WHERE id = ?', [$now, $views, $v['id']]);
+            return;
+        }
+        q('INSERT INTO visits (user_id, started_at, last_at, views, device) VALUES (?, ?, ?, ?, ?)', [$u['id'], $now, $now, $views, device_kind()]);
+        // «Последний визит» в кабинете: сессия живёт 30 дней, поэтому одной даты входа мало
+        q('UPDATE users SET last_login = ? WHERE id = ?', [$now, $u['id']]);
+        if (random_int(1, 200) === 1) {
+            q('DELETE FROM visits WHERE started_at < ?', [gmdate('Y-m-d H:i:s', time() - 400 * 86400)]);
+        }
+    } catch (Throwable $e) {
+        error_log('[viva-academy] visit: ' . $e->getMessage());
     }
 }
 

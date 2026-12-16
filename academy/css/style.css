@@ -1636,3 +1636,16 @@ ul.owner-list { list-style: none; padding-left: 0; }
 .staff-sync summary { cursor: pointer; font-weight: 600; }
 .staff-list { max-height: 260px; overflow: auto; margin: 8px 0 0; padding-left: 18px; font-size: .9rem; }
 .staff-list li { margin: 4px 0; overflow-wrap: anywhere; }
+
+/* Журнал посещений */
+a.stat { display: block; text-decoration: none; color: inherit; }
+a.stat:hover { border-color: var(--primary); }
+.owner-bars--dense { gap: 2px; }
+.owner-bars--dense .owner-bar span { font-size: .7rem; overflow: visible; }
+.owner-bar.is-weekend i { opacity: .45; }
+.vis-table tr.vis-none td:first-child { box-shadow: inset 3px 0 0 #e67e22; }
+.vis-table td small, .vis-feed td small { display: block; color: var(--muted); font-size: .82rem; }
+.vis-list { margin: 4px 0 0; padding-left: 18px; columns: 2 320px; font-size: .9rem; }
+.vis-list li { margin: 2px 0; break-inside: avoid; }
+.vis-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.vis-head h2 { margin: 0; }
