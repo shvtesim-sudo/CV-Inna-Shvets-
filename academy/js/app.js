@@ -4064,6 +4064,7 @@
       admin.users = r.users;
       admin.inviteCode = r.inviteCode;
       admin.telegram = r.telegram;
+      admin.headsFix = r.headsFix || '';
       admin.top = null;
       renderAdmin();
       call('events').then((d) => {
@@ -4122,7 +4123,9 @@
       </tr>
       ${admin.open === u.id ? `<tr class="detail-row"><td colspan="6">${userDetail(u)}</td></tr>` : ''}`).join('');
 
+    const hf = /fixed (\d+), same (\d+), not found (\d+)/.exec(admin.headsFix || '');
     body.innerHTML = `
+      ${hf && Date.now() < Date.UTC(2027, 0, 1) ? `<p class="note">Заведующие из штатного списка проверены автоматически: исправлено ${hf[1]}, уже было верно ${hf[2]}${+hf[3] ? `, не найдено в Академии ${hf[3]} — загрузите список через «Заведующие и аптеки», там видно, кого именно` : ''}.</p>` : ''}
       ${isAdmin() && !(admin.telegram && admin.telegram.bot) ? tgAdminPanel(staff, true) : ''}
       <div class="panel admin-events" id="admin-events"${evs.data ? '' : ' hidden'}>${evs.data ? adminEventsHtml() : ''}</div>
       <div class="stats">
@@ -4381,13 +4384,17 @@
       const note = cells.find((c) => /совмещ/i.test(c));
       if (note) { const m = note.match(/совмещ\w*\s+(а|фп)\s*№?\s*(\d+)/i); if (m) branches.push(m[1].toLowerCase() === 'а' ? `Аптека №${m[2]}` : `ФП №${m[2]}`); }
       const position = pos ? pos[0].toUpperCase() + pos.slice(1).toLowerCase() : '';
-      const p = people.get(key) || { name: name.replace(/\s*\/.*$/, ''), branches: [], position: '', role: 'user' };
-      branches.forEach((b) => { if (!p.branches.includes(b)) p.branches.push(b); });
+      const p = people.get(key) || { name: name.replace(/\s*\/.*$/, ''), branches: [], head: [], position: '', role: 'user' };
       const role = staffRole(position);
+      branches.forEach((b) => {
+        if (!p.branches.includes(b)) p.branches.push(b);
+        if (role === 'head' && !p.head.includes(b)) p.head.push(b);
+      });
       if (role === 'head' || p.role !== 'head') { p.position = position || p.position; p.role = role; }
       people.set(key, p);
     });
-    return Array.from(people.values()).map((p) => ({ name: p.name, branch: p.branches.join('; '), position: p.position, role: p.role }));
+    // Заведующей — только аптеки, которыми она заведует (и совмещение), а не те, где она числится провизором
+    return Array.from(people.values()).map((p) => ({ name: p.name, branch: (p.role === 'head' && p.head.length ? p.head : p.branches).join('; '), position: p.position, role: p.role }));
   }
   const ROLE_RU = { head: 'заведующая', user: 'сотрудник', consultant: 'консультант' };
   function staffChange(c) {
