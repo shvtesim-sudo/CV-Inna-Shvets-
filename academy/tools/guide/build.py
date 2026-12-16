@@ -1,32 +1,45 @@
 """Озвучка и видео инструкций по сайту.
 
-    python3 tools/guide/build.py staff|admin путь/к/ru_RU-irina-medium.onnx [номера слайдов]
+    python3 tools/guide/build.py staff|head|admin путь/к/vosk-model-tts-ru-0.10-multi [номера слайдов]
 
 Без номеров пересобирает всю озвучку колоды; видео собирается всегда целиком.
-Нужны: pip install piper-tts, ffmpeg, шрифт Inter (/usr/share/fonts/opentype/inter).
+Голос — Vosk TTS (модель vosk-model-tts-ru-0.10-multi, лицензия Apache 2.0), диктор 48 (tarhova_yulia):
+из женских голосов модели он распознаётся точнее всех и звучит с естественной интонацией.
+Нужны: pip install vosk-tts, ffmpeg, шрифт Inter (/usr/share/fonts/opentype/inter).
 """
-import json, os, subprocess, sys, tempfile
+import json, os, re, subprocess, sys, tempfile
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DECKS = {
     'staff': ('slides.json', 'guide/', 'vivaacademy-instrukciya.mp4', ''),
-    'admin': ('slides-admin.json', 'guide/admin/', 'vivaacademy-rukovoditelyu.mp4', 'РУКОВОДИТЕЛЮ · '),
+    'head': ('slides-head.json', 'guide/head/', 'vivaacademy-zaveduyushchim.mp4', 'ЗАВЕДУЮЩИМ · '),
+    'admin': ('slides-admin.json', 'guide/admin/', 'vivaacademy-rukovoditelyu.mp4', 'РУКОВОДСТВУ · '),
 }
+SPEAKER = 48
+
+def clean(t):
+    # Кавычки и тире модель не знает: тире — пауза-запятая; ударение U+0301 после гласной → «+» перед ней
+    t = re.sub(r'([аеёиоуыэюяАЕЁИОУЫЭЮЯ])\u0301', r'+\1', t)
+    t = t.replace('«', '').replace('»', '').replace('"', '').replace('—', ',').replace('–', ',').replace('…', '...')
+    return re.sub(r'\s+', ' ', re.sub(r'\s*,\s*,?', ', ', t)).strip()
 deck, voice = sys.argv[1], sys.argv[2]
 only = {int(x) for x in sys.argv[3:]}
 js, gdir, video, prefix = DECKS[deck]
 slides = json.load(open(os.path.join(ROOT, 'tools/guide', js), encoding='utf-8'))
 G = os.path.join(ROOT, gdir)
 tmp = tempfile.mkdtemp()
+synth = None
 
 for i, s in enumerate(slides, 1):
     if only and i not in only:
         continue
+    if synth is None:
+        from vosk_tts import Model, Synth
+        synth = Synth(Model(model_path=voice))
     wav = os.path.join(tmp, f'v{i:02d}.wav')
-    subprocess.run([sys.executable, '-m', 'piper', '-m', voice, '-f', wav, '--length-scale', '1.05', '--sentence-silence', '0.35'],
-                   input=s['s'].encode(), check=True, capture_output=True)
-    subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', wav, '-af', 'adelay=300,loudnorm=I=-16:TP=-1.5,apad=pad_dur=0.4',
+    synth.synth(clean(s['s']), wav, speaker_id=SPEAKER)
+    subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', wav, '-af', 'adelay=300,highpass=f=70,loudnorm=I=-16:TP=-1.5,apad=pad_dur=0.5',
                     '-ac', '1', '-ar', '24000', '-b:a', '64k', os.path.join(G, f's{i:02d}.mp3')], check=True)
 
 F = '/usr/share/fonts/opentype/inter/'
