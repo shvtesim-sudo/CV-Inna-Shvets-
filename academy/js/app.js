@@ -3098,7 +3098,7 @@
         <div class="owner-kpi"><b>${S.learnedPct}%</b><span>учились в квартале</span><small class="muted">${S.learned} из ${S.n} сдали хотя бы один тест</small>${delta(S.learnedPct, P.learnedPct, ' п.п.')}</div>
         <div class="owner-kpi"><b>${S.coverPct}%</b><span>программы пройдено</span><small class="muted">средняя доля сданных тестов на конец квартала</small>${delta(S.coverPct, P.coverPct, ' п.п.')}</div>
         <div class="owner-kpi"><b>${S.allDonePct}%</b><span>сдали все тесты</span><small class="muted">${S.allDone} из ${S.n} сотрудников</small></div>
-        <div class="owner-kpi"><b>${active30}</b><span>заходили за 30 дней</span><small class="muted">из ${staffNow.length} сотрудников сейчас</small></div>
+        <div class="owner-kpi"><b>${active30}</b><span>заходили за 30 дней</span><small class="muted">из ${staffNow.length} сотрудников сейчас · <a href="#/visits">журнал посещений</a></small></div>
       </div>
 
       <section class="panel owner-sec">
@@ -3806,13 +3806,235 @@
         <h2>Сотрудники${multi ? (team.pharm ? ': ' + esc(team.pharm) : ' аптек') : ' аптеки'}</h2>
         ${list.length > 1 ? '<p class="muted small">Сверху — у кого больше всего несданных тестов.</p>' : '<p class="muted small">Пока в аптеке найдены только вы. Сотрудники появятся здесь, когда у них в карточке будет указана та же аптека (например, «Аптека №7»).</p>'}
         <div class="table-wrap"><table class="table">
-          <thead><tr><th>Сотрудник</th>${multi ? '<th>Аптека</th>' : ''}<th>Прогресс</th><th>Тесты сданы</th><th>Не сдано</th><th>Вход</th></tr></thead>
+          <thead><tr><th>Сотрудник</th>${multi ? '<th>Аптека</th>' : ''}<th>Прогресс</th><th>Тесты сданы</th><th>Не сдано</th><th>Заходил(а)</th></tr></thead>
           <tbody>${rows}</tbody>
         </table></div>
         <p class="muted small">У заведующей в прогресс входят и курсы для заведующих. Добавить сотрудника, сменить аптеку или пароль может руководитель.</p>
       </section>
       <section class="panel quarter-report" id="quarter-report">${quarterHtml()}</section>`;
   }
+
+  /* ───────────── Журнал посещений ───────────── */
+  let vis = { days: 30, data: null, users: null, error: '', q: '', show: 'all', pharm: '', open: null, openList: null, recentN: 30 };
+  const VIS_TZ = 'Europe/Chisinau';
+  const visDate = (sql) => new Date(sql.replace(' ', 'T') + 'Z');
+  const visDT = (sql) => visDate(sql).toLocaleString('ru-RU', { timeZone: VIS_TZ, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const visMin = (m) => (m < 1 ? 'меньше минуты' : m < 60 ? `${m} мин` : `${Math.floor(m / 60)} ч${m % 60 ? ' ' + (m % 60) + ' мин' : ''}`);
+  const VIS_DEV = { phone: '📱 телефон', tablet: '📱 планшет', pc: '💻 компьютер' };
+  const visDev = (list) => (list || []).map((k) => VIS_DEV[k] || '').filter(Boolean).join(', ') || '—';
+  const visDur = (v) => Math.round((visDate(v.end) - visDate(v.start)) / 60000);
+
+  function viewVisits() {
+    return `
+      <div class="wrap owner">
+        <div class="crumbs"><a href="#/">Главная</a> / <a href="#/admin">Кабинет руководителя</a> / Журнал посещений</div>
+        <div class="section__head"><div><h1 style="margin:0">Журнал посещений</h1>
+          <p>Кто и когда заходил на сайт, сколько времени провёл и с какого устройства. Визит — это работа на сайте без перерыва больше 30 минут: если сотрудник вернулся через час, считается второй визит.</p></div></div>
+        <div id="visits-body"><p class="muted">Собираем данные…</p></div>
+      </div>`;
+  }
+  async function loadVisits() {
+    vis.error = '';
+    try {
+      const [d, u] = await Promise.all([call('admin_visits&days=' + vis.days), call('admin_users')]);
+      vis.data = d;
+      vis.users = u.users;
+    } catch (e) {
+      vis.error = e.message;
+    }
+    renderVisits();
+  }
+  // Все сотрудники (кроме архива и демо) со своими цифрами за период
+  function visPeople() {
+    const byId = new Map(vis.data.users.map((x) => [x.id, x]));
+    return vis.users.filter((u) => !u.archivedAt && u.role !== 'demo')
+      .map((u) => ({ u, v: byId.get(u.id) || null, pharm: pharmGroup(u.branch), staff: isStaffRole(u.role) }));
+  }
+  function visFiltered(people) {
+    const q = vis.q.trim().toLowerCase();
+    return people
+      .filter((p) => (vis.show === 'came' ? p.v : vis.show === 'none' ? !p.v : true))
+      .filter((p) => !vis.pharm || p.pharm === vis.pharm)
+      .filter((p) => !q || [p.u.name, p.u.branch, p.u.position, p.u.login].join(' ').toLowerCase().includes(q))
+      .sort((a, b) => (a.v && b.v ? b.v.last.localeCompare(a.v.last) : a.v ? -1 : b.v ? 1 : a.u.name.localeCompare(b.u.name, 'ru')));
+  }
+  // Столбики: до 30 дней — по дням, 90 дней — по неделям, год — по месяцам (в среднем за день)
+  function visBuckets(daily) {
+    if (daily.length <= 31) {
+      return daily.map((x) => ({ label: x.date.slice(8) + '.' + x.date.slice(5, 7), value: x.users, hint: `${x.users} сотр., визитов: ${x.visits}`, weekend: [0, 6].includes(new Date(x.date + 'T12:00:00Z').getUTCDay()) }));
+    }
+    const groups = [];
+    daily.forEach((x, i) => {
+      const key = daily.length > 100 ? x.date.slice(0, 7) : Math.floor(i / 7);
+      let g = groups[groups.length - 1];
+      if (!g || g.key !== key) { g = { key, days: [] }; groups.push(g); }
+      g.days.push(x);
+    });
+    const MON = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+    return groups.map((g) => {
+      const avg = Math.round((g.days.reduce((s, x) => s + x.users, 0) / g.days.length) * 10) / 10;
+      const a = g.days[0].date;
+      const label = daily.length > 100 ? MON[Number(a.slice(5, 7)) - 1] : a.slice(8) + '.' + a.slice(5, 7);
+      return { label, value: avg, hint: `в среднем ${String(avg).replace('.', ',')} сотр. в день, визитов: ${g.days.reduce((s, x) => s + x.visits, 0)}` };
+    });
+  }
+  function renderVisits() {
+    const box = document.getElementById('visits-body');
+    if (!box) return;
+    if (vis.error) { box.innerHTML = formError(vis.error); return; }
+    if (!vis.data || !vis.users) return;
+    const d = vis.data;
+    const people = visPeople();
+    const staff = people.filter((p) => p.staff);
+    const came = staff.filter((p) => p.v).length;
+    const visits = d.users.reduce((s, x) => s + x.visits, 0);
+    const mins = d.users.reduce((s, x) => s + x.minutes, 0);
+    const perDay = Math.round(d.daily.reduce((s, x) => s + x.users, 0) / d.daily.length);
+    const bars = visBuckets(d.daily);
+    const maxB = Math.max(1, ...bars.map((b) => b.value));
+    const step = bars.length > 14 ? Math.ceil(bars.length / 10) : 1;
+    const from = d.daily[0].date.split('-').reverse().join('.');
+    const to = d.daily[d.daily.length - 1].date.split('-').reverse().join('.');
+
+    // Аптеки: сколько сотрудников заходило за период
+    const ph = {};
+    staff.forEach((p) => { (ph[p.pharm] = ph[p.pharm] || []).push(p); });
+    const pharms = Object.keys(ph).map((name) => {
+      const list = ph[name];
+      const n = list.filter((p) => p.v).length;
+      return { name, total: list.length, came: n, pct: Math.round((n / list.length) * 100), visits: list.reduce((s, p) => s + (p.v ? p.v.visits : 0), 0) };
+    }).sort((a, b) => b.pct - a.pct || b.visits - a.visits || a.name.localeCompare(b.name, 'ru', { numeric: true }));
+
+    const nameOf = new Map(vis.users.map((u) => [u.id, u]));
+    const recent = d.recent.slice(0, vis.recentN);
+    const sinceNote = d.since
+      ? `Журнал ведётся с ${visDate(d.since).toLocaleDateString('ru-RU', { timeZone: VIS_TZ, day: 'numeric', month: 'long', year: 'numeric' })}; до этого сайт запоминал только дату последнего входа.`
+      : 'Журнал только что включён: визиты появятся, как только сотрудники начнут заходить на сайт.';
+
+    box.innerHTML = `
+      <div class="filters" role="group" aria-label="Период">${[[7, '7 дней'], [30, '30 дней'], [90, '3 месяца'], [365, 'Год']].map(([k, t]) => `<button class="chip" data-vis-days="${k}" aria-pressed="${vis.days === k}">${t}</button>`).join('')}</div>
+      <p class="small muted">${from} — ${to} · время тираспольское. ${sinceNote}</p>
+      <div class="owner-kpis">
+        <div class="owner-kpi"><b>${came}</b><span>заходили за период</span><small class="muted">из ${staff.length} сотрудников аптек · ${staff.length ? Math.round((came / staff.length) * 100) : 0}%</small></div>
+        <div class="owner-kpi"><b>${staff.length - came}</b><span>не заходили ни разу</span><small class="muted"><button class="link-btn" data-vis-show="none">показать список</button></small></div>
+        <div class="owner-kpi"><b>${perDay}</b><span>в среднем в день</span><small class="muted">сотрудников заходят на сайт</small></div>
+        <div class="owner-kpi"><b>${visits}</b><span>визитов</span><small class="muted">средний визит — ${visMin(visits ? Math.round(mins / visits) : 0)}</small></div>
+      </div>
+
+      <section class="panel owner-sec">
+        <h2>${d.days > 100 ? 'Сколько сотрудников заходит: по месяцам' : d.days > 31 ? 'Сколько сотрудников заходит: по неделям' : 'Сколько сотрудников заходило: по дням'}</h2>
+        <p class="small muted">${d.days > 31 ? 'Среднее число сотрудников в день. ' : 'Выходные отмечены светлее. '}Наведите на столбик — покажет число визитов.</p>
+        <div class="owner-bars${bars.length > 14 ? ' owner-bars--dense' : ''}">${bars.map((b, i) => `<div class="owner-bar is-on${b.weekend ? ' is-weekend' : ''}" title="${esc(b.label + ': ' + b.hint)}">${bars.length <= 14 ? `<b>${String(b.value).replace('.', ',')}</b>` : ''}<i style="height:${Math.round((b.value / maxB) * 100)}%"></i><span>${i % step === 0 || i === bars.length - 1 ? b.label : '&nbsp;'}</span></div>`).join('')}</div>
+      </section>
+
+      <section class="panel owner-sec">
+        <h2>Аптеки</h2>
+        <p class="small muted">Какая доля сотрудников аптеки заходила на сайт за период. Нажмите на аптеку — ниже останутся только её сотрудники.</p>
+        <div class="table-wrap"><table class="table owner-table">
+          <thead><tr><th>Аптека</th><th>Сотр.</th><th>Заходили</th><th>Визитов</th></tr></thead>
+          <tbody>${pharms.map((p, i) => `<tr class="${pharms.length > 6 && i < 3 ? 'own-top' : pharms.length > 6 && i >= pharms.length - 3 ? 'own-low' : ''}"><td><button class="link-btn" data-vis-pharm="${esc(p.name)}"><b>${esc(p.name)}</b></button></td><td class="t-num">${p.total}</td><td class="t-progress"><span>${p.came} из ${p.total} · ${p.pct}%</span>${progressBar(p.pct)}</td><td class="t-num">${p.visits}</td></tr>`).join('')}</tbody>
+        </table></div>
+      </section>
+
+      <section class="panel owner-sec" id="vis-people-sec">
+        <div class="vis-head"><h2>Сотрудники</h2><button class="btn btn--ghost btn--sm" data-vis-xlsx>Скачать в Excel</button></div>
+        <div class="toolbar">
+          <div class="filters" role="group" aria-label="Кто заходил">${[['all', 'Все'], ['came', 'Заходили'], ['none', 'Не заходили']].map(([k, t]) => `<button class="chip" data-vis-show="${k}" aria-pressed="${vis.show === k}">${t}</button>`).join('')}</div>
+          <select id="vis-pharm" aria-label="Аптека"><option value="">Все аптеки</option>${Object.keys(ph).sort((a, b) => a.localeCompare(b, 'ru', { numeric: true })).map((k) => `<option ${k === vis.pharm ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select>
+          <input class="search" id="vis-q" type="search" placeholder="Поиск: ФИО, аптека, должность" value="${esc(vis.q)}" aria-label="Поиск сотрудника" autocomplete="off">
+        </div>
+        <div id="vis-people"></div>
+      </section>
+
+      <section class="panel owner-sec">
+        <h2>Последние визиты</h2>
+        ${recent.length ? `<div class="table-wrap"><table class="table vis-feed">
+          <thead><tr><th>Когда</th><th>Сотрудник</th><th>Длительность</th><th>Страниц</th><th>Устройство</th></tr></thead>
+          <tbody>${recent.map((v) => { const u = nameOf.get(v.id); return `<tr><td class="t-num">${visDT(v.start)}</td><td><b>${esc(u ? u.name : 'Удалённый сотрудник')}</b><small>${esc(u ? pharmGroup(u.branch) : '')}</small></td><td class="t-num">${visMin(visDur(v))}</td><td class="t-num">${v.views}</td><td>${visDev([v.device])}</td></tr>`; }).join('')}</tbody>
+        </table></div>
+        ${d.recent.length > vis.recentN ? `<button class="btn btn--ghost btn--sm" data-vis-more>Показать ещё</button>` : ''}` : '<p class="muted">За этот период визитов нет.</p>'}
+      </section>`;
+    renderVisitsPeople();
+  }
+  function renderVisitsPeople() {
+    const box = document.getElementById('vis-people');
+    if (!box || !vis.data) return;
+    const list = visFiltered(visPeople());
+    const rows = list.map(({ u, v, pharm }) => `
+      <tr class="${v ? '' : 'vis-none'}">
+        <td><button class="link-btn" data-vis-open="${u.id}" aria-expanded="${vis.open === u.id}"><b>${esc(u.name)}</b></button><small>${esc(u.position || '')}</small></td>
+        <td>${esc(pharm)}</td>
+        <td class="t-num">${v ? v.visits : '—'}</td>
+        <td class="t-num">${v ? v.days : '—'}</td>
+        <td class="t-num">${v ? visMin(v.minutes) : '—'}</td>
+        <td class="t-num">${v ? visDT(v.last) : u.lastLogin ? `<span class="muted">${formatDateTime(u.lastLogin)}</span>` : '<span class="pct-low">ни разу</span>'}</td>
+        <td>${v ? visDev(v.devices) : '—'}</td>
+      </tr>
+      ${vis.open === u.id ? `<tr class="detail-row"><td colspan="7">${visUserHtml(u)}</td></tr>` : ''}`).join('');
+    box.innerHTML = `
+      <p class="muted small">Показано: ${list.length}. Серым — последний визит раньше выбранного периода.</p>
+      <div class="table-wrap"><table class="table vis-table">
+        <thead><tr><th>Сотрудник</th><th>Аптека</th><th>Визитов</th><th>Дней</th><th>На сайте</th><th>Последний визит</th><th>Устройство</th></tr></thead>
+        <tbody>${rows || '<tr><td colspan="7" class="muted">Никого не нашли.</td></tr>'}</tbody>
+      </table></div>`;
+  }
+  function visUserHtml(u) {
+    if (!vis.openList) return '<p class="muted small">Загружаем визиты…</p>';
+    if (!vis.openList.length) return '<p class="muted small">Визитов в журнале нет.</p>';
+    return `<p class="small"><b>${esc(u.name)}</b> — последние визиты (до 100):</p>
+      <ul class="vis-list">${vis.openList.map((v) => `<li><b>${visDT(v.start)}</b> · ${visMin(visDur(v))} · страниц: ${v.views} · ${visDev([v.device])}</li>`).join('')}</ul>`;
+  }
+  async function visOpen(id) {
+    vis.open = vis.open === id ? null : id;
+    vis.openList = null;
+    renderVisitsPeople();
+    if (!vis.open) return;
+    try {
+      const r = await call('admin_visits&user=' + id);
+      if (vis.open === id) { vis.openList = r.visits; renderVisitsPeople(); }
+    } catch (e) {
+      toast(e.message);
+    }
+  }
+  async function visXlsx() {
+    const list = visFiltered(visPeople());
+    const d = vis.data;
+    const from = d.daily[0].date.split('-').reverse().join('.');
+    const to = d.daily[d.daily.length - 1].date.split('-').reverse().join('.');
+    const came = list.filter((p) => p.v).length;
+    await downloadXlsx(`viva-academy-poseshcheniya-${d.days}d.xlsx`, {
+      title: `Журнал посещений${vis.pharm ? ': ' + vis.pharm : ''}`,
+      subtitle: `${from} — ${to} · заходили ${came} из ${list.length} · оранжевым — не заходили за период`,
+      head: ['Сотрудник', 'Должность', 'Аптека', 'Визитов', 'Дней с визитами', 'Минут на сайте', 'Страниц открыто', 'Последний визит', 'Устройство'],
+      rows: list.map(({ u, v, pharm }) => [u.name, u.position || '', pharm, v ? v.visits : 0, v ? v.days : 0, v ? v.minutes : 0, v ? v.views : 0,
+        v ? visDT(v.last) : u.lastLogin ? 'раньше: ' + formatDateTime(u.lastLogin) : 'ни разу', v ? visDev(v.devices).replace(/[📱💻]\s?/gu, '') : '']),
+      mark: list.map((p) => !p.v),
+      widths: [30, 20, 14, 9, 10, 10, 10, 16, 18], rowHeight: 22, landscape: true
+    });
+  }
+
+  // Отметки для журнала: страница сообщает серверу, что сотрудник на сайте
+  const visitTrack = { n: 0, timer: null, active: Date.now() };
+  function visitFlush() {
+    clearTimeout(visitTrack.timer);
+    visitTrack.timer = null;
+    if (mode !== 'server' || !user || !csrf) return;
+    const n = visitTrack.n;
+    visitTrack.n = 0;
+    call('visit', { n }).catch(() => {});
+  }
+  function visitView() {
+    if (mode !== 'server' || !user) return;
+    visitTrack.n++;
+    visitTrack.active = Date.now();
+    if (!visitTrack.timer) visitTrack.timer = setTimeout(visitFlush, 20000);
+  }
+  ['click', 'keydown', 'scroll', 'touchstart'].forEach((ev) => window.addEventListener(ev, () => { visitTrack.active = Date.now(); }, { passive: true }));
+  // Пока сотрудник читает урок, визит продолжается; вкладка, забытая открытой, — нет
+  setInterval(() => {
+    if (document.visibilityState === 'visible' && Date.now() - visitTrack.active < 5 * 60e3 && !visitTrack.timer) visitFlush();
+  }, 3 * 60e3);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && visitTrack.timer) visitFlush(); });
 
   function viewAdmin() {
     return `
@@ -3827,6 +4049,7 @@
             <button class="btn btn--ghost btn--sm" data-admin="results">Импорт результатов</button>
             <button class="btn btn--ghost btn--sm" data-admin="sales">Импорт продаж</button>` : ''}
             <a class="btn btn--ghost btn--sm" href="#/sales">Рейтинги</a>
+            <a class="btn btn--ghost btn--sm" href="#/visits">Журнал посещений</a>
             ${isDemo() ? '' : `<a class="btn btn--ghost btn--sm" href="${API}?action=admin_export">Выгрузить в Excel</a>`}
           </div>
         </div>
@@ -3904,7 +4127,7 @@
       <div class="panel admin-events" id="admin-events"${evs.data ? '' : ' hidden'}>${evs.data ? adminEventsHtml() : ''}</div>
       <div class="stats">
         <div class="stat"><b>${staff.length}</b><span>сотрудников</span></div>
-        <div class="stat"><b>${activeWeek}</b><span>заходили за 7 дней</span></div>
+        <a class="stat" href="#/visits"><b>${activeWeek}</b><span>заходили за 7 дней · журнал →</span></a>
         <div class="stat"><b>${avg}%</b><span>средний прогресс</span></div>
         <div class="stat"><b>${certs}</b><span>сертификатов выдано</span></div>
       </div>
@@ -3924,7 +4147,7 @@
           <p class="muted small">Показано: ${list.length} из ${admin.status === 'archived' ? archivedN : admin.users.length - archivedN}${admin.status === 'archived' ? ' · в архиве уволенные сотрудники: вход закрыт, в рейтинги и отчёты не попадают, результаты сохранены' : ''}</p>
           <div class="table-wrap">
             <table class="table">
-              <thead><tr><th>Сотрудник</th><th>Аптека / должность</th><th>Прогресс</th><th>Сертификаты</th><th>Вход</th><th></th></tr></thead>
+              <thead><tr><th>Сотрудник</th><th>Аптека / должность</th><th>Прогресс</th><th>Сертификаты</th><th>Заходил(а)</th><th></th></tr></thead>
               <tbody>${rows || '<tr><td colspan="6" class="muted">Никого не найдено. Добавьте сотрудников кнопкой «+ Сотрудник» или «Импорт списка».</td></tr>'}</tbody>
             </table>
           </div>
@@ -4400,6 +4623,7 @@
     else if (page === 'drugs') html = viewDrugs(id === 'check' ? 'check' : 'search');
     else if (page === 'admin' && canViewAdmin()) html = viewAdmin();
     else if (page === 'owner' && canViewAdmin()) html = viewOwner();
+    else if (page === 'visits' && canViewAdmin()) { html = viewVisits(); nav = 'admin'; }
     else if (page === 'verify' && id) html = viewVerify(decodeURIComponent(id));
     else if (page === 'xcert' && id) { html = viewExtCertificate(decodeURIComponent(id)); nav = 'profile'; }
     else if (page === 'heads' && canSeeHeads()) html = viewHeads();
@@ -4435,9 +4659,11 @@
     if (page === 'drugs') { if (id === 'check') initCheck(); else initDrugs(); }
     if (page === 'admin' && canViewAdmin()) loadAdmin();
     if (page === 'owner' && canViewAdmin()) loadOwner();
+    if (page === 'visits' && canViewAdmin()) { vis.open = null; vis.recentN = 30; loadVisits(); }
     if (page === 'verify' && id) loadVerify(decodeURIComponent(id));
 
     updateNav(nav);
+    visitView();
     const title = app.querySelector('h1');
     document.title = (title && page ? title.textContent + ' — ' : '') + 'ВИВААКАДЕМИЯ — обучение сотрудников Вивафарм';
     window.scrollTo(0, 0);
@@ -4558,12 +4784,31 @@
       const ph = pharmLabels(team.branch);
       await downloadXlsx(`viva-academy-${translit(team.pharm || ph.join('-'))}.xlsx`, {
         title: `Обучение: ${team.pharm || andList(ph)}`, subtitle: `на ${new Date().toLocaleDateString('ru-RU')} · сотрудников: ${list.length}`,
-        head: ['Сотрудник', 'Должность', 'Аптека', 'Прогресс, %', 'Тесты сданы', 'Не сдано', 'Несданные тесты', 'Последний вход'],
+        head: ['Сотрудник', 'Должность', 'Аптека', 'Прогресс, %', 'Тесты сданы', 'Не сдано', 'Несданные тесты', 'Последний визит'],
         rows: list.map((u) => [u.name, u.position || '', u.pharm, u.progress, `${u.certs} из ${u.total}`, u.missing.length, u.missing.map((c) => c.title).join('; '), formatDateTime(u.lastLogin)]),
         widths: [30, 18, 14, 11, 11, 9, 60, 16], rowHeight: 30, landscape: true
       });
       return;
     }
+    if (t.dataset.visDays) { vis.days = Number(t.dataset.visDays); vis.open = null; vis.recentN = 30; loadVisits(); return; }
+    if (t.dataset.visShow) {
+      vis.show = t.dataset.visShow;
+      app.querySelectorAll('[data-vis-show]').forEach((b) => { if (b.closest('.filters')) b.setAttribute('aria-pressed', String(b.dataset.visShow === vis.show)); });
+      renderVisitsPeople();
+      if (!t.closest('.filters')) document.getElementById('vis-people-sec').scrollIntoView({ behavior: 'smooth' });
+      return;
+    }
+    if (t.dataset.visPharm) {
+      vis.pharm = t.dataset.visPharm;
+      const sel = document.getElementById('vis-pharm');
+      if (sel) sel.value = vis.pharm;
+      renderVisitsPeople();
+      document.getElementById('vis-people-sec').scrollIntoView({ behavior: 'smooth' });
+      return;
+    }
+    if (t.dataset.visOpen) { visOpen(Number(t.dataset.visOpen)); return; }
+    if (t.hasAttribute('data-vis-more')) { vis.recentN += 50; renderVisits(); return; }
+    if (t.hasAttribute('data-vis-xlsx')) { if (vis.data) await visXlsx(); return; }
     if (t.dataset.teamOpen) {
       const id = Number(t.dataset.teamOpen);
       team.open = team.open === id ? null : id;
@@ -4743,6 +4988,12 @@
       renderMaterials();
       return;
     }
+    if (e.target.id === 'vis-q') {
+      vis.q = e.target.value;
+      clearTimeout(renderVisitsPeople.timer);
+      renderVisitsPeople.timer = setTimeout(renderVisitsPeople, 150);
+      return;
+    }
     if (e.target.classList.contains('search') && e.target.id !== 'admin-q') {
       filter.q = e.target.value;
       renderCourseGrid();
@@ -4761,6 +5012,7 @@
       if (it) { it.form = e.target.value; renderCheck(); }
       return;
     }
+    if (e.target.id === 'vis-pharm') { vis.pharm = e.target.value; renderVisitsPeople(); return; }
     if (e.target.id === 'admin-branch') { admin.branch = e.target.value; renderAdmin(); }
     if (e.target.id === 'admin-status') { admin.status = e.target.value; renderAdmin(); }
     if (e.target.id === 'q-period' || e.target.id === 'q-branch') {
@@ -5104,7 +5356,7 @@
     { t: "Материалы", x: "«+ Загрузить презентацию»: PDF, PowerPoint или видео, либо ссылка на Google Диск или YouTube. PowerPoint сайт сам превращает в PDF, чтобы он открывался на любом телефоне." },
     { t: "Telegram-бот", x: "Подключите бота в кабинете руководителя: токен выдаёт @BotFather. Бот сообщает о новых тестах и мероприятиях и напоминает о записи." },
     { t: "Рейтинг продаж", x: "«Рейтинги» → «+ Загрузить продажи» и выберите бланк руководства. Сайт сам распознает аптеки или сотрудников, посчитает выполнение плана и покажет, кого не нашёл." },
-    { t: "Отчёты и демо-доступ", x: "«Выгрузить в Excel» — полный отчёт по сотрудникам. Внизу кабинета — отчёт за квартал. Чтобы показать сайт посторонним, создайте пользователя с ролью «Демо»: ФИО скрыты, изменить ничего нельзя." },
+    { t: "Отчёты и демо-доступ", x: "«Журнал посещений» — кто и когда заходил на сайт, сколько времени провёл, кто не заходил ни разу (по аптекам, с выгрузкой в Excel). «Выгрузить в Excel» — полный отчёт по сотрудникам. Внизу кабинета — отчёт за квартал. Чтобы показать сайт посторонним, создайте пользователя с ролью «Демо»: ФИО скрыты, изменить ничего нельзя." },
     { t: "Где найти инструкции", x: "Три инструкции — для фармацевтов, для заведующих и для руководства — в меню «Инструкция», у каждой есть видео. Отправьте сотрудникам и заведующим их видео: так они быстрее освоятся." }
   ];
   // Три инструкции: для фармацевтов (guide/), для заведующих (guide/head/) и для руководства (guide/admin/)

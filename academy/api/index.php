@@ -90,6 +90,9 @@ if ($action === 'me') {
     } catch (PDOException $e) {
         fail(503, 'not_installed', 'Платформа ещё не установлена. Администратору: откройте api/install.php.');
     }
+    if ($u) {
+        touch_visit($u);
+    }
     json_out([
         'user' => $u ? public_user($u) : null,
         'progress' => $u ? user_progress((int)$u['id']) : null,
@@ -387,7 +390,7 @@ if ($action === 'sales') {
 }
 
 // Только чтение — GET, всё остальное — POST с CSRF-токеном
-$readOnly = in_array($action, ['admin_users', 'admin_export', 'head_team'], true);
+$readOnly = in_array($action, ['admin_users', 'admin_export', 'head_team', 'admin_visits'], true);
 if ($method !== 'POST' && !$readOnly) {
     fail(405, 'method', 'Ожидается POST.');
 }
@@ -396,7 +399,7 @@ if (!$readOnly) {
 }
 // Демо-доступ: только смотреть. Уроки и тесты можно пройти, но результат не сохраняется
 $demoUser = current_user();
-if (!$readOnly && $demoUser && $demoUser['role'] === 'demo' && !in_array($action, ['login', 'logout', 'lesson', 'quiz'], true)) {
+if (!$readOnly && $demoUser && $demoUser['role'] === 'demo' && !in_array($action, ['login', 'logout', 'lesson', 'quiz', 'visit'], true)) {
     fail(403, 'demo', 'Это демо-доступ: смотреть можно всё, а изменять — нельзя.');
 }
 
@@ -415,6 +418,7 @@ switch ($action) {
         session_regenerate_id(true);
         $_SESSION['uid'] = (int)$u['id'];
         q('UPDATE users SET last_login = ? WHERE id = ?', [now(), $u['id']]);
+        touch_visit($u);
         json_out(['user' => public_user($u), 'progress' => user_progress((int)$u['id'])]);
 
     case 'logout':
@@ -543,6 +547,74 @@ switch ($action) {
             }
         }
         json_out(['branch' => (string)$me['branch'], 'users' => staff_rows($rows, $me)]);
+
+    // Сотрудник на сайте: открыл страницы или читает урок (страница присылает отметку раз в несколько минут)
+    case 'visit':
+        $u = require_user();
+        touch_visit($u, max(0, min(50, (int)(input()['n'] ?? 0))));
+        json_out(['ok' => true]);
+
+    // Журнал посещений для руководства: визиты за период, по дням и по сотрудникам
+    case 'admin_visits':
+        require_viewer();
+        $tz = new DateTimeZone(TZ_LOCAL);
+        $utc = new DateTimeZone('UTC');
+        $local = function (string $sql) use ($tz, $utc): DateTime {
+            return (new DateTime($sql, $utc))->setTimezone($tz);
+        };
+        $one = (int)($_GET['user'] ?? 0);
+        if ($one > 0) {
+            $list = q('SELECT started_at, last_at, views, device FROM visits WHERE user_id = ? ORDER BY started_at DESC LIMIT 100', [$one])->fetchAll();
+            json_out(['visits' => array_map(function ($r) {
+                return ['start' => $r['started_at'], 'end' => $r['last_at'], 'views' => (int)$r['views'], 'device' => $r['device']];
+            }, $list)]);
+        }
+        $days = (int)($_GET['days'] ?? 30);
+        if (!in_array($days, [7, 30, 90, 365], true)) {
+            $days = 30;
+        }
+        $from = new DateTime('today', $tz);
+        $from->modify('-' . ($days - 1) . ' days');
+        $fromUtc = (clone $from)->setTimezone($utc)->format('Y-m-d H:i:s');
+        $daily = [];
+        for ($d = clone $from, $i = 0; $i < $days; $i++, $d->modify('+1 day')) {
+            $daily[$d->format('Y-m-d')] = ['visits' => 0, 'users' => []];
+        }
+        $users = [];
+        $recent = [];
+        foreach (q('SELECT user_id, started_at, last_at, views, device FROM visits WHERE last_at >= ? ORDER BY started_at', [$fromUtc]) as $r) {
+            $uid = (int)$r['user_id'];
+            $day = $local($r['started_at'])->format('Y-m-d');
+            if (!isset($daily[$day])) {
+                $day = $from->format('Y-m-d'); // визит начался накануне и шёл после полуночи
+            }
+            $daily[$day]['visits']++;
+            $daily[$day]['users'][$uid] = true;
+            $sec = max(0, strtotime($r['last_at'] . ' UTC') - strtotime($r['started_at'] . ' UTC'));
+            $x = $users[$uid] ?? ['id' => $uid, 'visits' => 0, 'days' => [], 'seconds' => 0, 'views' => 0, 'last' => '', 'devices' => []];
+            $x['visits']++;
+            $x['days'][$day] = true;
+            $x['seconds'] += $sec;
+            $x['views'] += (int)$r['views'];
+            $x['last'] = max($x['last'], $r['last_at']);
+            $x['devices'][$r['device']] = ($x['devices'][$r['device']] ?? 0) + 1;
+            $users[$uid] = $x;
+            $recent[] = ['id' => $uid, 'start' => $r['started_at'], 'end' => $r['last_at'], 'views' => (int)$r['views'], 'device' => $r['device']];
+        }
+        $since = q('SELECT MIN(started_at) FROM visits')->fetchColumn();
+        json_out([
+            'days' => $days,
+            'since' => $since ?: null,
+            'daily' => array_map(function ($k, $v) {
+                return ['date' => $k, 'visits' => $v['visits'], 'users' => count($v['users'])];
+            }, array_keys($daily), array_values($daily)),
+            'users' => array_values(array_map(function ($x) {
+                arsort($x['devices']);
+                return ['id' => $x['id'], 'visits' => $x['visits'], 'days' => count($x['days']), 'minutes' => (int)round($x['seconds'] / 60),
+                        'views' => $x['views'], 'last' => $x['last'], 'devices' => array_keys($x['devices'])];
+            }, $users)),
+            'recent' => array_slice(array_reverse($recent), 0, 300),
+        ]);
 
     case 'admin_users':
         $viewer = require_viewer();
@@ -854,7 +926,7 @@ switch ($action) {
         } catch (Throwable $e) {
             // таблицы нет — колонка останется пустой
         }
-        $head = ['ФИО', 'Логин', 'Аптека / филиал', 'Должность', 'Статус', 'Последний вход', 'Общий прогресс, %', 'Сертификатов', 'Сдано тестов до запуска Академии'];
+        $head = ['ФИО', 'Логин', 'Аптека / филиал', 'Должность', 'Статус', 'Последний визит', 'Общий прогресс, %', 'Сертификатов', 'Сдано тестов до запуска Академии'];
         foreach ($list as $c) {
             $head[] = $c['title'];
         }
