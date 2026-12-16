@@ -5016,7 +5016,7 @@
     try { localStorage.setItem('viva-theme', root.dataset.theme); } catch (e) { /* ignore */ }
   });
 
-  /* ───────────── Инструкция по сайту: слайды с голосом, при первом заходе и по кнопке «?» ───────────── */
+  /* ───────────── Инструкция по сайту: слайды, при первом заходе и по кнопке «?» ───────────── */
   const GUIDE_STAFF = [
     { t: "Добро пожаловать в ВИВААКАДЕМИЮ", x: "Учебная платформа для фармацевтов и провизоров Вивафарм: курсы и тесты, сертификаты, ортопедия, витрины брендов, справочники, афиша и рейтинги. За несколько минут покажем, как всем этим пользоваться." },
     { t: "Вход в личный кабинет", x: "Логин и пароль выдаёт Анна Гольша. Введите их и нажмите «Войти». Сохраните пароль: новый без необходимости не выдаётся, сами пароли сотрудники не меняют." },
@@ -5066,12 +5066,12 @@
   ];
   // Три инструкции: для фармацевтов (guide/), для заведующих (guide/head/) и для руководства (guide/admin/)
   const GUIDES = {
-    staff: { slides: GUIDE_STAFF, dir: 'guide/', video: 'guide/vivaacademy-instrukciya.mp4', label: 'для фармацевтов', done: 'Начать обучение', minutes: 6 },
-    head: { slides: GUIDE_HEAD, dir: 'guide/head/', video: 'guide/head/vivaacademy-zaveduyushchim.mp4', label: 'для заведующих', done: 'Готово', minutes: 3 },
-    admin: { slides: GUIDE_ADMIN, dir: 'guide/admin/', video: 'guide/admin/vivaacademy-rukovoditelyu.mp4', label: 'для руководства', done: 'Готово', minutes: 4 }
+    staff: { slides: GUIDE_STAFF, dir: 'guide/', video: 'guide/vivaacademy-instrukciya.mp4', pdf: 'guide/vivaacademy-instrukciya.pdf', label: 'для фармацевтов', done: 'Начать обучение', minutes: 5 },
+    head: { slides: GUIDE_HEAD, dir: 'guide/head/', video: 'guide/head/vivaacademy-zaveduyushchim.mp4', pdf: 'guide/head/vivaacademy-zaveduyushchim.pdf', label: 'для заведующих', done: 'Готово', minutes: 3 },
+    admin: { slides: GUIDE_ADMIN, dir: 'guide/admin/', video: 'guide/admin/vivaacademy-rukovoditelyu.mp4', pdf: 'guide/admin/vivaacademy-rukovoditelyu.pdf', label: 'для руководства', done: 'Готово', minutes: 4 }
   };
   const guideSrc = (i, ext) => `${GUIDES[guide.deck].dir}s${String(i + 1).padStart(2, '0')}.${ext}?v=${window.APP_VERSION || ''}`;
-  const guide = { i: 0, voice: false, audio: null, deck: 'staff' };
+  const guide = { i: 0, deck: 'staff' };
   const GUIDE = () => GUIDES[guide.deck].slides;
   function guideRender() {
     const s = GUIDE()[guide.i];
@@ -5087,33 +5087,18 @@
         <div class="guide__dots" aria-hidden="true">${GUIDE().map((_, k) => `<button type="button" tabindex="-1" class="${k === guide.i ? 'is-on' : ''}" data-guide-go="${k}"></button>`).join('')}</div>
         <div class="guide__nav">
           <button type="button" class="btn btn--ghost btn--sm" data-guide-prev ${guide.i ? '' : 'disabled'}>← Назад</button>
-          <button type="button" class="btn btn--ghost btn--sm guide__voice" data-guide-voice aria-pressed="${guide.voice}">${guide.voice ? '❚❚ Пауза' : '🔊 Слушать с голосом'}</button>
           ${last ? `<button type="button" class="btn btn--primary btn--sm" data-guide-close autofocus>${GUIDES[guide.deck].done}</button>` : '<button type="button" class="btn btn--primary btn--sm" data-guide-next autofocus>Далее →</button>'}
         </div>
-        <p class="guide__foot small"><a href="${GUIDES[guide.deck].video}" target="_blank" rel="noopener">Видеоинструкция целиком (mp4)</a><button type="button" class="link-btn" data-guide-close>Закрыть</button></p>
+        <p class="guide__foot small"><span><a href="${GUIDES[guide.deck].video}" target="_blank" rel="noopener">Видео (mp4)</a> · <a href="${GUIDES[guide.deck].pdf}" target="_blank" rel="noopener" download>PDF</a></span><button type="button" class="link-btn" data-guide-close>Закрыть</button></p>
       </div>`;
     const f = modal.querySelector('[autofocus]'); if (f && modal.open) f.focus({ preventScroll: true });
-    if (guide.voice) guidePlay();
   }
-  function guidePlay() {
-    if (!guide.audio) {
-      guide.audio = new Audio();
-      guide.audio.addEventListener('ended', () => {
-        if (!guide.voice) return;
-        if (guide.i < GUIDE().length - 1) { guide.i += 1; guideRender(); } else { guide.voice = false; guideRender(); }
-      });
-    }
-    guide.audio.src = guideSrc(guide.i, 'mp3');
-    guide.audio.play().catch(() => { guide.voice = false; const b = modal.querySelector('[data-guide-voice]'); if (b) { b.setAttribute('aria-pressed', 'false'); b.textContent = '🔊 Слушать с голосом'; } });
-  }
-  function guideStop() { guide.voice = false; if (guide.audio) guide.audio.pause(); }
   function openGuide(start, deck) {
-    guideStop();
     guide.deck = GUIDES[deck] ? deck : 'staff';
     guide.i = start || 0;
     guideRender();
     modal.classList.add('modal--guide');
-    modal.addEventListener('close', () => { guideStop(); modal.classList.remove('modal--guide'); }, { once: true });
+    modal.addEventListener('close', () => { modal.classList.remove('modal--guide'); }, { once: true });
     if (!modal.open) modal.showModal();
     try { localStorage.setItem('viva-guide-seen', '1'); } catch (e) { /* нет хранилища */ }
   }
@@ -5124,15 +5109,15 @@
       return `<section class="panel help-card">
         <img src="${g.dir}s01.jpg?v=${window.APP_VERSION || ''}" alt="" width="1440" height="900" loading="lazy">
         <div><h2>${title}</h2><p class="muted">${text}</p>
-          <div class="btn-row"><button class="btn btn--primary btn--sm" data-guide-open="${k}">▶ Смотреть презентацию</button><a class="btn btn--ghost btn--sm" href="${g.video}" target="_blank" rel="noopener">Видео (mp4)</a></div>
-          <details class="small"><summary>${g.slides.length} шагов · около ${g.minutes} минут с голосом</summary><ol class="help-steps">${g.slides.map((s, i) => `<li><button class="link-btn" data-guide-open="${k}" data-guide-start="${i}">${esc(s.t)}</button></li>`).join('')}</ol></details>
+          <div class="btn-row"><button class="btn btn--primary btn--sm" data-guide-open="${k}">▶ Смотреть презентацию</button><a class="btn btn--ghost btn--sm" href="${g.video}" target="_blank" rel="noopener">Видео (mp4)</a><a class="btn btn--ghost btn--sm" href="${g.pdf}" target="_blank" rel="noopener" download>PDF для печати</a></div>
+          <details class="small"><summary>${g.slides.length} шагов · около ${g.minutes} минут</summary><ol class="help-steps">${g.slides.map((s, i) => `<li><button class="link-btn" data-guide-open="${k}" data-guide-start="${i}">${esc(s.t)}</button></li>`).join('')}</ol></details>
         </div></section>`;
     };
     return `
       <div class="wrap">
         <div class="crumbs"><a href="#/">Главная</a> / Инструкция</div>
         <div class="section__head"><div><h1 style="margin:0">Как пользоваться сайтом</h1>
-          <p>Короткие презентации с экранами сайта и озвучкой. Кнопка «Слушать с голосом» листает слайды сама, у каждой инструкции есть видео — его удобно отправить в общий чат. Инструкция для фармацевтов всегда открывается и по кнопке «?» в правом нижнем углу.</p></div></div>
+          <p>Короткие презентации с экранами сайта: листайте кнопкой «Далее» или стрелками на клавиатуре. У каждой инструкции есть видео и PDF — их удобно отправить в общий чат или распечатать. Инструкция для фармацевтов всегда открывается и по кнопке «?» в правом нижнем углу.</p></div></div>
         <div class="help-grid">
           ${card('staff', 'Для фармацевтов и провизоров', 'Вход, курсы и тесты, сертификаты, раздел для новых фармацевтов, «Ортопедия» и витрины брендов Revyline, MIXIT, VOIS и Крейт, гарантия Revyline, материалы, справочник МНН, афиша и Telegram-бот, рейтинги и личный кабинет.')}
           ${isHead() || canViewAdmin() ? card('head', 'Для заведующих', '«Моя аптека»: прогресс каждого фармацевта и провизора, сданные и несданные тесты, две аптеки по совмещению, выгрузка в Excel, отчёт за квартал, курсы для заведующих и рейтинги.') : ''}
@@ -5144,11 +5129,10 @@
   modal.addEventListener('click', (e) => {
     const t = e.target.closest('button');
     if (!t || !modal.classList.contains('modal--guide')) return;
-    const go = (k) => { if (guide.audio) guide.audio.pause(); guide.i = Math.max(0, Math.min(GUIDE().length - 1, k)); guideRender(); };
+    const go = (k) => { guide.i = Math.max(0, Math.min(GUIDE().length - 1, k)); guideRender(); };
     if (t.hasAttribute('data-guide-next')) go(guide.i + 1);
     else if (t.hasAttribute('data-guide-prev')) go(guide.i - 1);
     else if (t.dataset.guideGo) go(Number(t.dataset.guideGo));
-    else if (t.hasAttribute('data-guide-voice')) { if (guide.voice) { guideStop(); guideRender(); } else { guide.voice = true; guideRender(); } }
     else if (t.hasAttribute('data-guide-close')) modal.close();
   });
   document.addEventListener('keydown', (e) => {

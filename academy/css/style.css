@@ -1290,13 +1290,11 @@ body.logged-in .footer .disclaimer, body.logged-in .footer__copy { color: var(--
 .guide__dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 50%; background: var(--border); cursor: pointer; }
 .guide__dots button.is-on { background: var(--accent); width: 22px; border-radius: 4px; }
 .guide__nav { display: flex; gap: 8px; justify-content: space-between; align-items: center; flex-wrap: wrap; }
-.guide__nav .guide__voice { margin: 0 auto; }
 .guide__foot { display: flex; justify-content: space-between; gap: 12px; margin: 12px 2px 0; flex-wrap: wrap; }
 @media (max-width: 560px) {
   .guide { padding: 12px; }
   .guide__text { min-height: 0; }
   .guide__text h2 { font-size: 1.1rem; }
-  .guide__nav .guide__voice { order: -1; width: 100%; margin: 0 0 4px; }
 }
 .help-fab {
   position: fixed; right: 18px; bottom: 18px; z-index: 45; width: 46px; height: 46px; border-radius: 50%;
