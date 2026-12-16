@@ -1,6 +1,9 @@
 """Озвучка и видео инструкций по сайту.
 
     python3 tools/guide/build.py staff|head|admin путь/к/vosk-model-tts-ru-0.10-multi [номера слайдов]
+    python3 tools/guide/build.py staff|head|admin папка_с_wav [номера слайдов]
+
+Второй вариант берёт готовую озвучку <колода>-sNN.wav (живой голос или voice_clone.py).
 
 Без номеров пересобирает всю озвучку колоды; видео собирается всегда целиком.
 Голос — Vosk TTS (модель vosk-model-tts-ru-0.10-multi, лицензия Apache 2.0), диктор 48 (tarhova_yulia):
@@ -34,11 +37,13 @@ synth = None
 for i, s in enumerate(slides, 1):
     if only and i not in only:
         continue
-    if synth is None:
-        from vosk_tts import Model, Synth
-        synth = Synth(Model(model_path=voice))
-    wav = os.path.join(tmp, f'v{i:02d}.wav')
-    synth.synth(clean(s['s']), wav, speaker_id=SPEAKER)
+    wav = os.path.join(voice, f'{deck}-s{i:02d}.wav')
+    if not os.path.exists(wav):
+        if synth is None:
+            from vosk_tts import Model, Synth
+            synth = Synth(Model(model_path=voice))
+        wav = os.path.join(tmp, f'v{i:02d}.wav')
+        synth.synth(clean(s['s']), wav, speaker_id=SPEAKER)
     subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', wav, '-af', 'adelay=300,highpass=f=70,loudnorm=I=-16:TP=-1.5,apad=pad_dur=0.5',
                     '-ac', '1', '-ar', '24000', '-b:a', '64k', os.path.join(G, f's{i:02d}.mp3')], check=True)
 
