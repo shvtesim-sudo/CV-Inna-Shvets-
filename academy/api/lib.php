@@ -216,7 +216,7 @@ function schema(): array
 }
 
 // Новые таблицы для уже установленной платформы: создаются один раз при первом запросе
-const SCHEMA_VERSION = '12';
+const SCHEMA_VERSION = '13';
 function migrate(): void
 {
     try {
@@ -320,9 +320,41 @@ function head_hash(string $s): string
     return substr(hash('sha256', 'viva-head|' . $s), 0, 20);
 }
 
+// Консультанты из штатного списка (отмечены зелёным) — так же, без ФИО
+const CONS_FIX = [
+    ['c264f45a084e7c9b55c1', '15c2a6ff1c3de7f78aa9', 'Аптека №13', 'Продавец-консультант'],
+    ['266f747d8db85871dea2', '82a048806f079723b519', 'Аптека №13', 'Продавец-консультант'],
+    ['3df0c0c6551eb739127d', 'e5f960b48ef5f11c5492', 'Аптека №17', 'Продавец-консультант'],
+    ['756a7193d8cebb87655f', '4a9ab584b5f152d649ee', 'Аптека №18', 'Продавец-консультант'],
+    ['0bf69f6f0109bdf1d907', 'b4bede15b0b4fb80b027', 'Аптека №20', 'Продавец-консультант'],
+    ['4bbaf1792a82c32bba8d', '6b3b38149e33e7751e8f', 'Аптека №20', 'Продавец-консультант'],
+    ['ddd64311c656dfdfa9d9', '4b1ff9222e371acca679', 'Аптека №20', 'Продавец-консультант'],
+    ['093f1ad96d27d4a6212a', '493e0c433492541c750d', 'Аптека №21', 'Продавец-консультант'],
+    ['18cc9d199f06d3acbcb9', '9ba09dc15d17ac8ac624', 'Аптека №21', 'Продавец-консультант'],
+    ['5d9575f73db4f2d5216a', 'b7f71ec922efeffc0a45', 'Аптека №23', 'Продавец-консультант'],
+    ['6c1df307239299b9b60d', '9f9b0aca504317a71eb0', 'ФП №43', 'Продавец-консультант'],
+    ['ba9d381852f7ad76a063', '62cac43758842f6ec87e', 'ФП №43', 'Продавец-консультант'],
+    ['76e243cfd4513ea6e86e', '0a85ded2fb03d8422270', 'ФП №59', 'Консультант'],
+    ['3a3a6a2fd493d32a759b', '114e47548197836199f6', 'ФП №59', 'Продавец-консультант'],
+    ['a26b74a45e4eaeff1698', '44e37743e115abb4aa42', 'ФП №59', 'Продавец-консультант'],
+    ['7b3c4a4e36d32e0fa4fb', '984a9648b4e71fa71097', 'ФП №62', 'Продавец-консультант'],
+    ['43c47870806b1b879b6a', '3051572036162c4a8b7f', 'ФП №62', 'Продавец-консультант'],
+    ['7e70f3a16d5075455ace', 'f0635ee2be5ce1b8c67f', 'ФП №63', 'Продавец-консультант'],
+    ['ac5affc813ed43b2d347', '4a9ab584b5f152d649ee', 'ФП №63', 'Продавец-консультант'],
+    ['a2817ca7d2716915895f', 'd713829f51c57064dc0e', 'ФП №71', 'Продавец-консультант'],
+    ['73d489a3ba3e34a0cd63', 'd82da149513f22a7c939', 'ФП №71', 'Продавец-консультант']
+];
+
 function heads_fix(): void
 {
-    if (setting('heads_fix_2026_12') !== '') {
+    role_fix(HEADS_FIX, 'head', 'heads_fix_2026_12', '/завед/iu');
+    role_fix(CONS_FIX, 'consultant', 'cons_fix_2026_12', '/консульт/iu');
+}
+
+// Разово ставит роль, аптеку и должность сотрудникам из списка; итог — в настройке $flag
+function role_fix(array $list, string $role, string $flag, string $posRe): void
+{
+    if (setting($flag) !== '') {
         return;
     }
     $byKey = [];
@@ -341,7 +373,7 @@ function heads_fix(): void
     $fixed = 0;
     $same = 0;
     $miss = 0;
-    foreach (HEADS_FIX as [$hk, $hs, $branch, $position]) {
+    foreach ($list as [$hk, $hs, $branch, $position]) {
         $want = pharm_group_keys($branch);
         $c = $byKey[$hk] ?? [];
         if (count($c) !== 1) {
@@ -355,20 +387,20 @@ function heads_fix(): void
             continue;
         }
         $u = reset($c);
-        if (!in_array($u['role'], STAFF_ROLES, true)) {
-            continue; // учётная запись руководителя — не трогаем
+        if (!in_array($u['role'], STAFF_ROLES, true) || ($role === 'consultant' && $u['role'] === 'head')) {
+            continue; // учётная запись руководителя (и заведующая для консультантов) — не трогаем
         }
         $have = pharm_group_keys((string)$u['branch']);
         sort($have);
         sort($want);
         $set = [];
-        if ($u['role'] !== 'head') {
-            $set['role'] = 'head';
+        if ($u['role'] !== $role) {
+            $set['role'] = $role;
         }
         if ($have !== $want) {
             $set['branch'] = $branch;
         }
-        if (!preg_match('/завед/iu', (string)$u['position'])) {
+        if (!preg_match($posRe, (string)$u['position'])) {
             $set['position'] = $position;
         }
         if (!$set) {
@@ -379,7 +411,7 @@ function heads_fix(): void
         q("UPDATE users SET $cols WHERE id = ?", array_merge(array_values($set), [(int)$u['id']]));
         $fixed++;
     }
-    set_setting('heads_fix_2026_12', "fixed $fixed, same $same, not found $miss");
+    set_setting($flag, "fixed $fixed, same $same, not found $miss");
 }
 
 /* ── Журнал посещений ── */

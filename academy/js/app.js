@@ -10,6 +10,21 @@
   // Курсы стажировки новых фармацевтов — во вкладке «Для новых фармацевтов»
   const NEWB_COURSES = ALL_COURSES.filter((c) => c.newb);
   for (let i = COURSES.length - 1; i >= 0; i--) if (COURSES[i].heads || COURSES[i].cons || COURSES[i].newb) COURSES.splice(i, 1);
+  // Консультантам — без курсов о лекарствах: дерматокосметика, ортопедия и реабилитация,
+  // гигиена полости рта, сервис, этика и продажи (нормативная база открыта всем)
+  const CONS_CATS = ['beauty', 'ortho', 'oral', 'corporate', 'service'];
+  const CONS_EXTRA = ['hair_length', 'retinol', 'hair_consultation', 'solution_selling_vivafarm'];
+  const consOk = (c) => CONS_CATS.includes(c.category) || CONS_EXTRA.includes(c.id);
+  const consMatOk = (m) => !m.category || CONS_CATS.includes(m.category) || m.category === 'consult';
+  const FULL_COURSES = COURSES.slice();
+  let catalogCons = null;
+  // Каталог под роль вошедшего: вызывается в начале каждой отрисовки страницы
+  function applyRoleCatalog() {
+    const cons = isConsultant();
+    if (catalogCons === cons) return;
+    catalogCons = cons;
+    COURSES.splice(0, COURSES.length, ...(cons ? FULL_COURSES.filter(consOk) : FULL_COURSES));
+  }
   const CATEGORIES = window.CATEGORIES;
   const STORE_KEY = 'viva-academy-v1';
   const API = 'api/index.php';
@@ -450,8 +465,8 @@
           <div class="today-card today-full" id="home-mats" hidden></div>
           <div class="today-card today-full" id="install-card" hidden></div>
           <div class="today-links today-full">
-            <a href="#/drugs">💊 Справочник по МНН</a>
-            <a href="#/drugs/check">⚠️ Проверка взаимодействий</a>
+            ${isConsultant() ? '' : `<a href="#/drugs">💊 Справочник по МНН</a>
+            <a href="#/drugs/check">⚠️ Проверка взаимодействий</a>`}
             <a href="#/law">${law} Нормативная база</a>
             <a href="#/law/buh">${law} Бухгалтерия: касса и налоги</a>
             ${teamReady() ? '<a href="#/team">👥 К кому обращаться</a>' : ''}
@@ -483,6 +498,7 @@
   function renderHomeNews(list) {
     const box = document.getElementById('home-mats');
     if (!box) return;
+    if (isConsultant()) list = list.filter(consMatOk);
     const items = visibleCourses().filter((c) => isNew(courseAdded(c))).map((c) => ({
       at: courseAdded(c), href: `#/course/${c.id}`, attrs: '', kind: 'КУРС', title: c.title,
       sub: `${CATEGORIES[c.category] || ''} · ${c.lessons.length} ${plural(c.lessons.length, 'урок', 'урока', 'уроков')} + тест`
@@ -1363,14 +1379,15 @@
   function renderMaterials() {
     const grid = document.getElementById('mat-grid');
     if (!grid || !mats.list) return;
-    const used = Array.from(new Set(mats.list.map((m) => m.category).filter((k) => CATEGORIES[k])));
+    const all = isConsultant() ? mats.list.filter(consMatOk) : mats.list;
+    const used = Array.from(new Set(all.map((m) => m.category).filter((k) => CATEGORIES[k])));
     if (mats.cat !== 'all' && !used.includes(mats.cat)) mats.cat = 'all';
     document.getElementById('mat-cats').innerHTML = used.length > 1 ? [['all', 'Все']].concat(used.map((k) => [k, CATEGORIES[k]]))
       .map(([k, v]) => `<button class="chip" data-mat-cat="${k}" aria-pressed="${mats.cat === k}">${esc(v)}</button>`).join('') : '';
     // Каждое слово запроса ищется по основе (без окончания): «выпадение» найдёт «выпадения»
     const words = mats.q.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean)
       .map((w) => (w.length > 5 ? w.slice(0, w.length - 2) : w));
-    const list = mats.list.filter((m) => {
+    const list = all.filter((m) => {
       if (mats.cat !== 'all' && m.category !== mats.cat) return false;
       const hay = (m.title + ' ' + m.brand + ' ' + m.description + ' ' + (CATEGORIES[m.category] || '')).toLowerCase();
       return words.every((w) => hay.includes(w));
@@ -2485,7 +2502,7 @@
   const RV_HOME = () => showcasePromo('revyline') + showcasePromo('mixit') + showcasePromo('vois') + showcasePromo('kreit');
 
   function viewCourses() {
-    const chips = [['all', 'Все']].concat(Object.entries(CATEGORIES).filter(([k]) => k !== 'heads' && k !== 'consult' && k !== 'newbie'))
+    const chips = [['all', 'Все']].concat(Object.entries(CATEGORIES).filter(([k]) => k !== 'heads' && k !== 'consult' && k !== 'newbie' && COURSES.some((c) => c.category === k)))
       .map(([k, v]) => `<button class="chip" data-cat="${k}" aria-pressed="${filter.cat === k}">${esc(v)}</button>`).join('');
     return `
       ${demoBanner()}
@@ -4065,6 +4082,7 @@
       admin.inviteCode = r.inviteCode;
       admin.telegram = r.telegram;
       admin.headsFix = r.headsFix || '';
+      admin.consFix = r.consFix || '';
       admin.top = null;
       renderAdmin();
       call('events').then((d) => {
@@ -4124,8 +4142,10 @@
       ${admin.open === u.id ? `<tr class="detail-row"><td colspan="6">${userDetail(u)}</td></tr>` : ''}`).join('');
 
     const hf = /fixed (\d+), same (\d+), not found (\d+)/.exec(admin.headsFix || '');
+    const cf = /fixed (\d+), same (\d+), not found (\d+)/.exec(admin.consFix || '');
     body.innerHTML = `
       ${hf && Date.now() < Date.UTC(2027, 0, 1) ? `<p class="note">Заведующие из штатного списка проверены автоматически: исправлено ${hf[1]}, уже было верно ${hf[2]}${+hf[3] ? `, не найдено в Академии ${hf[3]} — загрузите список через «Заведующие и аптеки», там видно, кого именно` : ''}.</p>` : ''}
+      ${cf && Date.now() < Date.UTC(2027, 0, 1) ? `<p class="note">Консультанты из списка (отмечены зелёным): роль «консультант» поставлена ${cf[1]}, уже было верно ${cf[2]}${+cf[3] ? `, нет в Академии ${cf[3]} — загрузите список через «Заведующие и аптеки» и отметьте «Создать учётные записи»` : ''}.</p>` : ''}
       ${isAdmin() && !(admin.telegram && admin.telegram.bot) ? tgAdminPanel(staff, true) : ''}
       <div class="panel admin-events" id="admin-events"${evs.data ? '' : ' hidden'}>${evs.data ? adminEventsHtml() : ''}</div>
       <div class="stats">
@@ -4592,6 +4612,7 @@
   const PUBLIC = ['login', 'register', 'verify'];
 
   function route() {
+    applyRoleCatalog();
     const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
     const [page, id, n] = parts;
 
@@ -4627,6 +4648,8 @@
     else if (page === 'materials' && mode === 'server') html = viewMaterials();
     else if (page === 'events' && mode === 'server') html = viewEvents();
     else if (page === 'help') html = viewHelp();
+    else if (page === 'drugs' && isConsultant()) html = viewNotFound();
+    else if (c && isConsultant() && !c.cons && !consOk(c) && ['course', 'lesson', 'quiz', 'certificate'].includes(page)) html = viewNotFound();
     else if (page === 'drugs') html = viewDrugs(id === 'check' ? 'check' : 'search');
     else if (page === 'admin' && canViewAdmin()) html = viewAdmin();
     else if (page === 'owner' && canViewAdmin()) html = viewOwner();
@@ -4663,7 +4686,7 @@
     if (page === 'profile' && mode === 'server') loadProfileSales();
     if (page === 'events' && mode === 'server') { if (evs.data) renderEvents(); loadEvents(); }
     if (page === 'profile' && mode === 'server') renderTgPanel();
-    if (page === 'drugs') { if (id === 'check') initCheck(); else initDrugs(); }
+    if (page === 'drugs' && !isConsultant()) { if (id === 'check') initCheck(); else initDrugs(); }
     if (page === 'admin' && canViewAdmin()) loadAdmin();
     if (page === 'owner' && canViewAdmin()) loadOwner();
     if (page === 'visits' && canViewAdmin()) { vis.open = null; vis.recentN = 30; loadVisits(); }
@@ -4683,6 +4706,7 @@
     document.querySelectorAll('[data-nav]').forEach((a) => {
       a.classList.toggle('active', a.dataset.nav === active);
       a.hidden = loggedOut || ((a.dataset.nav === 'admin' || a.dataset.nav === 'owner') && !canViewAdmin()) || (['materials', 'events', 'sales'].includes(a.dataset.nav) && mode !== 'server')
+        || (a.dataset.nav === 'drugs' && isConsultant())
         || (a.dataset.nav === 'mypharmacy' && !isHead()) || (a.dataset.nav === 'heads' && !canSeeHeads()) || (a.dataset.nav === 'consultants' && !canSeeCons()) || (a.dataset.nav === 'newbies' && !canSeeNewb());
     });
     document.querySelector('.nav-logout').hidden = !(mode === 'server' && user);
