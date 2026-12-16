@@ -1526,12 +1526,17 @@
       let start = hi + 1;
       let counts = null;
       let branchRow = null;
-      const isTextRow = (r) => !cellTxt(r[0]) && cols.some((j) => !isEmpty(r[j])) && cols.every((j) => isEmpty(r[j]) || typeof r[j] !== 'number');
+      const textCells = (r) => cols.some((j) => !isEmpty(r[j])) && cols.every((j) => isEmpty(r[j]) || typeof r[j] !== 'number');
+      const isTextRow = (r) => !cellTxt(r[0]) && textCells(r);
       while (rows[start] && (/^(номенклатура|аптека|аптеки|подразделение|филиал|точка)/i.test(cellTxt(rows[start][0])) || isTextRow(rows[start]))) {
-        if (/^номенклатура/i.test(cellTxt(rows[start][0]))) counts = rows[start]; else branchRow = rows[start];
+        // «Номенклатура» с числами — число фармацевтов; с текстом (в бланке по сотрудникам) — аптека сотрудника
+        if (/^номенклатура/i.test(cellTxt(rows[start][0])) && !textCells(rows[start])) counts = rows[start]; else branchRow = rows[start];
         start += 1;
       }
       const heads = cols.map((j) => cellTxt(rows[hi][j]));
+      // Колонки «Процент» бланка с процентами: заполнены у строки бренда, пусты у второй и следующих форм группы
+      const pcols = [];
+      rows[hi].forEach((v, j) => { if (j >= 2 && /%|^процент|выполнен/i.test(cellTxt(v))) pcols.push(j); });
       const isPeople = heads.filter((h) => PHARM_RE.test(h) && !/[А-ЯЁ][а-яё]+\s+[А-ЯЁ][а-яё]+\s+[А-ЯЁ][а-яё]+(вна|вич|чна|ична|кызы|оглы)\b/.test(h)).length < heads.length / 2;
       // Аптека над ФИО (объединённые ячейки) — переносим вправо
       let above = null;
@@ -1565,6 +1570,7 @@
         }
         const nz = cols.some((j) => !isEmpty(r[j]));
         if (!nz && !/\d/.test(name)) { close(); brand = name; continue; }
+        if (pcols.some((j) => !isEmpty(r[j]))) { close(); brand = name; continue; } // строка бренда с итогами и процентом
         if (cur) { cur.members += 1; cur.fact = cur.fact.map((v, k) => v + vals[k]); }
       }
       close();
@@ -1575,6 +1581,9 @@
       for (const r of rows.slice(0, hi)) {
         const m = cellTxt(r[0]).match(/продаж\S*\s+(?:на|по)\s+(\d{1,2})\.(\d{1,2})\.(\d{2,4})/i);
         if (m && +m[2] >= 1 && +m[2] <= 12) { out.title = `1–${+m[1]} ${MONTHS[+m[2] - 1]} ${m[3].length === 2 ? '20' + m[3] : m[3]}`; break; }
+        // «Продажи за 01–30.11.2026» → «1–30 ноября 2026»
+        const z = cellTxt(r[0]).match(/продаж\S*\s+за\s+(\d{1,2})(?:\.\d{1,2}(?:\.\d{2,4})?)?\s*[–—-]\s*(\d{1,2})\.(\d{1,2})\.(\d{2,4})/i);
+        if (z && +z[3] >= 1 && +z[3] <= 12) { out.title = `${+z[1]}–${+z[2]} ${MONTHS[+z[3] - 1]} ${z[4].length === 2 ? '20' + z[4] : z[4]}`; break; }
       }
       if (!isPeople) {
         out.pharmacies = cols.map((j, k) => ({ name: heads[k], pharmacists: counts ? toNum(counts[j]) : 1 }));
