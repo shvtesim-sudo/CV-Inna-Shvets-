@@ -105,6 +105,8 @@ if ($action === 'me') {
             'staff' => (int)q("SELECT COUNT(*) FROM users WHERE role IN ('user', 'head', 'consultant') AND active = 1")->fetchColumn(),
             'certs' => (int)q('SELECT COUNT(*) FROM quiz_results WHERE passed_at IS NOT NULL')->fetchColumn() + external_passed_total(),
         ] : null,
+        // Версия схемы базы: по ней видно, что обновление базы после выкладки прошло
+        'schema' => (function () { try { return setting('schema_version'); } catch (Throwable $e) { return ''; } })(),
         'version' => is_file(__DIR__ . '/version.txt') ? trim((string)file_get_contents(__DIR__ . '/version.txt')) : '',
     ]);
 }
@@ -623,8 +625,8 @@ switch ($action) {
                   'telegram' => ['bot' => setting('tg_bot'),
                                  'linked' => (int)q('SELECT COUNT(*) FROM tg_links WHERE chat_id IS NOT NULL')->fetchColumn()],
                   'converter' => $viewer['role'] === 'admin' && setting('gh_token') !== '',
-                  'headsFix' => $viewer['role'] === 'admin' ? setting('heads_fix_2026_12') : '',
-                  'consFix' => $viewer['role'] === 'admin' ? setting('cons_fix_2026_12') : '']);
+                  'headsFix' => $viewer['role'] !== 'demo' ? setting('heads_fix_2026_12') : '',
+                  'consFix' => $viewer['role'] !== 'demo' ? setting('cons_fix_2026_12') : '']);
 
     case 'admin_user_save':
         $me = require_admin();
