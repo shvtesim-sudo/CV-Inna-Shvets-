@@ -623,7 +623,8 @@ switch ($action) {
                   'telegram' => ['bot' => setting('tg_bot'),
                                  'linked' => (int)q('SELECT COUNT(*) FROM tg_links WHERE chat_id IS NOT NULL')->fetchColumn()],
                   'converter' => $viewer['role'] === 'admin' && setting('gh_token') !== '',
-                  'headsFix' => $viewer['role'] === 'admin' ? setting('heads_fix_2026_12') : '']);
+                  'headsFix' => $viewer['role'] === 'admin' ? setting('heads_fix_2026_12') : '',
+                  'consFix' => $viewer['role'] === 'admin' ? setting('cons_fix_2026_12') : '']);
 
     case 'admin_user_save':
         $me = require_admin();
