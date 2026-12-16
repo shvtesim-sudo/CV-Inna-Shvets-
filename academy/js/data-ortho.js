@@ -6529,6 +6529,26 @@
      "12 ступеней с цифровой индикацией — у SWIT RL 460; у RL 630 Neo — 4 режима × 2 уровня с цветом (сверяйте с образцом).",
      "Совместимость насадок — по индексу модели на упаковке, а не по общей таблице «тип A»."
     ]
+   },
+   {
+    "title": "Иллюстрированный кейс: как выбрать ирригатор и не навредить",
+    "minutes": 12,
+    "html": "\n<p>Мама подростка с брекетами просит «какой-нибудь ирригатор». Стажёр Илья сразу предлагает «самый мощный», а старший фармацевт Анна останавливает его: сначала пять вопросов о человеке, потом противопоказания, совместимая модель и насадки из наличия — и тест первого запуска руками покупателя. Нажмите на страницу, чтобы открыть её крупно.</p>\n<figure class=\"comic\"><a href=\"comics/rv-irrigator-1.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-irrigator-1.webp\" alt=\"Иллюстрированный кейс «Как выбрать ирригатор и не навредить», страница 1 из 13\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 1 из 13</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-irrigator-2.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-irrigator-2.webp\" alt=\"Иллюстрированный кейс «Как выбрать ирригатор и не навредить», страница 2 из 13\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 2 из 13</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-irrigator-3.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-irrigator-3.webp\" alt=\"Иллюстрированный кейс «Как выбрать ирригатор и не навредить», страница 3 из 13\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 3 из 13</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-irrigator-4.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-irrigator-4.webp\" alt=\"Иллюстрированный кейс «Как выбрать ирригатор и не навредить», страница 4 из 13\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 4 из 13</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-irrigator-5.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-irrigator-5.webp\" alt=\"Иллюстрированный кейс «Как выбрать ирригатор и не навредить», страница 5 из 13\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 5 из 13</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-irrigator-6.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-irrigator-6.webp\" alt=\"Иллюстрированный кейс «Как выбрать ирригатор и не навредить», страница 6 из 13\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 6 из 13</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-irrigator-7.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-irrigator-7.webp\" alt=\"Иллюстрированный кейс «Как выбрать ирригатор и не навредить», страница 7 из 13\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 7 из 13</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-irrigator-8.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-irrigator-8.webp\" alt=\"Иллюстрированный кейс «Как выбрать ирригатор и не навредить», страница 8 из 13\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 8 из 13</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-irrigator-9.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-irrigator-9.webp\" alt=\"Иллюстрированный кейс «Как выбрать ирригатор и не навредить», страница 9 из 13\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 9 из 13</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-irrigator-10.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-irrigator-10.webp\" alt=\"Иллюстрированный кейс «Как выбрать ирригатор и не навредить», страница 10 из 13\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 10 из 13</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-irrigator-11.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-irrigator-11.webp\" alt=\"Иллюстрированный кейс «Как выбрать ирригатор и не навредить», страница 11 из 13\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 11 из 13</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-irrigator-12.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-irrigator-12.webp\" alt=\"Иллюстрированный кейс «Как выбрать ирригатор и не навредить», страница 12 из 13\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 12 из 13</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-irrigator-13.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-irrigator-13.webp\" alt=\"Иллюстрированный кейс «Как выбрать ирригатор и не навредить», страница 13 из 13\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 13 из 13</figcaption></figure>\n<p class=\"prod-strip__title\">Товары из кейса</p>\n<div class=\"prod-strip\" data-rv=\"rl-100-neo,rl-100-pro,rl-430-plus-basic,rl-410,d-fresh-df3000,rl-450-neo,rl-640-neo,ortodonticeskie,ortonabor-dental-kit,koncentrat-dla-irrigatora\"></div>\n<h3>Алгоритм у первого стола</h3>\n<ol>\n  <li><strong>Пять вопросов:</strong> кто будет пользоваться, что исправить, есть ли боль или кровоточивость, брекеты или имплантаты, где будут чистить.</li>\n  <li><strong>Отсечение противопоказаний:</strong> кровоточивость — осмотр стоматолога; боль, отёк, подвижный зуб — срочно; после операции режим определяет хирург.</li>\n  <li><strong>Совместимая модель и насадки из наличия:</strong> сверяем полный индекс (Neo / New / PRO) — похожие корпуса не гарантируют совместимость насадок.</li>\n  <li><strong>Тест первого запуска на минимуме руками покупателя:</strong> Soft до старта, выключить подачу до извлечения насадки изо рта.</li>\n</ol>\n<h3>Проверьте себя</h3>\n<details><summary>Покупатель просит ирригатор вместо щётки и пасты. Можно ли ими заменить чистку?</summary><p>Нет. Ирригатор дополняет щётку с пастой и назначенные врачом ёршики, но не заменяет их.</p></details>\n<details><summary>Семья из 4 человек просит стационарный прибор с четырьмя обычными насадками.</summary><p>Revyline RL 100 Neo (600 мл): в комплекте сразу четыре стандартные насадки.</p></details>\n<details><summary>При кровоточивости дёсен и подвижном зубе просят самый мощный ирригатор.</summary><p>Давление не повышать, рекомендовать срочный осмотр стоматолога.</p></details>\n<details><summary>Выбор между RL 450 Neo и RL 640 Neo: кому что?</summary><p>Для редкого долива — RL 450 Neo (бак 380 мл). Для УФ-обработки насадки в пустом баке — RL 640 Neo (300 мл).</p></details>\n<details><summary>Два обязательных действия при первом запуске?</summary><p>До включения выбрать Soft или нижнюю ступень; до извлечения изо рта сначала выключить подачу воды.</p></details>",
+    "takeaways": [
+     "Ирригатор дополняет щётку, пасту и назначенные ёршики, но не заменяет их.",
+     "Семья и розетка у раковины — RL 100 Neo (4 стандартные насадки); поездки — компактные RL 430 (85 мл) и RL 410 (140 мл); RL 450 Neo — бак 380 мл; RL 640 Neo — Spot spray и УФ.",
+     "Кровоточивость и подвижный зуб — давление не повышаем, к стоматологу; первый запуск — Soft и выключение до извлечения насадки."
+    ]
+   },
+   {
+    "title": "Иллюстрированный кейс: «Ирригатор не работает!» — не включайте",
+    "minutes": 12,
+    "html": "\n<p>Покупательница возвращает ирригатор: «течёт сбоку, струя пропала». Молодой фармацевт Мария хочет сразу включить прибор, но опытный фармацевт Анна останавливает её. Сначала — красный стоп, потом сухой чек-лист на выключенном приборе и только затем тест чистой водой. Нажмите на страницу, чтобы открыть её крупно.</p>\n<figure class=\"comic\"><a href=\"comics/rv-polomka-1.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-polomka-1.webp\" alt=\"Иллюстрированный кейс «Ирригатор не работает. Не включайте!», страница 1 из 12\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 1 из 12</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-polomka-2.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-polomka-2.webp\" alt=\"Иллюстрированный кейс «Ирригатор не работает. Не включайте!», страница 2 из 12\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 2 из 12</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-polomka-3.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-polomka-3.webp\" alt=\"Иллюстрированный кейс «Ирригатор не работает. Не включайте!», страница 3 из 12\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 3 из 12</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-polomka-4.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-polomka-4.webp\" alt=\"Иллюстрированный кейс «Ирригатор не работает. Не включайте!», страница 4 из 12\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 4 из 12</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-polomka-5.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-polomka-5.webp\" alt=\"Иллюстрированный кейс «Ирригатор не работает. Не включайте!», страница 5 из 12\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 5 из 12</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-polomka-6.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-polomka-6.webp\" alt=\"Иллюстрированный кейс «Ирригатор не работает. Не включайте!», страница 6 из 12\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 6 из 12</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-polomka-7.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-polomka-7.webp\" alt=\"Иллюстрированный кейс «Ирригатор не работает. Не включайте!», страница 7 из 12\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 7 из 12</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-polomka-8.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-polomka-8.webp\" alt=\"Иллюстрированный кейс «Ирригатор не работает. Не включайте!», страница 8 из 12\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 8 из 12</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-polomka-9.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-polomka-9.webp\" alt=\"Иллюстрированный кейс «Ирригатор не работает. Не включайте!», страница 9 из 12\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 9 из 12</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-polomka-10.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-polomka-10.webp\" alt=\"Иллюстрированный кейс «Ирригатор не работает. Не включайте!», страница 10 из 12\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 10 из 12</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-polomka-11.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-polomka-11.webp\" alt=\"Иллюстрированный кейс «Ирригатор не работает. Не включайте!», страница 11 из 12\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 11 из 12</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-polomka-12.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-polomka-12.webp\" alt=\"Иллюстрированный кейс «Ирригатор не работает. Не включайте!», страница 12 из 12\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 12 из 12</figcaption></figure>\n<p class=\"prod-strip__title\">Товары из кейса</p>\n<div class=\"prod-strip\" data-rv=\"rl-450-neo,standartnye,koncentrat-dla-irrigatora\"></div>\n<p class=\"muted small\">Подробнее об условиях гарантии и о том, куда обращаться, — в разделе <a href=\"#/revyline/garantiya\">«Гарантия и брак Revyline»</a>.</p>\n<h3>Шпаргалка: ошибка запуска или поломка?</h3>\n<ol>\n  <li><strong>Красный стоп</strong> — течь из корпуса, повреждение кабеля, перегрев. Есть хоть один признак — прибор не включаем, проверку прекращаем, отправляем в сервис.</li>\n  <li><strong>Сухой чек-лист</strong> на выключенном приборе: заряд → уровень воды → посадка бака → фиксация насадки → очистка по вкладышу. Сопло не прокалываем.</li>\n  <li><strong>Тест чистой водой</strong> до вердикта: свежая насадка, питьевая вода, бак до щелчка, режим Soft.</li>\n</ol>\n<h3>Проверьте себя</h3>\n<details><summary>С чего начать, если прибор «течёт сбоку»?</summary><p>Не включать. Протереть насухо и осмотреть швы корпуса, пластик и кабель; проверить, нет ли перегрева.</p></details>\n<details><summary>Почему бак течёт, хотя корпус цел?</summary><p>Перекос бака: если ставить его наспех или доливать на весу, стык пропускает воду и воздух. Бак — до щелчка.</p></details>\n<details><summary>Покупательница заливала отвар ромашки. Сразу «явное нарушение»?</summary><p>Нет, пока «жёлтая» категория: факт раствора не доказывает поломку, пока не проверили прибор на чистой воде с другой насадкой.</p></details>\n<details><summary>Можно ли прочистить сопло иглой или скрепкой?</summary><p>Нельзя: игла портит канал. Только питьевая вода, без отваров и масел.</p></details>",
+    "takeaways": [
+     "Красный стоп: течь из корпуса, повреждение кабеля, перегрев — не включаем, в сервис.",
+     "Сухой чек-лист на выключенном приборе: заряд, вода, посадка бака, насадка, очистка по вкладышу; сопло не прокалываем.",
+     "Вердикт — только после теста чистой водой; в бак — только питьевая вода, после чистки слить и просушить."
+    ]
    }
   ],
   "quiz": [
@@ -6821,6 +6841,16 @@
      "Поездки и подарок — RL 075 / Black by Dr. Baburov; брекеты — Soft + монопучковая щётка.",
      "Кровоточивость — мощность не повышаем, к стоматологу.",
      "Не ругаем другие технологии, не повторяем непроверенные «противопоказания» и проценты из слайдов."
+    ]
+   },
+   {
+    "title": "Иллюстрированный кейс: почему одна электрощётка дороже другой",
+    "minutes": 12,
+    "html": "\n<p>Покупатель Максим держит две почти одинаковые коробки — RL 075 и RL 010 Neo — и не понимает, за что доплачивать. Фармацевт-наставник Анна и стажёр Дарья разбирают «4 инженерных слоя» цены: ход головки, датчик нажима, питание и насадки. Нажмите на страницу, чтобы открыть её крупно.</p>\n<figure class=\"comic\"><a href=\"comics/rv-shchetka-1.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-shchetka-1.webp\" alt=\"Иллюстрированный кейс «Почему одна электрощётка дороже другой», страница 1 из 13\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 1 из 13</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-shchetka-2.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-shchetka-2.webp\" alt=\"Иллюстрированный кейс «Почему одна электрощётка дороже другой», страница 2 из 13\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 2 из 13</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-shchetka-3.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-shchetka-3.webp\" alt=\"Иллюстрированный кейс «Почему одна электрощётка дороже другой», страница 3 из 13\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 3 из 13</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-shchetka-4.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-shchetka-4.webp\" alt=\"Иллюстрированный кейс «Почему одна электрощётка дороже другой», страница 4 из 13\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 4 из 13</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-shchetka-5.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-shchetka-5.webp\" alt=\"Иллюстрированный кейс «Почему одна электрощётка дороже другой», страница 5 из 13\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 5 из 13</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-shchetka-6.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-shchetka-6.webp\" alt=\"Иллюстрированный кейс «Почему одна электрощётка дороже другой», страница 6 из 13\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 6 из 13</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-shchetka-7.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-shchetka-7.webp\" alt=\"Иллюстрированный кейс «Почему одна электрощётка дороже другой», страница 7 из 13\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 7 из 13</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-shchetka-8.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-shchetka-8.webp\" alt=\"Иллюстрированный кейс «Почему одна электрощётка дороже другой», страница 8 из 13\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 8 из 13</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-shchetka-9.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-shchetka-9.webp\" alt=\"Иллюстрированный кейс «Почему одна электрощётка дороже другой», страница 9 из 13\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 9 из 13</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-shchetka-10.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-shchetka-10.webp\" alt=\"Иллюстрированный кейс «Почему одна электрощётка дороже другой», страница 10 из 13\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 10 из 13</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-shchetka-11.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-shchetka-11.webp\" alt=\"Иллюстрированный кейс «Почему одна электрощётка дороже другой», страница 11 из 13\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 11 из 13</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-shchetka-12.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-shchetka-12.webp\" alt=\"Иллюстрированный кейс «Почему одна электрощётка дороже другой», страница 12 из 13\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 12 из 13</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-shchetka-13.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-shchetka-13.webp\" alt=\"Иллюстрированный кейс «Почему одна электрощётка дороже другой», страница 13 из 13\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 13 из 13</figcaption></figure>\n<p class=\"prod-strip__title\">Товары из кейса</p>\n<div class=\"prod-strip\" data-rv=\"rl-030,rl-060,rl-075,rl-075-duo,rl-044,rl-085,rl-066,rl-010-neo,swit-rl-090,sm1000-interspace\"></div>\n<div class=\"note\"><strong>Поправка к странице 6:</strong> «В RL 060 и RL 075 зарядка USB-C и футляр» — футляр на магнитной застёжке есть только у <b>RL 075</b>. У RL 060 футляра нет, зато в комплекте 3 насадки.</div>\n<h3>Шпаргалка: что выяснить перед продажей</h3>\n<ol>\n  <li><strong>Базовый переход</strong> с мануальной: RL 030, RL 060, RL 075.</li>\n  <li><strong>Давит рукой</strong> (щётка «как веник» через месяц): RL 044, RL 085 с датчиком нажима.</li>\n  <li><strong>Сложные зоны и брекеты:</strong> RL 010 Neo с монопучковой насадкой, RL 066.</li>\n  <li><strong>Поездки:</strong> SWIT RL 090 с УФ-футляром.</li>\n</ol>\n<p>Ошибки: обещать отбеливание (режимы White и Polish снимают поверхностный налёт, но не меняют природный цвет эмали) и продавать насадку без индекса модели. Боль и кровь — к врачу.</p>\n<h3>Проверьте себя</h3>\n<details><summary>Кейс 1: простой старт без зарядной базы.</summary><p>RL 030, RL 060 или RL 075.</p></details>\n<details><summary>Кейс 2: щётка превращается в веник за месяц, дискомфорт дёсен.</summary><p>RL 044 или RL 085 с датчиком нажима — и к стоматологу, если дёсны болят или кровоточат.</p></details>\n<details><summary>Кейс 3: частые командировки и стерильное хранение головки в дороге.</summary><p>SWIT RL 090: футляр с УФ-лампой для головки (замену щетины раз в 3 месяца он не отменяет).</p></details>\n<details><summary>Кейс 4: брекеты, нужна доработка вокруг замков без «выметания» рукой.</summary><p>RL 010 Neo — монопучковая насадка в комплекте.</p></details>",
+    "takeaways": [
+     "Цена щётки складывается из хода головки, датчика нажима, питания и комплекта насадок.",
+     "Давит рукой — RL 044 / RL 085; брекеты и сложные зоны — RL 010 Neo; поездки — SWIT RL 090; базовый переход — RL 030 / 060 / 075.",
+     "Насадки не взаимозаменяемы — сверяем полный индекс; головку меняем раз в 3 месяца или раньше при распушении."
     ]
    }
   ],
@@ -7596,6 +7626,320 @@
     ],
     "correct": 1,
     "explain": "Ополаскиватель симптомы не лечит."
+   }
+  ]
+ },
+ {
+  "id": "revyline_sales",
+  "added": "2026-12-16",
+  "title": "Revyline: экспертная консультация и продажи у первого стола",
+  "short": "Портрет покупателя, 10 шагов консультации, перевод характеристик в пользу, 15 ситуаций с готовыми скриптами, аргументация цены, работа с возражениями, комплексная продажа и демонстрация прибора.",
+  "category": "oral",
+  "forCons": true,
+  "level": "Базовый",
+  "icon": "🤝",
+  "lessons": [
+   {
+    "title": "Портрет покупателя: кому что предложить",
+    "minutes": 10,
+    "html": "\n<p>Главная задача модуля — превращать знание продукта в профессиональную консультацию: обоснованная рекомендация и комплексное решение задачи покупателя. Начинаем с того, <strong>кто</strong> перед нами: у каждой группы покупателей свой мотив, свои сомнения и свой фокус рекомендации.</p>\n<figure class=\"comic\"><a href=\"slides/rv-sales-1.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"slides/rv-sales-1.webp\" alt=\"Слайд 1 презентации «Revyline. Профессиональная консультация и продажи за первым столом»\" width=\"1344\" height=\"756\" loading=\"lazy\"></a><figcaption>Слайд 1 из 21 — нажмите, чтобы открыть крупно</figcaption></figure>\n<figure class=\"comic\"><a href=\"slides/rv-sales-2.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"slides/rv-sales-2.webp\" alt=\"Слайд 2 презентации «Revyline. Профессиональная консультация и продажи за первым столом»\" width=\"1344\" height=\"756\" loading=\"lazy\"></a><figcaption>Слайд 2 из 21 — нажмите, чтобы открыть крупно</figcaption></figure>\n<p class=\"prod-strip__title\">Товары из матрицы (часть 1)</p>\n<div class=\"prod-strip\" data-rv=\"rl-450-neo,d-fresh-df3000,sm5000-cosmic,rl-025-infant,kids-s4800,rl-095-capybara-voice,indikator-naleta,rl-640-neo,swit-rl-460,s4000-travel-glass,s6500-smart,rl-075-black-by-dr-baburov\"></div>\n<div class=\"note\"><strong>Поправки к слайду 2:</strong> детской мануальной щётки «S4300 Kids» в каталоге нет — на полке это <b>Kids S4800</b>. Леденцы Swit Ksilit маленьким детям предлагаем только по возрасту на упаковке. «RL 095 Fire Goat» — такой детской щётки нет: Fire Goat — расцветка ирригатора <b>RL 640 Special Edition</b>.</div>\n<figure class=\"comic\"><a href=\"slides/rv-sales-3.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"slides/rv-sales-3.webp\" alt=\"Слайд 3 презентации «Revyline. Профессиональная консультация и продажи за первым столом»\" width=\"1344\" height=\"756\" loading=\"lazy\"></a><figcaption>Слайд 3 из 21 — нажмите, чтобы открыть крупно</figcaption></figure>\n<p class=\"prod-strip__title\">Товары из матрицы (часть 2)</p>\n<div class=\"prod-strip\" data-rv=\"rl-640-neo,ortonabor-dental-kit,sm1000-interspace,rl-630-neo,s6500-smart,ersiki-smart,rl-060,opolaskivatel-lecebnye-travy,rl-640-special-edition,d-fresh-df3000\"></div>\n<h3>Как пользоваться матрицей</h3>\n<ul>\n  <li><strong>Сначала мотив, потом модель.</strong> Семье важен уход для всех, путешественнику — габариты и автономность, пожилому человеку — простота и крупные кнопки.</li>\n  <li><strong>Сомнение называем вслух и снимаем.</strong> «Боитесь, что ребёнок сломает эмаль? Поэтому начинаем с мягкой щётки и режима для привыкания».</li>\n  <li><strong>Специфические запросы</strong> — брекеты, имплантаты, коронки, чувствительность, кровоточивость — сначала уточняем у врача, что назначено. Кровоточивость и боль — повод для осмотра стоматолога.</li>\n</ul>",
+    "takeaways": [
+     "Семья — RL 450 Neo или D.Fresh DF3000 + щётки; путешественник — SWIT RL 460 и S4000 Travel Glass; подарок — SWIT RL 460 или RL 075 Black by Dr. Baburov.",
+     "Брекеты — ирригатор с ортодонтической насадкой (RL 640 Neo) + ортонабор и монопучковая SM1000.",
+     "Кровоточивость дёсен — мягкие режимы, «Лечебные травы» и обязательно стоматолог."
+    ]
+   },
+   {
+    "title": "10 шагов консультации и «транслятор» характеристик в пользу",
+    "minutes": 10,
+    "html": "\n<p>Консультация — это лестница: контакт → выявление потребности → уточнение → критерии → две модели → аргументация → демонстрация → возражения → допродажа → завершение. Пропуск ступени (например, сразу назвать кПа) — самая частая ошибка новичка.</p>\n<figure class=\"comic\"><a href=\"slides/rv-sales-4.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"slides/rv-sales-4.webp\" alt=\"Слайд 4 презентации «Revyline. Профессиональная консультация и продажи за первым столом»\" width=\"1344\" height=\"756\" loading=\"lazy\"></a><figcaption>Слайд 4 из 21 — нажмите, чтобы открыть крупно</figcaption></figure>\n<h3>Транслятор: характеристика → преимущество → польза</h3>\n<p>Покупателю не нужны «900 кПа» — ему нужна чистота вокруг брекетов и дёсны без боли. Каждую характеристику переводим в то, что человек получит дома.</p>\n<figure class=\"comic\"><a href=\"slides/rv-sales-5.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"slides/rv-sales-5.webp\" alt=\"Слайд 5 презентации «Revyline. Профессиональная консультация и продажи за первым столом»\" width=\"1344\" height=\"756\" loading=\"lazy\"></a><figcaption>Слайд 5 из 21 — нажмите, чтобы открыть крупно</figcaption></figure>\n<figure class=\"comic\"><a href=\"slides/rv-sales-6.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"slides/rv-sales-6.webp\" alt=\"Слайд 6 презентации «Revyline. Профессиональная консультация и продажи за первым столом»\" width=\"1344\" height=\"756\" loading=\"lazy\"></a><figcaption>Слайд 6 из 21 — нажмите, чтобы открыть крупно</figcaption></figure>\n<p class=\"prod-strip__title\">Модели из «транслятора»</p>\n<div class=\"prod-strip\" data-rv=\"rl-450-neo,swit-rl-460,rl-095-capybara-voice,rl-070,rl-010-neo,sm1000-interspace,s6500-smart,rl-640-neo,swit-rl-090\"></div>\n<div class=\"note\"><strong>Аккуратно с формулировками слайдов 5–6:</strong> у RL 450 Neo в комплекте <b>3 насадки</b> (5 — у RL 450 New). УФ-футляр не делает щётку «стерильной» — головку всё равно моют, сушат и меняют раз в 3 месяца. «Эффект кавитации» не обещаем: налёт снимает касание щетины.</div>",
+    "takeaways": [
+     "10 шагов: контакт, выявление, уточнение, критерии, две модели, аргументация, демонстрация, возражения, допродажа, завершение.",
+     "Каждую характеристику переводим в пользу: «бак 380 мл — не придётся доливать во время чистки».",
+     "Не обещаем стерильность, кавитацию и «больше насадок», чем лежит в коробке."
+    ]
+   },
+   {
+    "title": "15 ситуаций у первого стола: готовые скрипты",
+    "minutes": 15,
+    "html": "\n<p>Каждая ситуация разобрана по одной схеме: <b>П</b> — покупатель, <b>З</b> — запрос, <b>В</b> — уточняющий вопрос, <b>Пот</b> — потребность, <b>Р</b> — рекомендация, <b>О</b> — обоснование, <b>А</b> — альтернатива, <b>Д</b> — допродажа, <b>Зав</b> — завершение. Под каждым слайдом — фото товаров, о которых идёт речь.</p>\n<h3>По назначению врача: стоматолог, ортодонт, имплантолог</h3>\n<figure class=\"comic\"><a href=\"slides/rv-sales-7.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"slides/rv-sales-7.webp\" alt=\"Слайд 7 презентации «Revyline. Профессиональная консультация и продажи за первым столом»\" width=\"1344\" height=\"756\" loading=\"lazy\"></a><figcaption>Слайд 7 из 21 — нажмите, чтобы открыть крупно</figcaption></figure>\n<p class=\"prod-strip__title\">Товары со слайда</p>\n<div class=\"prod-strip\" data-rv=\"rl-450-neo,d-fresh-df3000,rl-640-neo,swit-rl-460,ortonabor-dental-kit,sm1000-interspace,rl-630-neo,bal-zamy-dla-polosti-rta\"></div>\n<h3>Проблемы и дети: кровоточивость, первая электрощётка, игровая чистка</h3>\n<figure class=\"comic\"><a href=\"slides/rv-sales-8.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"slides/rv-sales-8.webp\" alt=\"Слайд 8 презентации «Revyline. Профессиональная консультация и продажи за первым столом»\" width=\"1344\" height=\"756\" loading=\"lazy\"></a><figcaption>Слайд 8 из 21 — нажмите, чтобы открыть крупно</figcaption></figure>\n<p class=\"prod-strip__title\">Товары со слайда</p>\n<div class=\"prod-strip\" data-rv=\"rl-060,opolaskivatel-lecebnye-travy,s6500-smart,organic-detox,rl-095-kids,ledency-swit-ksilit,rl-095-capybara-voice,indikator-naleta\"></div>\n<h3>Семья, командировка, подарок</h3>\n<figure class=\"comic\"><a href=\"slides/rv-sales-9.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"slides/rv-sales-9.webp\" alt=\"Слайд 9 презентации «Revyline. Профессиональная консультация и продажи за первым столом»\" width=\"1344\" height=\"756\" loading=\"lazy\"></a><figcaption>Слайд 9 из 21 — нажмите, чтобы открыть крупно</figcaption></figure>\n<p class=\"prod-strip__title\">Товары со слайда</p>\n<div class=\"prod-strip\" data-rv=\"rl-450-neo,d-fresh-df3000,swit-rl-460,rl-410,s4000-travel-glass,rl-075-black-by-dr-baburov,rl-075-duo,smart-total-protection\"></div>\n<h3>Сравнение моделей, бюджет, премиум</h3>\n<figure class=\"comic\"><a href=\"slides/rv-sales-10.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"slides/rv-sales-10.webp\" alt=\"Слайд 10 презентации «Revyline. Профессиональная консультация и продажи за первым столом»\" width=\"1344\" height=\"756\" loading=\"lazy\"></a><figcaption>Слайд 10 из 21 — нажмите, чтобы открыть крупно</figcaption></figure>\n<p class=\"prod-strip__title\">Товары со слайда</p>\n<div class=\"prod-strip\" data-rv=\"rl-450-neo,rl-640-neo,koncentrat-dla-irrigatora,d-fresh-df3000,sm5000-cosmic,opolaskivatel-propolis,rl-010-neo,swit-rl-460,rl-640-special-edition,perfect\"></div>\n<h3>Специфические страхи: чувствительность, эмаль, пожилой возраст</h3>\n<figure class=\"comic\"><a href=\"slides/rv-sales-11.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"slides/rv-sales-11.webp\" alt=\"Слайд 11 презентации «Revyline. Профессиональная консультация и продажи за первым столом»\" width=\"1344\" height=\"756\" loading=\"lazy\"></a><figcaption>Слайд 11 из 21 — нажмите, чтобы открыть крупно</figcaption></figure>\n<p class=\"prod-strip__title\">Товары со слайда</p>\n<div class=\"prod-strip\" data-rv=\"rl-075,rl-060,s6500-smart,crystal,rl-044,rl-085,sm5000-cosmic,zubnye-niti,d-fresh-df3000\"></div>\n<div class=\"note\"><strong>Сверьте со слайдами:</strong> в ситуациях 1, 7 и 10 у RL 450 Neo указано «5 насадок» — на самом деле <b>3</b> (стандартная, ортодонтическая, пародонтальная). В ситуации 14 «RL 060 или любая с датчиком давления»: датчик давления есть у <b>RL 044 и RL 085</b>, у RL 060 его нет. В ситуации 5 детская мануальная — <b>Kids S4800</b>.</div>",
+    "takeaways": [
+     "Схема ситуации: покупатель → запрос → уточняющий вопрос → потребность → рекомендация → обоснование → альтернатива → допродажа → завершение.",
+     "Кровоточивость — щётка в мягком режиме и бальзам «Лечебные травы», ирригатор только Soft, обязательно к стоматологу.",
+     "Страх за эмаль и сильный нажим — щётки с датчиком давления RL 044 / RL 085; пожилым — простой D.Fresh DF3000."
+    ]
+   },
+   {
+    "title": "Цена и возражения: как объяснять без обесценивания",
+    "minutes": 10,
+    "html": "\n<h3>Три уровня решений</h3>\n<p>Цену объясняем через то, что человек получает: базовая надёжная гигиена, расширенный комфорт или компактность и статус. Нельзя говорить «это дешёвка», «это Китай», «быстро сломается».</p>\n<figure class=\"comic\"><a href=\"slides/rv-sales-12.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"slides/rv-sales-12.webp\" alt=\"Слайд 12 презентации «Revyline. Профессиональная консультация и продажи за первым столом»\" width=\"1344\" height=\"756\" loading=\"lazy\"></a><figcaption>Слайд 12 из 21 — нажмите, чтобы открыть крупно</figcaption></figure>\n<p class=\"prod-strip__title\">Три уровня: база, оптимум, премиум</p>\n<div class=\"prod-strip\" data-rv=\"d-fresh-df3000,rl-450-neo,swit-rl-460,rl-640-special-edition\"></div>\n<p class=\"muted small\">Цены на слайде — ориентир из презентации. Покупателю называем цену по ценнику своей аптеки. Комплект RL 450 Neo — 3 насадки, а не 5.</p>\n<h3>Работа с возражениями</h3>\n<p>В каждой строке — возражение, психология за ним, типичная ошибка и профессиональный ответ.</p>\n<figure class=\"comic\"><a href=\"slides/rv-sales-13.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"slides/rv-sales-13.webp\" alt=\"Слайд 13 презентации «Revyline. Профессиональная консультация и продажи за первым столом»\" width=\"1344\" height=\"756\" loading=\"lazy\"></a><figcaption>Слайд 13 из 21 — нажмите, чтобы открыть крупно</figcaption></figure>\n<figure class=\"comic\"><a href=\"slides/rv-sales-14.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"slides/rv-sales-14.webp\" alt=\"Слайд 14 презентации «Revyline. Профессиональная консультация и продажи за первым столом»\" width=\"1344\" height=\"756\" loading=\"lazy\"></a><figcaption>Слайд 14 из 21 — нажмите, чтобы открыть крупно</figcaption></figure>\n<figure class=\"comic\"><a href=\"slides/rv-sales-15.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"slides/rv-sales-15.webp\" alt=\"Слайд 15 презентации «Revyline. Профессиональная консультация и продажи за первым столом»\" width=\"1344\" height=\"756\" loading=\"lazy\"></a><figcaption>Слайд 15 из 21 — нажмите, чтобы открыть крупно</figcaption></figure>\n<div class=\"note\"><strong>Две поправки к ответам:</strong> «звуковые щётки безопаснее мануальных» — так не говорим; при лёгком нажиме и правильной технике безопасны обе, звуковая просто делает движения за человека. Ирригатор не заменяет профосмотры: ходить к стоматологу нужно по графику врача, а не «как можно реже».</div>",
+    "takeaways": [
+     "Три уровня: база (D.Fresh DF3000), оптимум (RL 450 Neo), премиум и статус (SWIT RL 460, RL 640 Special Edition).",
+     "«Дорого» — спрашиваем, что важнее, и показываем, из чего складывается цена; «в интернете дешевле» — сравниваем точный индекс и комплект, площадки не ругаем.",
+     "«Я подумаю» — выясняем, какой момент смущает; не говорим «думайте» и «до свидания»."
+    ]
+   },
+   {
+    "title": "Комплексная продажа и демонстрация прибора",
+    "minutes": 8,
+    "html": "\n<h3>Конструктор комплексной покупки</h3>\n<p>Каждая продажа ирригатора — продажа системы ухода: прибор + щётка + межзубная чистка + средство по задаче.</p>\n<figure class=\"comic\"><a href=\"slides/rv-sales-16.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"slides/rv-sales-16.webp\" alt=\"Слайд 16 презентации «Revyline. Профессиональная консультация и продажи за первым столом»\" width=\"1344\" height=\"756\" loading=\"lazy\"></a><figcaption>Слайд 16 из 21 — нажмите, чтобы открыть крупно</figcaption></figure>\n<p class=\"prod-strip__title\">Что добавить к покупке</p>\n<div class=\"prod-strip\" data-rv=\"koncentrat-dla-irrigatora,bal-zamy-dla-polosti-rta,rl-060,rl-075,ortonabor-dental-kit,sm1000-interspace,s6500-smart,zubnye-niti,d-fresh-df3000,sm5000-cosmic,rl-095-kids,ledency-swit-ksilit,indikator-naleta\"></div>\n<h3>Демонстрация перед продажей</h3>\n<figure class=\"comic\"><a href=\"slides/rv-sales-17.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"slides/rv-sales-17.webp\" alt=\"Слайд 17 презентации «Revyline. Профессиональная консультация и продажи за первым столом»\" width=\"1344\" height=\"756\" loading=\"lazy\"></a><figcaption>Слайд 17 из 21 — нажмите, чтобы открыть крупно</figcaption></figure>\n<ul>\n  <li>Руки чистые или в перчатках; прибор к лицу покупателя не подносим, насадки из герметичных блистеров не достаём.</li>\n  <li>Мотор без воды не включаем — только показываем кнопки и режимы.</li>\n  <li>Первый запуск объясняем по шагам: налить воду → наклониться над раковиной → насадку в рот → и только потом включить.</li>\n  <li>Обязательно: после чистки слить воду и просушить бак; не наливать отвары трав с осадком; не заряжать мокрым; правильно заполнить гарантийный талон.</li>\n</ul>",
+    "takeaways": [
+     "Ирригатор + средство для ирригатора или бальзам; при брекетах — ортонабор и монопучковая SM1000; при имплантатах — мягкая S6500 и нить.",
+     "На демонстрации мотор без воды не включаем, герметичные насадки не вскрываем.",
+     "Первый запуск: вода → наклон → насадка во рту → включить; в конце — выключить, слить воду, просушить."
+    ]
+   },
+   {
+    "title": "Практикум: 10 ситуационных задач и манифест этичной продажи",
+    "minutes": 10,
+    "html": "\n<p>Решите задачи сами, прежде чем открывать разбор на слайде 20.</p>\n<figure class=\"comic\"><a href=\"slides/rv-sales-18.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"slides/rv-sales-18.webp\" alt=\"Слайд 18 презентации «Revyline. Профессиональная консультация и продажи за первым столом»\" width=\"1344\" height=\"756\" loading=\"lazy\"></a><figcaption>Слайд 18 из 21 — нажмите, чтобы открыть крупно</figcaption></figure>\n<figure class=\"comic\"><a href=\"slides/rv-sales-19.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"slides/rv-sales-19.webp\" alt=\"Слайд 19 презентации «Revyline. Профессиональная консультация и продажи за первым столом»\" width=\"1344\" height=\"756\" loading=\"lazy\"></a><figcaption>Слайд 19 из 21 — нажмите, чтобы открыть крупно</figcaption></figure>\n<details><summary>Открыть разбор задач (слайд 20)</summary>\n<figure class=\"comic\"><a href=\"slides/rv-sales-20.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"slides/rv-sales-20.webp\" alt=\"Слайд 20 презентации «Revyline. Профессиональная консультация и продажи за первым столом»\" width=\"1344\" height=\"756\" loading=\"lazy\"></a><figcaption>Слайд 20 из 21 — нажмите, чтобы открыть крупно</figcaption></figure>\n<p class=\"muted small\">Кейс 10: «перевести внимание на RL 450 Neo, где в коробке уже 5 насадок» — неточно: у RL 450 Neo 3 насадки. Пять насадок в комплекте у <b>RL 450 New</b>; для семьи из трёх человек с портативным прибором предложите докупить совместимые насадки по индексу модели.</p>\n<p class=\"prod-strip__title\">Модели из разбора</p>\n<div class=\"prod-strip\" data-rv=\"swit-rl-460,ortonabor-dental-kit,s6500-smart,bal-zamy-dla-polosti-rta,rl-095-capybara-voice,rl-450-neo,rl-450-new,sm1000-interspace,rl-075-black-by-dr-baburov,rl-060\"></div>\n</details>\n<h3>Манифест этичной продажи</h3>\n<figure class=\"comic\"><a href=\"slides/rv-sales-21.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"slides/rv-sales-21.webp\" alt=\"Слайд 21 презентации «Revyline. Профессиональная консультация и продажи за первым столом»\" width=\"1344\" height=\"756\" loading=\"lazy\"></a><figcaption>Слайд 21 из 21 — нажмите, чтобы открыть крупно</figcaption></figure>\n<ul>\n  <li><strong>Мы не лечим — мы помогаем сохранить результат лечения.</strong> При острой боли, сильном отёке и кровотечении направляем к стоматологу.</li>\n  <li><strong>Сначала диагностика — потом рекомендация:</strong> «Для кого берёте? Врач что-то рекомендовал? Есть ли имплантаты или брекеты?»</li>\n  <li><strong>Продаём пользу, а не характеристики.</strong></li>\n  <li><strong>Каждая продажа ирригатора — продажа системы ухода.</strong></li>\n</ul>",
+    "takeaways": [
+     "Запрос «самый мощный, чтобы выбить камень» при кровоточивости — ошибка: камень ирригатором не выбивают; мягкая щётка, бальзам и врач.",
+     "Командировка и брекеты — SWIT RL 460 + ортонабор; ребёнок, который ленится чистить, — RL 095 Capybara Voice и индикатор налёта.",
+     "Золотой стандарт: этичная рекомендация приносит пользу пациенту и строит долгое доверие к аптеке."
+    ]
+   },
+   {
+    "title": "Иллюстрированный кейс: пять вопросов вместо «Я подумаю»",
+    "minutes": 12,
+    "html": "\n<p>Молодой фармацевт Мария сразу называет цену и «1030 кПа» — покупатель уходит «подумать». Заведующая Елена Викторовна и старший фармацевт Анна показывают, как пять вопросов о человеке превращают цифры в точный подбор, а возражения «дорого», «на маркетплейсе дешевле», «кровят дёсны», «а вдруг сломается» — в доверие. Нажмите на страницу, чтобы открыть её крупно.</p>\n<figure class=\"comic\"><a href=\"comics/rv-dumayu-1.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-dumayu-1.webp\" alt=\"Иллюстрированный кейс «Пять вопросов вместо «Я подумаю»», страница 1 из 12\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 1 из 12</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-dumayu-2.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-dumayu-2.webp\" alt=\"Иллюстрированный кейс «Пять вопросов вместо «Я подумаю»», страница 2 из 12\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 2 из 12</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-dumayu-3.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-dumayu-3.webp\" alt=\"Иллюстрированный кейс «Пять вопросов вместо «Я подумаю»», страница 3 из 12\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 3 из 12</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-dumayu-4.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-dumayu-4.webp\" alt=\"Иллюстрированный кейс «Пять вопросов вместо «Я подумаю»», страница 4 из 12\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 4 из 12</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-dumayu-5.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-dumayu-5.webp\" alt=\"Иллюстрированный кейс «Пять вопросов вместо «Я подумаю»», страница 5 из 12\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 5 из 12</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-dumayu-6.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-dumayu-6.webp\" alt=\"Иллюстрированный кейс «Пять вопросов вместо «Я подумаю»», страница 6 из 12\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 6 из 12</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-dumayu-7.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-dumayu-7.webp\" alt=\"Иллюстрированный кейс «Пять вопросов вместо «Я подумаю»», страница 7 из 12\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 7 из 12</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-dumayu-8.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-dumayu-8.webp\" alt=\"Иллюстрированный кейс «Пять вопросов вместо «Я подумаю»», страница 8 из 12\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 8 из 12</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-dumayu-9.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-dumayu-9.webp\" alt=\"Иллюстрированный кейс «Пять вопросов вместо «Я подумаю»», страница 9 из 12\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 9 из 12</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-dumayu-10.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-dumayu-10.webp\" alt=\"Иллюстрированный кейс «Пять вопросов вместо «Я подумаю»», страница 10 из 12\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 10 из 12</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-dumayu-11.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-dumayu-11.webp\" alt=\"Иллюстрированный кейс «Пять вопросов вместо «Я подумаю»», страница 11 из 12\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 11 из 12</figcaption></figure>\n<figure class=\"comic\"><a href=\"comics/rv-dumayu-12.webp\" target=\"_blank\" rel=\"noopener\"><img src=\"comics/rv-dumayu-12.webp\" alt=\"Иллюстрированный кейс «Пять вопросов вместо «Я подумаю»», страница 12 из 12\" width=\"1920\" height=\"1080\" loading=\"lazy\"></a><figcaption>Страница 12 из 12</figcaption></figure>\n<p class=\"prod-strip__title\">Товары из кейса</p>\n<div class=\"prod-strip\" data-rv=\"rl-450-neo,rl-640-neo,d-fresh-df3000,ortonabor-dental-kit,sm1000-interspace,ersiki-smart,koncentrat-dla-irrigatora,rl-060,rl-075,perfect,zubnye-niti,indikator-naleta\"></div>\n<h3>Пять вопросов до витрины</h3>\n<ol>\n  <li>Кто будет пользоваться?</li>\n  <li>Что исправить в ежедневном уходе?</li>\n  <li>Есть ли боль или кровоточивость?</li>\n  <li>Есть ли брекеты, мосты, имплантаты?</li>\n  <li>Где будут чистить — дома или в поездках?</li>\n</ol>\n<h3>Проверьте себя</h3>\n<details><summary>«Очень дорого». Что ответить?</summary><p>Связать цену с задачей: «Цена зависит от объёма бака и набора насадок. Подскажите бюджет и для кого выбираете?»</p></details>\n<details><summary>«На маркетплейсе дешевле».</summary><p>Сравнить точный индекс модели и комплект, предложить осмотреть прибор сразу и получить совет по уходу. Площадки не критикуем.</p></details>\n<details><summary>«Кровят дёсны, дайте самый мощный».</summary><p>Напор не повышаем — нужен осмотр стоматолога. При сильной боли, отёке или подвижности зуба — срочно.</p></details>\n<details><summary>«У жены брекеты».</summary><p>RL 640 Neo с ортодонтической насадкой и точечным Spot spray + ортонабор, монопучковая SM1000, ёршики и средство для ухода за баком.</p></details>\n<details><summary>«А вдруг через месяц сломается?»</summary><p>Сроки гарантии не придумываем — смотрим вкладыш и чек. Главные правила: только питьевая вода, не прокалывать сопло, сушить бак.</p></details>",
+    "takeaways": [
+     "Не бросаем цену без вопроса — сначала пять вопросов о человеке.",
+     "Начинаем с малого напора и переводим кПа и кнопки в бытовые ощущения: Soft — для привыкания, DIY — своя сила, Pulse — массаж.",
+     "Сверяем точный индекс модели и насадок, предлагаем уход комплексно и не придумываем скидки и сроки гарантии."
+    ]
+   },
+   {
+    "title": "Поправки к слайдам презентации",
+    "minutes": 4,
+    "html": "\n<p>Презентация собрана в помощь продажам, но в нескольких местах расходится с каталогом и инструкциями. В консультации опирайтесь на курсы Revyline и упаковку товара.</p>\n<ul>\n  <li><strong>RL 450 Neo — 3 насадки, а не 5</strong> (слайды 5, 7, 9, 10, 12, 20). Стандартная, ортодонтическая, пародонтальная; бак 380 мл, 4 режима. Пять насадок — у RL 450 New (бак 300 мл).</li>\n  <li><strong>Ситуация 14:</strong> датчик давления есть у RL 044 и RL 085, у RL 060 его нет.</li>\n  <li><strong>«S4300 Kids»</strong> — в каталоге детская мануальная щётка Kids S4800.</li>\n  <li><strong>«RL 095 Fire Goat»</strong> — детской щётки с таким названием нет; Fire Goat — расцветка ирригатора RL 640 Special Edition.</li>\n  <li><strong>«УФ-футляр — щётка всегда стерильна»</strong> и <strong>«эффект кавитации»</strong> не обещаем: УФ дополняет мытьё и сушку, но не отменяет замену головки раз в 3 месяца; налёт снимает касание щетины.</li>\n  <li><strong>«Звуковые щётки безопаснее мануальных»</strong> — некорректное сравнение. Безопасность обеих — лёгкий нажим и правильная техника.</li>\n  <li><strong>Цены на слайде 12</strong> — ориентир; покупателю называем цену по ценнику своей аптеки.</li>\n</ul>",
+    "takeaways": [
+     "RL 450 Neo — 3 насадки и бак 380 мл; 5 насадок — у RL 450 New.",
+     "Датчик давления — RL 044 и RL 085; детская мануальная — Kids S4800.",
+     "Не обещаем стерильность, кавитацию и «безопаснее мануальной»; цену называем по ценнику аптеки."
+    ]
+   }
+  ],
+  "quiz": [
+   {
+    "q": "С чего начинается профессиональная консультация по ирригатору?",
+    "options": [
+     "С цены",
+     "С демонстрации включённого прибора",
+     "С вопросов о человеке: кто пользуется, что исправить, есть ли боль или кровь, брекеты или имплантаты, где будут чистить",
+     "С названия самой мощной модели"
+    ],
+    "correct": 2,
+    "explain": "Пять вопросов до витрины превращают цифры в точный подбор."
+   },
+   {
+    "q": "Какая ошибка новичка разобрана в кейсе «Я подумаю»?",
+    "options": [
+     "Предложить демонстрацию",
+     "Слишком много вопросов",
+     "Предложить ортонабор",
+     "Сразу назвать цену и давление в кПа, не спросив о задаче"
+    ],
+    "correct": 3,
+    "explain": "Покупатель не понял, чем прибор полезен именно ему."
+   },
+   {
+    "q": "Сколько насадок в комплекте RL 450 Neo?",
+    "options": [
+     "5",
+     "1",
+     "3 — стандартная, ортодонтическая, пародонтальная",
+     "8"
+    ],
+    "correct": 2,
+    "explain": "Пять насадок — у RL 450 New; на слайдах презентации здесь ошибка."
+   },
+   {
+    "q": "Как перевести характеристику «бак 380 мл» в пользу для покупателя?",
+    "options": [
+     "«380 — это много»",
+     "«Бак как у стационарного»",
+     "«Вам не придётся доливать воду во время чистки»",
+     "«Самый большой бак»"
+    ],
+    "correct": 2,
+    "explain": "Транслятор: характеристика → преимущество → польза."
+   },
+   {
+    "q": "Покупательница: «Кровоточат дёсны, хочу мощный ирригатор, чтобы всё вычистить». Что правильно?",
+    "options": [
+     "Отказать без объяснений",
+     "Напор не повышать: мягкая щётка или режим Soft, бальзам «Лечебные травы», ирригатор только на мягком режиме и обязательно стоматолог",
+     "Продать модель с максимальным давлением",
+     "Посоветовать отвар коры дуба в бак"
+    ],
+    "correct": 1,
+    "explain": "Кровоточивость — повод для осмотра; мы помогаем сохранить результат лечения, а не лечим."
+   },
+   {
+    "q": "Ребёнку поставили брекеты, ортодонт сказал купить ирригатор. Что предложить?",
+    "options": [
+     "Только зубную нить",
+     "RL 640 Neo с ортодонтической насадкой + ортонабор и монопучковую щётку",
+     "Любую детскую щётку",
+     "RL 030 на батарейке"
+    ],
+    "correct": 1,
+    "explain": "Spot spray и ортодонтическая насадка — вокруг замков; ёршики, назначенные врачом, сохраняем."
+   },
+   {
+    "q": "У каких щёток есть датчик давления?",
+    "options": [
+     "RL 030 и RL 025",
+     "RL 060 и RL 075",
+     "Ни у одной",
+     "RL 044 и RL 085"
+    ],
+    "correct": 3,
+    "explain": "В ситуации 14 на слайде указана RL 060 — у неё датчика нет."
+   },
+   {
+    "q": "Покупатель боится, что звуковая щётка «стирает эмаль». Как ответить корректно?",
+    "options": [
+     "«Звуковые безопаснее мануальных»",
+     "«Это неправда» и всё",
+     "«Щётка делает движения за вас: главное — не давить. Если привыкли прижимать, есть модели с датчиком давления»",
+     "«Это правда, лучше не покупать»"
+    ],
+    "correct": 2,
+    "explain": "Не сравниваем «безопаснее/опаснее» — говорим про лёгкий нажим и технику."
+   },
+   {
+    "q": "Командировки, нужен компактный ирригатор. Что подойдёт лучше всего?",
+    "options": [
+     "SWIT RL 460 — складной слайдер",
+     "RL 100 Neo",
+     "RL 500",
+     "RL 150"
+    ],
+    "correct": 0,
+    "explain": "Стационарные модели с баком 600 мл — для дома с розеткой."
+   },
+   {
+    "q": "Пожилой маме нужен простой прибор. Что предложить?",
+    "options": [
+     "RL 080 PRO со 125 комбинациями",
+     "RL 640 Special Edition",
+     "D.Fresh DF3000 — простое управление, лёгкий; начинать с самого слабого режима",
+     "Стационарный RL 500 с 17 ступенями"
+    ],
+    "correct": 2,
+    "explain": "Простота и понятные кнопки важнее максимума функций."
+   },
+   {
+    "q": "Что нельзя говорить о бюджетной модели?",
+    "options": [
+     "«Надёжная базовая модель для старта»",
+     "«Без переплаты за дизайн»",
+     "«Есть всё для качественной гигиены»",
+     "«Это дешёвка, быстро сломается»"
+    ],
+    "correct": 3,
+    "explain": "Объясняем цену без обесценивания: каждый уровень решает свою задачу."
+   },
+   {
+    "q": "«В интернете дешевле». Профессиональный ответ?",
+    "options": [
+     "«Там одни подделки»",
+     "Сразу дать скидку",
+     "«Ну и покупайте там»",
+     "Сравнить точный индекс модели и комплект, напомнить про гарантийный талон и совет по уходу здесь и сейчас"
+    ],
+    "correct": 3,
+    "explain": "Площадки не критикуем, скидки не придумываем."
+   },
+   {
+    "q": "«Я подумаю». Что сказать?",
+    "options": [
+     "Отвернуться к следующему покупателю",
+     "«До свидания»",
+     "«Думайте»",
+     "«Конечно. Чаще сомнения связаны с тем, подойдёт ли прибор именно вам. Какой момент вас смущает?»"
+    ],
+    "correct": 3,
+    "explain": "«Я подумаю» — часто вежливый отказ из-за невысказанного сомнения."
+   },
+   {
+    "q": "Что можно делать при демонстрации ирригатора в аптеке?",
+    "options": [
+     "Доставать насадки из герметичных блистеров",
+     "Включать мотор без воды",
+     "Подносить прибор к лицу покупателя",
+     "Показать кнопки, режимы, разъём зарядки и порядок первого запуска"
+    ],
+    "correct": 3,
+    "explain": "Мотор без воды не включаем, герметичные насадки не вскрываем."
+   },
+   {
+    "q": "Правильный порядок первого запуска ирригатора:",
+    "options": [
+     "Включить, затем поднести ко рту",
+     "Включить на максимуме",
+     "Налить воду → наклониться над раковиной → насадку в рот, губы сомкнуть → включить",
+     "Включить в душе без воды"
+    ],
+    "correct": 2,
+    "explain": "В конце — сначала выключить подачу, потом вынуть насадку."
+   },
+   {
+    "q": "Что добавить к ирригатору для пациента с имплантатами?",
+    "options": [
+     "Мягкую щётку S6500 SMART и нить; насадку для имплантатов — на заживших участках по рекомендации врача",
+     "Ортодонтический воск",
+     "Отбеливающую пасту",
+     "Ничего"
+    ],
+    "correct": 0,
+    "explain": "Мягкость и отсутствие травмы у шейки имплантата — главное."
+   },
+   {
+    "q": "Ребёнок не любит чистить зубы и бросает через 10 секунд. Что поможет?",
+    "options": [
+     "Ирригатор вместо щётки",
+     "Отменить чистку",
+     "Самая жёсткая щётка",
+     "RL 095 Capybara Voice с голосовым помощником и индикатор налёта"
+    ],
+    "correct": 3,
+    "explain": "Игра, голосовые подсказки и индикатор налёта делают контроль понятным."
+   },
+   {
+    "q": "Можно ли называть покупателю цену со слайда презентации?",
+    "options": [
+     "Нет: цены на слайде — ориентир, называем цену по ценнику своей аптеки",
+     "Только оптом",
+     "Только для премиум-моделей",
+     "Да, она точная"
+    ],
+    "correct": 0,
+    "explain": "Цены в аптеке могут отличаться от презентации."
+   },
+   {
+    "q": "Какая фраза отражает манифест этичной продажи?",
+    "options": [
+     "«Чем дороже, тем лучше»",
+     "«Мы лечим дёсны ирригатором»",
+     "«Главное — продать прибор»",
+     "«Мы не лечим — мы помогаем сохранить результат лечения»"
+    ],
+    "correct": 3,
+    "explain": "При острой боли, отёке и кровотечении — направляем к стоматологу."
+   },
+   {
+    "q": "Покупатель спрашивает, что делать, если через месяц прибор сломается. Что правильно?",
+    "options": [
+     "Пообещать обмен без вопросов",
+     "Предложить купить второй",
+     "Сказать, что Revyline не ломается",
+     "Не придумывать сроки: смотрим условия во вкладыше и чек; напомнить правила — только питьевая вода, не прокалывать сопло, сушить бак"
+    ],
+    "correct": 3,
+    "explain": "При течи, повреждении кабеля или перегреве прибор отключают и несут в сервис с чеком и вкладышем."
    }
   ]
  }

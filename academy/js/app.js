@@ -1242,6 +1242,10 @@
   /* ───────────── Иллюстрированные кейсы: карточка на главной ───────────── */
   // Новые кейсы добавляются в начало списка; на главной показывается самый свежий
   const CASES = [
+    { course: 'revyline_sales', lesson: 7, title: 'Пять вопросов вместо «Я подумаю»', img: 'comics/rv-dumayu-1.webp', text: 'Покупатель уходит «подумать» после цены и килопаскалей. Как пять вопросов о человеке превращают цифры в точный подбор, а возражения — в доверие.' },
+    { course: 'revyline_irrigators', lesson: 9, title: '«Ирригатор не работает!» — не включайте', img: 'comics/rv-polomka-1.webp', text: 'Течёт сбоку, струя пропала. Красный стоп, сухой чек-лист и тест чистой водой: как отличить ошибку запуска от поломки.' },
+    { course: 'revyline_irrigators', lesson: 8, title: 'Как выбрать ирригатор и не навредить', img: 'comics/rv-irrigator-1.webp', text: 'Мама подростка с брекетами просит ирригатор. Пять вопросов, противопоказания, совместимые насадки и первый запуск на минимуме.' },
+    { course: 'revyline_electric', lesson: 6, title: 'Почему одна электрощётка дороже другой', img: 'comics/rv-shchetka-1.webp', text: 'Две почти одинаковые коробки — за что доплачивать? Ход головки, датчик нажима, питание и насадки.' },
     { course: 'ortho_spine', lesson: 5, title: 'Как подобрать изделия «Крейт» без ошибок', img: 'comics/kreit-1.webp', text: 'Наставник и стажёр разбирают колено, голеностоп, спину, бандажи, компрессию и стельки: пять проверок перед продажей и четыре теста с ответами.' },
     { course: 'brand_818', lesson: 7, title: 'Стажёр Артём учится подбирать линию 8.1.8', img: 'comics/818-1.webp', text: 'Наставник показывает два фильтра подбора — возраст и тип кожи — и три правила, которые делают консультацию профессиональной, а не рекламной.' },
     { course: 'melatonin', lesson: 1, title: 'Почему мелатонин переводит часы, а не усыпляет', img: 'comics/melatonin-1.webp', text: 'Покупатель просит «мелатонин посильнее». Как провизор за 5 страниц разбирается в причине и что советует.' }
@@ -2144,13 +2148,20 @@
   /* ───────────── Бренд-витрины (Revyline, MIXIT, VOIS, Крейт) ───────────── */
   const RV = window.REVYLINE || { groups: [], items: [] };
   const isRevyline = (c) => c && /^revyline_/.test(c.id);
+  // Полоса фото товаров в уроке: <div class="prod-strip" data-rv="id,id"></div> → карточки из витрины Revyline
+  function rvStrips(html) {
+    return String(html).replace(/<div class="prod-strip" data-rv="([^"]+)"><\/div>/g, (m, ids) => {
+      const items = ids.split(',').map((id) => RV.items.find((it) => it.id === id.trim())).filter(Boolean);
+      return items.length ? `<div class="prod-strip">${items.map((it) => `<a class="prod-strip__item" href="${esc(it.url)}" target="_blank" rel="noopener" title="Открыть на revyline.ru"><img src="brands/revyline/${esc(it.id)}.webp" alt="" width="440" height="440" loading="lazy"><b>${esc(it.name)}</b><small>${esc(it.note || '')}</small></a>`).join('')}</div>` : '';
+    });
+  }
   const SHOWCASES = {
     revyline: {
       data: RV, name: 'Revyline', host: 'revyline.ru', img: 'brands/revyline/', theme: '',
       kicker: 'Бренд-витрина · гигиена полости рта',
       intro: 'Ирригаторы, звуковые и мануальные щётки, пасты, ополаскиватели и аксессуары — с фотографиями, отличиями и ссылкой на урок, где товар разобран. Покажите покупателю фото и выберите вместе.',
       hero: ['rl-450-neo', 'rl-075-black-by-dr-baburov', 'swit-rl-460', 'rl-095-capybara-voice'], promo: ['rl-640-neo', 'rl-060', 'rl-095-kids'],
-      tests: [['revyline_irrigators', 'Ирригаторы'], ['revyline_electric', 'Электрические щётки'], ['revyline_manual', 'Мануальные щётки'], ['revyline_care', 'Пасты, ополаскиватели, аксессуары']],
+      tests: [['revyline_irrigators', 'Ирригаторы'], ['revyline_electric', 'Электрические щётки'], ['revyline_manual', 'Мануальные щётки'], ['revyline_care', 'Пасты, ополаскиватели, аксессуары'], ['revyline_sales', 'Экспертная консультация и продажи']],
       promoText: 'ирригаторы, щётки, пасты и аксессуары',
       star: 'Основа ассортимента',
       foot: '★ — модели, которые бренд называет основой ассортимента Вивафарм; наличие в своей аптеке проверяйте по остаткам.'
@@ -2520,7 +2531,7 @@
           </aside>
         </div>
         ${mode === 'server' ? `<section class="ortho-course-media" hidden><h2>Видео и презентации</h2><div data-ortho-videos="${c.id}"></div></section>` : ''}
-        ${isRevyline(c) ? `<a class="today-card rv-promo rv-promo--slim" href="#/revyline"><span class="rv-promo__pics" aria-hidden="true">${RV.items.filter((it) => it.lesson.startsWith(c.id + '/')).slice(0, 3).map((it) => `<img src="brands/revyline/${esc(it.id)}.webp" alt="" width="440" height="440">`).join('')}</span><span><b>Витрина Revyline</b><small>Фото товаров этой группы, отличия и ссылки на уроки</small></span><span class="ortho-promo__go" aria-hidden="true">→</span></a>` : ''}
+        ${isRevyline(c) ? `<a class="today-card rv-promo rv-promo--slim" href="#/revyline"><span class="rv-promo__pics" aria-hidden="true">${(RV.items.filter((it) => it.lesson.startsWith(c.id + '/')).length ? RV.items.filter((it) => it.lesson.startsWith(c.id + '/')) : RV.items.filter((it) => ['rl-450-neo', 'rl-075', 'swit-rl-460'].includes(it.id))).slice(0, 3).map((it) => `<img src="brands/revyline/${esc(it.id)}.webp" alt="" width="440" height="440">`).join('')}</span><span><b>Витрина Revyline</b><small>Фото товаров этой группы, отличия и ссылки на уроки</small></span><span class="ortho-promo__go" aria-hidden="true">→</span></a>` : ''}
         <h2>Программа курса</h2>
         <ol class="lesson-list">
           ${lessons}
@@ -2546,7 +2557,7 @@
         <article class="lesson">
           <p class="muted" style="margin-bottom:6px">Урок ${n} из ${c.lessons.length} · ${l.minutes} мин</p>
           <h1>${esc(l.title)}</h1>
-          ${l.html}
+          ${rvStrips(l.html)}
           <div class="takeaways">
             <h3>Ключевые выводы</h3>
             <ul>${l.takeaways.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
