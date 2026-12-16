@@ -163,6 +163,45 @@ ORTHO.push({
         'Б-502 Э — умеренная фиксация, 4 пластиковых ребра, высота 21 см; Б-513 — дополнительно поддерживает живот.',
         'Размер — по обхвату талии; согревающий пояс не заменяет корсет при грыже и нестабильности.'
       ]
+    },
+    {
+      title: 'Иллюстрированный кейс: как подобрать изделия «Крейт» без ошибок',
+      minutes: 12,
+      html: `
+<p>Наставник Наталья Викторовна и стажёр Алина разбирают у первого стола самые частые ошибки в ортопедии: колено, голеностоп, спина, послеоперационные бандажи, компрессионный трикотаж и стельки. На страницах — реальные изделия Крейт с артикулами; подробности о каждом есть в разделе «Витрина Крейт» и на сайте <a href="https://www.kreitspb.ru" target="_blank" rel="noopener">kreitspb.ru</a>. Нажмите на страницу, чтобы открыть её крупно.</p>
+<figure class="comic"><a href="comics/kreit-1.webp" target="_blank" rel="noopener"><img src="comics/kreit-1.webp" alt="Покупательница просит корсет для спины «пожёстче». Наставник Наталья Викторовна объясняет стажёру Алине: у всех изделий Крейт один фильтр из трёх вопросов — где проблема, зачем изделие и есть ли назначение врача." width="1920" height="1080" loading="lazy"></a><figcaption>Страница 1 из 15</figcaption></figure>
+<figure class="comic"><a href="comics/kreit-2.webp" target="_blank" rel="noopener"><img src="comics/kreit-2.webp" alt="Каталог Крейт делится на ветки: спина, послеоперационные бандажи, суставы, компрессионный трикотаж, стельки. Ветки не подменяют друг друга. Правило: артикул не придумываем, сверяем его по каталогу и таблице размеров." width="1920" height="1080" loading="lazy"></a><figcaption>Страница 2 из 15</figcaption></figure>
+<figure class="comic"><a href="comics/kreit-3.webp" target="_blank" rel="noopener"><img src="comics/kreit-3.webp" alt="Колено, три варианта: эластичный бандаж У-842, бандаж с дополнительными элементами фиксации F-518 и тутор F-526 — только по назначению врача." width="1920" height="1080" loading="lazy"></a><figcaption>Страница 3 из 15</figcaption></figure>
+<figure class="comic"><a href="comics/kreit-4.webp" target="_blank" rel="noopener"><img src="comics/kreit-4.webp" alt="Вывод по колену: жёстче — не значит лучше. Тутор, назначенный врачом, нельзя заменить мягким бандажом." width="1920" height="1080" loading="lazy"></a><figcaption>Страница 4 из 15</figcaption></figure>
+<figure class="comic"><a href="comics/kreit-5.webp" target="_blank" rel="noopener"><img src="comics/kreit-5.webp" alt="Свежая травма голеностопа с сильным отёком, врач не смотрел: изделие не продаём, направляем к врачу." width="1920" height="1080" loading="lazy"></a><figcaption>Страница 5 из 15</figcaption></figure>
+<figure class="comic"><a href="comics/kreit-6.webp" target="_blank" rel="noopener"><img src="comics/kreit-6.webp" alt="Голеностоп по назначению: вариант А — мягкий эластичный бандаж У-832, вариант Б — бандаж с жёсткой фиксацией F-217. Перед продажей сверяемся с инструкцией производителя." width="1920" height="1080" loading="lazy"></a><figcaption>Страница 6 из 15</figcaption></figure>
+<figure class="comic"><a href="comics/kreit-7.webp" target="_blank" rel="noopener"><img src="comics/kreit-7.webp" alt="Спина: согревающий пояс Б-711, пояснично-крестцовый корсет Б-502/6МР и реклинатор F-19. При неясной боли корсет с фиксацией без врача не подбираем." width="1920" height="1080" loading="lazy"></a><figcaption>Страница 7 из 15</figcaption></figure>
+<figure class="comic"><a href="comics/kreit-8.webp" target="_blank" rel="noopener"><img src="comics/kreit-8.webp" alt="Послеоперационные бандажи на живот: модель 1 — Б-358, модель 2 — Б-333. Размер и высоту изделия подбираем по выписке и меркам." width="1920" height="1080" loading="lazy"></a><figcaption>Страница 8 из 15</figcaption></figure>
+<figure class="comic"><a href="comics/kreit-9.webp" target="_blank" rel="noopener"><img src="comics/kreit-9.webp" alt="Послеоперационный, послеродовой и грыжевой бандажи не взаимозаменяемы. Если нет выписки и мерок — продажу откладываем." width="1920" height="1080" loading="lazy"></a><figcaption>Страница 9 из 15</figcaption></figure>
+<figure class="comic"><a href="comics/kreit-10.webp" target="_blank" rel="noopener"><img src="comics/kreit-10.webp" alt="Компрессионный трикотаж: гольфы, чулки, колготки. Медицинские компрессионные чулки KR-394 и антиэмболические KR-398 — разные изделия." width="1920" height="1080" loading="lazy"></a><figcaption>Страница 10 из 15</figcaption></figure>
+<figure class="comic"><a href="comics/kreit-11.webp" target="_blank" rel="noopener"><img src="comics/kreit-11.webp" alt="Чулки по назначению: на планшете проверяем артикул KR-394, класс компрессии, таблицу размеров и замеры." width="1920" height="1080" loading="lazy"></a><figcaption>Страница 11 из 15</figcaption></figure>
+<figure class="comic"><a href="comics/kreit-12.webp" target="_blank" rel="noopener"><img src="comics/kreit-12.webp" alt="Стельки СК-140, полустельки СК-160 и подпяточник С-201 решают разные задачи. Тип, назначенный ребёнку, не заменяем." width="1920" height="1080" loading="lazy"></a><figcaption>Страница 12 из 15</figcaption></figure>
+<figure class="comic"><a href="comics/kreit-13.webp" target="_blank" rel="noopener"><img src="comics/kreit-13.webp" alt="Покупатель увидел корректор осанки в TikTok и хочет такой же: без осмотра врача не подбираем." width="1920" height="1080" loading="lazy"></a><figcaption>Страница 13 из 15</figcaption></figure>
+<figure class="comic"><a href="comics/kreit-14.webp" target="_blank" rel="noopener"><img src="comics/kreit-14.webp" alt="Мерки снимаем по таблице размеров конкретного артикула. Если замеры на границе размеров — смотрим правило в инструкции модели." width="1920" height="1080" loading="lazy"></a><figcaption>Страница 14 из 15</figcaption></figure>
+<figure class="comic"><a href="comics/kreit-15.webp" target="_blank" rel="noopener"><img src="comics/kreit-15.webp" alt="Шпаргалка «Пять проверок перед продажей»: зона, задача и назначение, тип изделия, мерки по таблице артикула, инструкция. Четыре теста с ответами." width="1920" height="1080" loading="lazy"></a><figcaption>Страница 15 из 15</figcaption></figure>
+<h3>Пять проверок перед продажей</h3>
+<ol>
+  <li><strong>Зона:</strong> где проблема?</li>
+  <li><strong>Задача и назначение:</strong> зачем изделие и что назначил врач?</li>
+  <li><strong>Тип изделия:</strong> какая модель нужна — мягкая, с доп. фиксацией, тутор?</li>
+  <li><strong>Мерки по таблице артикула:</strong> замеры сверяем с таблицей конкретной модели.</li>
+  <li><strong>Инструкция:</strong> правила применения и правило пограничного размера.</li>
+</ol>
+<h3>Проверьте себя</h3>
+<details><summary>Свежий подворот голеностопа с сильным отёком, врач не смотрел. Что делаем?</summary><p>Не продаём изделие и направляем к врачу: сначала нужно исключить серьёзную травму.</p></details>
+<details><summary>Врач назначил тутор на колено, а в наличии только мягкий бандаж.</summary><p>Не подменяем тутор мягким бандажом. Предлагаем заказать назначенное изделие или найти его в другой аптеке.</p></details>
+<details><summary>Просят послеоперационный бандаж для родственника, но нет ни выписки, ни мерок.</summary><p>Откладываем продажу: уточняем выписку (какая операция, какое изделие назначено) и снимаем мерки.</p></details>
+<details><summary>Чулки 2-го класса по назначению, а замеры оказались на границе размеров.</summary><p>Проверяем правило пограничного размера в инструкции именно этой модели и подбираем по нему.</p></details>`,
+      takeaways: [
+        'Один фильтр для всех изделий: зона → задача и назначение → тип изделия → мерки по таблице артикула → инструкция.',
+        'Жёстче — не значит лучше: тутор и изделия по назначению не заменяем мягким бандажом.',
+        'Свежая травма с отёком, неясная боль, «как в TikTok» — сначала врач; без выписки и мерок продажу откладываем.'
+      ]
     }
   ],
   quiz: [
