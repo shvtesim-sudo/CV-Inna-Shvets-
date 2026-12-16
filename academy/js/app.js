@@ -5066,7 +5066,7 @@
   ];
   // Три инструкции: для фармацевтов (guide/), для заведующих (guide/head/) и для руководства (guide/admin/)
   const GUIDES = {
-    staff: { slides: GUIDE_STAFF, dir: 'guide/', video: 'guide/vivaacademy-instrukciya.mp4', label: 'для фармацевтов', done: 'Начать обучение', minutes: 5 },
+    staff: { slides: GUIDE_STAFF, dir: 'guide/', video: 'guide/vivaacademy-instrukciya.mp4', label: 'для фармацевтов', done: 'Начать обучение', minutes: 6 },
     head: { slides: GUIDE_HEAD, dir: 'guide/head/', video: 'guide/head/vivaacademy-zaveduyushchim.mp4', label: 'для заведующих', done: 'Готово', minutes: 3 },
     admin: { slides: GUIDE_ADMIN, dir: 'guide/admin/', video: 'guide/admin/vivaacademy-rukovoditelyu.mp4', label: 'для руководства', done: 'Готово', minutes: 4 }
   };
