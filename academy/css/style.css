@@ -1578,6 +1578,7 @@ ul.owner-list { list-style: none; padding-left: 0; }
 /* ───────── Revyline: гарантия и брак, талон ───────── */
 .rvg-strip { display: flex; align-items: center; gap: 14px; margin: -10px 0 26px; padding: 14px 18px; border-radius: calc(var(--radius) * 1.5); text-decoration: none;
   background: linear-gradient(120deg, #0f5b3e, #1f8a5c 60%, #2fb37a); color: #fff; box-shadow: var(--shadow); }
+.rvg-strip--kreit { background: linear-gradient(120deg, #073d3a, #0b6a5a 55%, #129a78); }
 .rvg-strip > span:first-child { font-size: 1.6rem; }
 .rvg-strip b { display: block; color: #fff; }
 .rvg-strip small { display: block; color: rgba(255,255,255,.88); font-size: .84rem; margin-top: 2px; }

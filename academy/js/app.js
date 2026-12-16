@@ -1242,6 +1242,7 @@
   /* ───────────── Иллюстрированные кейсы: карточка на главной ───────────── */
   // Новые кейсы добавляются в начало списка; на главной показывается самый свежий
   const CASES = [
+    { course: 'ortho_spine', lesson: 5, title: 'Как подобрать изделия «Крейт» без ошибок', img: 'comics/kreit-1.webp', text: 'Наставник и стажёр разбирают колено, голеностоп, спину, бандажи, компрессию и стельки: пять проверок перед продажей и четыре теста с ответами.' },
     { course: 'brand_818', lesson: 7, title: 'Стажёр Артём учится подбирать линию 8.1.8', img: 'comics/818-1.webp', text: 'Наставник показывает два фильтра подбора — возраст и тип кожи — и три правила, которые делают консультацию профессиональной, а не рекламной.' },
     { course: 'melatonin', lesson: 1, title: 'Почему мелатонин переводит часы, а не усыпляет', img: 'comics/melatonin-1.webp', text: 'Покупатель просит «мелатонин посильнее». Как провизор за 5 страниц разбирается в причине и что советует.' }
   ];
@@ -2438,6 +2439,7 @@
           <div class="rv-hero__pics" aria-hidden="true">${hero.map((id) => `<img src="${sc.img}${id}.webp" alt="" width="440" height="440">`).join('')}</div>
         </section>
         ${tests || pdfs ? `<h2 class="rv-h2">${tests ? 'Обучение и тесты по группам' : 'Материалы бренда'}</h2><div class="rv-tests">${tests}${pdfs}</div>` : ''}
+        ${key === 'kreit' ? `<a class="rvg-strip rvg-strip--kreit" href="#/lesson/ortho_spine/5"><span aria-hidden="true">📖</span><span><b>Иллюстрированный кейс: как подобрать изделия «Крейт» без ошибок</b><small>15 страниц: колено, голеностоп, спина, послеоперационные бандажи, компрессия и стельки — с фото и артикулами</small></span><span class="ortho-promo__go" aria-hidden="true">→</span></a>` : ''}
         ${key === 'revyline' ? `<a class="rvg-strip" href="#/revyline/garantiya"><span aria-hidden="true">🛡️</span><span><b>Гарантия и брак Revyline</b><small>как отличить заводской брак от ошибки эксплуатации, куда звонить за консультацией, гарантийный талон Вивафарм</small></span><span class="ortho-promo__go" aria-hidden="true">→</span></a>` : ''}
         ${sc.sell ? sc.sell() : ''}
         ${sc.sell ? '<h2 class="rv-h2" id="rv-shop">Витрина: все товары с фото</h2>' : ''}
