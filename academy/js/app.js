@@ -4391,7 +4391,7 @@
       rows = (await file.text()).replace(/^﻿/, '').split(/\r?\n/).map((l) => l.split(l.includes('\t') ? '\t' : ';'));
     }
     const POS = /завед|^зав\.?\s|фармацевт|провизор|консульт|помощник|кассир|оператор|санитар|стажер|стажёр/i;
-    const BR = /^(апт|фп\s*№?\s*\d|ф\.\s*п|фармпункт|справочн|склад|офис)/i;
+    const BR = /^(апт|фп\s*№?\s*\d|ф\.\s*п|фармпункт|справочн|склад|офис|магазин)/i;
     const people = new Map();
     rows.forEach((r) => {
       const cells = r.map((c) => String(c ?? '').replace(/\s+/g, ' ').trim()).filter(Boolean);
