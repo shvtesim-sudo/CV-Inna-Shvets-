@@ -1205,9 +1205,16 @@
           <div class="field"><label for="ev-place">Место</label><input id="ev-place" name="place" maxlength="200" value="${esc(e.place)}" placeholder="адрес или «Онлайн, Zoom»"></div>
           <div class="field"><label for="ev-capacity">Мест (0 — без ограничений)</label><input id="ev-capacity" name="capacity" type="number" min="0" value="${e.capacity}"></div>
         </div>
-        <div class="field"><label for="ev-link">Ссылка для подключения (видна только записавшимся)</label><input id="ev-link" name="link" maxlength="300" value="${esc(e.link === 'after' ? '' : e.link)}" placeholder="https://…"></div>
+        <div class="field"><label for="ev-link">Ссылка для подключения (видна только записавшимся)</label><input id="ev-link" name="link" maxlength="300" value="${esc(e.adminLink != null ? e.adminLink : e.link === 'after' ? '' : e.link)}" placeholder="https://…"></div>
         <div class="field"><label for="ev-desc">Описание</label><textarea id="ev-desc" name="description" rows="3" maxlength="3000">${esc(e.description)}</textarea></div>
-        <label class="check"><input type="checkbox" name="announce" ${isNew ? 'checked' : ''}> ${isNew ? 'Сообщить всем в Telegram' : 'Разослать всем в Telegram ещё раз (например, о переносе)'}</label>
+        <label class="check"><input type="checkbox" name="announce" data-ev-announce ${isNew ? 'checked' : ''}> ${isNew ? 'Сообщить в Telegram' : 'Разослать в Telegram ещё раз (например, добавили ссылку или перенесли)'}</label>
+        <fieldset class="ev-send" ${isNew ? '' : 'hidden'}>
+          <div class="field"><label for="ev-note">Комментарий к сообщению</label><textarea id="ev-note" name="note" rows="2" maxlength="1000" placeholder="${isNew ? 'необязательно' : 'например: «Добавили ссылку для подключения — ждём вас!»'}"></textarea></div>
+          <label class="check"><input type="checkbox" name="withLink" ${isNew ? '' : 'checked'}> Вставить в сообщение ссылку для подключения</label>
+          <div class="field"><label for="ev-aud">Кому</label><select id="ev-aud" name="audience">
+            <option value="all">Всем, кто подключил Telegram-бота</option>
+            <option value="regs">Только записавшимся на это мероприятие</option></select></div>
+        </fieldset>
         <div class="form-msg"></div>
         <div class="btn-row"><button class="btn btn--primary">Сохранить</button><button type="button" class="btn btn--ghost" data-close>Отмена</button></div>
       </form>`;
@@ -5037,6 +5044,13 @@
     }
   });
 
+  // Форма мероприятия: настройки рассылки видны, когда отмечено «Разослать в Telegram»
+  modal.addEventListener('change', (e) => {
+    if (!e.target.hasAttribute('data-ev-announce')) return;
+    const fs = modal.querySelector('.ev-send');
+    if (fs) fs.hidden = !e.target.checked;
+  });
+
   app.addEventListener('change', (e) => {
     if (e.target.dataset && e.target.dataset.ixForm !== undefined) {
       const it = ix.items[Number(e.target.dataset.ixForm)];
@@ -5137,10 +5151,12 @@
         const r = await call('admin_event_save', {
           id: Number(f.id.value) || 0, title: f.title.value, speaker: f.speaker.value, local: f.local.value,
           duration: Number(f.duration.value) || 0, place: f.place.value, capacity: Number(f.capacity.value) || 0,
-          link: f.link.value.trim(), description: f.description.value, announce: f.announce.checked
+          link: f.link.value.trim(), description: f.description.value, announce: f.announce.checked,
+          note: f.note.value.trim(), withLink: f.withLink.checked, audience: f.audience.value
         });
+        if (r.noLink) toast('Сохранено. Ссылка не вставлена: поле «Ссылка для подключения» пустое');
         modal.close();
-        toast(r.sent ? `Сохранено. Сообщение отправлено: ${r.sent}` : 'Сохранено');
+        if (!r.noLink) toast(r.sent ? `Сохранено. Сообщение отправлено: ${r.sent}` : f.announce.checked ? 'Сохранено. Отправлять некому: никто из получателей не подключил Telegram' : 'Сохранено');
         await loadEvents();
         return;
       }

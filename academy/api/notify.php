@@ -281,7 +281,7 @@ function notify_tick(bool $force = false): array
     return $done;
 }
 
-function event_row(array $e, int $uid): array
+function event_row(array $e, int $uid, bool $admin = false): array
 {
     $regs = (int)q('SELECT COUNT(*) FROM event_regs WHERE event_id = ?', [$e['id']])->fetchColumn();
     $mine = (bool)q('SELECT 1 FROM event_regs WHERE event_id = ? AND user_id = ?', [$e['id'], $uid])->fetchColumn();
@@ -290,6 +290,8 @@ function event_row(array $e, int $uid): array
         'place' => $e['place'], 'link' => $mine ? $e['link'] : ($e['link'] !== '' ? 'after' : ''),
         'startsAt' => event_ts($e) * 1000, 'local' => local_dt(event_ts($e))->format('Y-m-d\TH:i'),
         'duration' => (int)$e['duration'], 'capacity' => (int)$e['capacity'], 'registered' => $regs, 'mine' => $mine,
+        // Администратору — настоящая ссылка для формы «Изменить», иначе сохранение без записи на мероприятие стирало бы её
+        'adminLink' => $admin ? (string)$e['link'] : null,
     ];
 }
 

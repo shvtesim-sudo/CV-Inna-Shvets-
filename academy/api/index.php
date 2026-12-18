@@ -246,7 +246,7 @@ if ($action === 'events') {
     $up = q('SELECT * FROM events WHERE starts_at > ? ORDER BY starts_at', [gmdate('Y-m-d H:i:s', time() - 3 * 3600)])->fetchAll();
     $past = q('SELECT * FROM events WHERE starts_at <= ? ORDER BY starts_at DESC LIMIT 10', [gmdate('Y-m-d H:i:s', time() - 3 * 3600)])->fetchAll();
     $row = function ($e) use ($u) {
-        return event_row($e, (int)$u['id']);
+        return event_row($e, (int)$u['id'], $u['role'] === 'admin');
     };
     json_out(['upcoming' => array_map($row, $up), 'past' => array_map($row, $past),
               'telegram' => ['bot' => setting('tg_bot'), 'linked' => tg_chat_of((int)$u['id']) !== null]]);
@@ -1120,12 +1120,36 @@ switch ($action) {
             $id = (int)db()->lastInsertId();
         }
         $sent = 0;
+        $noLink = false;
         if (!empty(input()['announce'])) {
             $e = q('SELECT * FROM events WHERE id = ?', [$id])->fetch();
-            $sent = tg_broadcast(event_text($e, '📣 <b>' . (empty(input()['id']) ? 'Новое мероприятие в ВИВААКАДЕМИИ' : 'Мероприятие в ВИВААКАДЕМИИ') . '</b>')
-                . "\n\n" . 'Записаться: ' . site_url() . '#/events');
+            $regsOnly = (input()['audience'] ?? '') === 'regs';
+            $text = event_text($e, '📣 <b>' . (empty(input()['id']) ? 'Новое мероприятие в ВИВААКАДЕМИИ' : 'Мероприятие в ВИВААКАДЕМИИ') . '</b>');
+            $note = str_in('note', 1000);
+            if ($note !== '') {
+                $text .= "\n\n" . '💬 ' . h($note);
+            }
+            if (!empty(input()['withLink'])) {
+                if ($e['link'] !== '') {
+                    $text .= "\n\n" . '🔗 Ссылка для подключения: ' . h($e['link']);
+                } else {
+                    $noLink = true;
+                }
+            }
+            $text .= "\n\n" . ($regsOnly ? 'Афиша: ' : 'Записаться: ') . site_url() . '#/events';
+            if ($regsOnly) {
+                foreach (q('SELECT t.chat_id FROM event_regs r JOIN tg_links t ON t.user_id = r.user_id JOIN users u ON u.id = r.user_id
+                            WHERE r.event_id = ? AND t.chat_id IS NOT NULL AND u.active = 1', [$id])->fetchAll() as $r) {
+                    if (tg_send((string)$r['chat_id'], $text)) {
+                        $sent++;
+                    }
+                    usleep(40000);
+                }
+            } else {
+                $sent = tg_broadcast($text);
+            }
         }
-        json_out(['ok' => true, 'sent' => $sent]);
+        json_out(['ok' => true, 'sent' => $sent, 'noLink' => $noLink]);
 
     case 'admin_event_delete':
         require_admin();
