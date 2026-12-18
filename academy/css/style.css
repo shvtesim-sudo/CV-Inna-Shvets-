@@ -1649,3 +1649,5 @@ a.stat:hover { border-color: var(--primary); }
 .vis-list li { margin: 2px 0; break-inside: avoid; }
 .vis-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .vis-head h2 { margin: 0; }
+.ev-send { border: 0; padding: 0; margin: 4px 0 0; min-width: 0; }
+.ev-send .check { margin-bottom: 10px; }
