@@ -2718,7 +2718,8 @@
               </form>
             </details>`}
             <p class="muted small">Логин: <b>${esc(user.login)}</b></p>
-            <div class="tg-panel" id="tg-panel"></div>`
+            <div class="tg-panel" id="tg-panel"></div>
+            <button class="btn btn--ghost btn--sm btn--block prof-logout" type="button">Выйти из аккаунта</button>`
       : '<button class="btn btn--ghost btn--sm btn--block" id="reset" style="margin-top:12px">Сбросить прогресс</button>';
     return `
       ${demoBanner()}
@@ -2743,7 +2744,8 @@
               <div><dt>Логин</dt><dd>${esc(user.login)}</dd></div>
             </dl>
             <p class="muted small">${user.role === 'admin' ? 'Свои данные и пароль администратор меняет в кабинете руководителя: найдите себя в списке и нажмите «Изменить».' : 'Данные меняет руководитель. Если что-то указано неверно — сообщите Анне Гольше. Сохраните пароль: новый без необходимости не выдаётся.'}</p>
-            <div class="tg-panel" id="tg-panel"></div>` : `
+            <div class="tg-panel" id="tg-panel"></div>
+            <button class="btn btn--ghost btn--sm btn--block prof-logout" type="button">Выйти из аккаунта</button>` : `
             <form id="name-form">
               <div class="field">
                 <label for="name">Имя и фамилия для сертификата</label>
@@ -5357,6 +5359,7 @@
     }
   });
 
+  document.addEventListener('click', (e) => { if (e.target.closest('.prof-logout')) document.querySelector('.nav-logout').click(); });
   document.querySelector('.nav-logout').addEventListener('click', async () => {
     try {
       const r = await call('logout', {});
