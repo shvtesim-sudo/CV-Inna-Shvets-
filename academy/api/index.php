@@ -626,7 +626,7 @@ switch ($action) {
                                  'linked' => (int)q('SELECT COUNT(*) FROM tg_links WHERE chat_id IS NOT NULL')->fetchColumn()],
                   'converter' => $viewer['role'] === 'admin' && setting('gh_token') !== '',
                   'headsFix' => $viewer['role'] !== 'demo' ? setting('heads_fix_2026_12') : '',
-                  'consFix' => $viewer['role'] !== 'demo' ? setting('cons_fix_2026_12') : '']);
+                  'consFix' => $viewer['role'] !== 'demo' ? (setting('cons_fix_2026_12b') ?: setting('cons_fix_2026_12')) : '']);
 
     case 'admin_user_save':
         $me = require_admin();
