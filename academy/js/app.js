@@ -367,8 +367,8 @@
           <h1>Вход в личный кабинет</h1>
           <p class="muted">Логин и пароль выдаёт Анна Гольша. Сохраните их: новый пароль без необходимости не выдаётся.</p>
           <form id="login-form" novalidate>
-            <div class="field"><label for="login">Логин</label><input id="login" name="login" autocomplete="username" required></div>
-            <div class="field"><label for="password">Пароль</label><input id="password" name="password" type="password" autocomplete="current-password" required></div>
+            <div class="field"><label for="login">Логин</label><input id="login" name="login" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></div>
+            <div class="field"><label for="password">Пароль</label><input id="password" name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required></div>
             <div class="form-msg"></div>
             <button class="btn btn--primary btn--block">Войти</button>
           </form>

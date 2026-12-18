@@ -412,8 +412,12 @@ switch ($action) {
         if ($tries >= 10) {
             fail(429, 'too_many', 'Слишком много попыток. Подождите 15 минут.');
         }
-        $u = q('SELECT * FROM users WHERE login = ?', [mb_strtolower(str_in('login'))])->fetch();
-        if (!$u || !$u['active'] || !password_verify((string)(input()['password'] ?? ''), $u['password_hash'])) {
+        $u = q('SELECT * FROM users WHERE login = ?', [mb_strtolower(edge_trim(str_in('login')))])->fetch();
+        // Пароль часто копируют из сообщения вместе с пробелами/невидимыми символами по краям — их не считаем
+        $pw = (string)(input()['password'] ?? '');
+        $pwTrim = edge_trim($pw);
+        $okPw = $u && (password_verify($pw, $u['password_hash']) || ($pwTrim !== $pw && $pwTrim !== '' && password_verify($pwTrim, $u['password_hash'])));
+        if (!$u || !$u['active'] || !$okPw) {
             q('INSERT INTO login_attempts (ip, at) VALUES (?, ?)', [client_ip(), now()]);
             fail(401, 'bad_credentials', 'Неверный логин или пароль.');
         }

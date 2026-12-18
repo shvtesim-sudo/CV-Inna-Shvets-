@@ -640,6 +640,12 @@ function input(): array
     return $data;
 }
 
+// Убирает по краям пробелы, неразрывные пробелы и невидимые символы (часто прилетают при копировании из мессенджеров)
+function edge_trim(string $s): string
+{
+    return (string)preg_replace('/^[\s\x{00A0}\x{200B}-\x{200D}\x{2060}\x{FEFF}]+|[\s\x{00A0}\x{200B}-\x{200D}\x{2060}\x{FEFF}]+$/u', '', $s);
+}
+
 function str_in(string $key, int $max = 120): string
 {
     $v = input()[$key] ?? '';
