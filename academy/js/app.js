@@ -1505,7 +1505,7 @@
       <div class="wrap">
         <div class="crumbs"><a href="#/">Главная</a> / Рейтинги</div>
         <div class="section__head"><div><h1 style="margin:0">Рейтинги</h1>
-          <p>Обучение — по результатам тестов. Рейтинг продаж и аптеки — по выполнению плана акций, который выставляет руководство; данные обновляются два раза в месяц.</p></div>
+          <p>Обучение — по результатам тестов. «Выполнение плана» и «Аптеки» — по выполнению плана акций, который выставляет руководство; данные обновляются два раза в месяц.</p></div>
           ${isAdmin() ? '<button class="btn btn--primary btn--sm" data-admin="sales">+ Загрузить продажи</button>' : ''}</div>
         <div id="sales-body"><p class="muted">Загружаем рейтинг…</p></div>
       </div>`;
@@ -1707,7 +1707,7 @@
       <section class="panel" style="margin-top:18px">
         <div class="section__head"><h2 style="margin:0">Все аптеки</h2>
           <div class="btn-row">${r.viewer ? '<button class="btn btn--ghost btn--sm" data-sales-csv="pharm">Скачать в Excel</button>' : ''}${isAdmin() ? `<button class="btn btn--ghost btn--sm" data-sales-delete="${r.period.id}">Удалить период</button>` : ''}</div></div>
-        <div class="table-scroll"><table class="sales-table"><tr><th>Место</th><th>Аптека</th><th>${r.period.kind === 'plan' ? 'Сотрудников' : 'Фарм.'}</th><th>План, уп.</th><th>Факт, уп.</th><th>По количеству</th><th>Итог</th></tr>
+        <div class="table-scroll"><table class="sales-table"><tr><th>Место</th><th>Аптека</th><th>${r.period.kind === 'plan' ? 'Специалистов' : 'Фарм.'}</th><th>План, уп.</th><th>Факт, уп.</th><th>По количеству</th><th>Итог</th></tr>
           ${ph.map((x) => `<tr class="${x.isMine ? 'is-me' : ''}"><td>${x.place}</td><td>${esc(x.short)}<small class="muted"> ${esc(x.address)}</small></td><td>${fmtNum(x.pharmacists)}</td><td>${fmtNum(x.plan)}</td><td>${fmtNum(x.fact)}</td><td>${pct1(x.pctQty)}</td><td><b>${pct1(x.pctAvg)}</b></td></tr>`).join('')}</table></div>
       </section>`;
   }
@@ -1719,11 +1719,11 @@
     const me = S.me;
     const myGroups = me ? me.groups.slice().sort((a, b) => (a.pct ?? 9) - (b.pct ?? 9)) : [];
     box.innerHTML = `
-      <p class="muted small">Период: <b>${esc(r.period.title)}</b> · сотрудников: ${S.total} · товарных групп: ${r.groupsCount}.
+      <p class="muted small">Период: <b>${esc(r.period.title)}</b> · специалистов: ${S.total} · товарных групп: ${r.groupsCount}.
         Рейтинг — по итоговому проценту выполнения личного плана: среднее по товарным группам (каждая засчитывается не больше чем на 100%).</p>
       <div class="sales-grid">
         <section class="panel">
-          <h2>Топ-10 по продажам</h2>
+          <h2>Лидеры по выполнению плана</h2>
           <ol class="top-list">${S.top.map((x) => `
             <li class="${x.isMe ? 'is-me' : ''}">
               <span class="top-place" aria-label="${x.place} место">${medal[x.place - 1] || x.place}</span>
@@ -1748,7 +1748,7 @@
         </section>
       </div>
       ${S.all ? `<section class="panel" style="margin-top:18px">
-        <div class="section__head"><h2 style="margin:0">Рейтинг продаж: все сотрудники</h2>
+        <div class="section__head"><h2 style="margin:0">Все специалисты</h2>
           <div class="btn-row"><button class="btn btn--ghost btn--sm" data-sales-csv="sellers">Скачать в Excel</button>${isAdmin() ? `<button class="btn btn--ghost btn--sm" data-sales-delete="${r.period.id}">Удалить период</button>` : ''}</div></div>
         <div class="table-scroll"><table class="sales-table"><tr><th>Место</th><th>Сотрудник</th><th>Аптека</th><th>План, уп.</th><th>Факт, уп.</th><th>По количеству</th><th>Итог</th></tr>
         ${S.all.map((x) => `<tr class="${x.isMe ? 'is-me' : ''}"><td>${x.place}</td><td>${esc(x.name)}${x.linked === false ? ' <span class="badge badge--warn" title="Не найден среди сотрудников Академии — не увидит свои продажи в кабинете">не найден</span>' : ''}</td><td>${esc(x.branch)}</td><td>${fmtNum(x.plan)}</td><td>${fmtNum(x.fact)}</td><td>${pct1(x.pctQty)}</td><td><b>${pct1(x.pctAvg)}</b></td></tr>`).join('')}</table></div>
@@ -1771,19 +1771,19 @@
           <ol class="top-list">${list.slice(0, 10).map((x) => `
             <li class="${x.isMine ? 'is-me' : ''}">
               <span class="top-place" aria-label="${x.place} место">${medal[x.place - 1] || x.place}</span>
-              <span class="grow"><b>${esc(x.name)}</b>${x.isMine ? ' <span class="badge badge--done">ваша аптека</span>' : ''}<small>${x.people} ${plural(x.people, 'сотрудник', 'сотрудника', 'сотрудников')}</small></span>
+              <span class="grow"><b>${esc(x.name)}</b>${x.isMine ? ' <span class="badge badge--done">ваша аптека</span>' : ''}<small>${x.people} ${plural(x.people, 'специалист', 'специалиста', 'специалистов')}</small></span>
               <span class="top-points"><b>${fmtNum(metric === 'amount' ? x.amount : x.qty)}</b><small>${metric === 'amount' ? 'руб.' : 'шт.'}</small></span>
             </li>`).join('')}</ol>
         </section>
         <section class="panel">
           <h2>Моя аптека</h2>
-          ${mine ? `<p class="sales-me"><span class="sales-me__place">${mine.place}</span><span><b>${esc(mine.name)}</b> — место из ${list.length}<small>${val(mine)} · ${mine.people} ${plural(mine.people, 'сотрудник', 'сотрудника', 'сотрудников')}</small></span></p>`
+          ${mine ? `<p class="sales-me"><span class="sales-me__place">${mine.place}</span><span><b>${esc(mine.name)}</b> — место из ${list.length}<small>${val(mine)} · ${mine.people} ${plural(mine.people, 'специалист', 'специалиста', 'специалистов')}</small></span></p>`
             : `<p class="muted">${r.myBranch ? `Аптеки «${esc(r.myBranch)}» нет в этом периоде.` : 'В вашем профиле не указана аптека.'}</p>`}
         </section>
       </div>
       <section class="panel" style="margin-top:18px">
         <div class="section__head"><h2 style="margin:0">Все аптеки</h2>${r.viewer ? '<button class="btn btn--ghost btn--sm" data-sales-csv="pharmsum">Скачать в Excel</button>' : ''}</div>
-        <div class="table-scroll"><table class="sales-table"><tr><th>Место</th><th>Аптека</th><th>Сотрудников</th><th>Шт.</th><th>Сумма, руб.</th></tr>
+        <div class="table-scroll"><table class="sales-table"><tr><th>Место</th><th>Аптека</th><th>Специалистов</th><th>Шт.</th><th>Сумма, руб.</th></tr>
           ${list.map((x) => `<tr class="${x.isMine ? 'is-me' : ''}"><td>${x.place}</td><td>${esc(x.name)}</td><td>${x.people}</td><td>${fmtNum(x.qty)}</td><td>${fmtNum(x.amount)}</td></tr>`).join('')}</table></div>
       </section>`;
   }
@@ -1796,7 +1796,7 @@
       <p class="muted small">Период: <b>${esc(r.period.title)}</b> · участников: ${r.total} · рейтинг по ${metric === 'amount' ? 'сумме продаж' : 'количеству проданных упаковок'}</p>
       <div class="sales-grid">
         <section class="panel">
-          <h2>Топ-10 по продажам</h2>
+          <h2>Лидеры по выполнению плана</h2>
           ${r.top.length ? salesTopHtml(r) : '<p class="muted">Нет данных.</p>'}
           ${me && !r.top.some((x) => x.isMe) ? `<p class="top-me">Ваше место: <b>${me.place}</b> из ${r.total} · ${salesVal(me, metric)}</p>` : ''}
         </section>
@@ -1819,7 +1819,7 @@
       </section>` : ''}`;
   }
 
-  const SALES_TABS = [['study', 'Обучение'], ['sellers', 'Рейтинг продаж'], ['pharm', 'Аптеки']];
+  const SALES_TABS = [['study', 'Обучение'], ['sellers', 'Выполнение плана'], ['pharm', 'Аптеки']];
   function renderSales() {
     const box = document.getElementById('sales-body');
     const r = sales.data;
@@ -1838,7 +1838,7 @@
       return;
     }
     if (!r.period) {
-      sub.innerHTML = `<div class="empty">Рейтинг продаж пока не загружен.${isAdmin() ? ' Нажмите «+ Загрузить продажи» и выберите Excel-файл от руководства.' : ' Он появится, когда руководство подведёт итоги акций.'}</div>`;
+      sub.innerHTML = `<div class="empty">Итоги выполнения плана пока не загружены.${isAdmin() ? ' Нажмите «+ Загрузить продажи» и выберите Excel-файл от руководства.' : ' Он появится, когда руководство подведёт итоги акций.'}</div>`;
       return;
     }
     if (tab === 'pharm') {
@@ -1847,7 +1847,7 @@
     }
     if (kind === 'plan') renderPlanSellers(sub, r);
     else if (kind === 'people') renderPeopleSales(sub, r);
-    else sub.innerHTML = `<div class="empty">За период «${esc(r.period.title)}» руководство прислало данные только по аптекам — смотрите вкладку «Аптеки». Рейтинг продаж по сотрудникам появится, когда загрузят файл с ФИО сотрудников.</div>`;
+    else sub.innerHTML = `<div class="empty">За период «${esc(r.period.title)}» руководство прислало данные только по аптекам — смотрите вкладку «Аптеки». Рейтинг специалистов по выполнению плана появится, когда загрузят файл с ФИО сотрудников.</div>`;
   }
 
   // Мои продажи — блок в личном кабинете
@@ -1862,13 +1862,13 @@
       let phHtml = '';
       if (kind === 'plan' && r.sellers) {
         const me = r.sellers.me;
-        meHtml = me ? `<p class="sales-me"><span class="sales-me__place">${me.place}</span><span>место из ${r.sellers.total} в рейтинге продаж<small>итоговый процент ${pct1(me.pctAvg)} · по количеству ${pct1(me.pctQty)} · ${fmtNum(me.fact)} из ${fmtNum(me.plan)} уп.</small></span></p>
+        meHtml = me ? `<p class="sales-me"><span class="sales-me__place">${me.place}</span><span>место из ${r.sellers.total} по выполнению плана<small>итоговый процент ${pct1(me.pctAvg)} · по количеству ${pct1(me.pctQty)} · ${fmtNum(me.fact)} из ${fmtNum(me.plan)} уп.</small></span></p>
           <ul class="sales-promos">${me.groups.slice().sort((a, b) => (a.pct ?? 9) - (b.pct ?? 9)).slice(0, 5).map((g) => `<li><span>${esc(g.name)}<small>${fmtNum(g.fact)} из ${fmtNum(g.plan)} уп.</small></span><b class="pct-${pctCls(g.pct)}">${pct1(g.pct)}</b></li>`).join('')}</ul>
           <p class="muted small">Выше — группы, где план выполнен меньше всего.</p>`
           : '<p class="muted small">В отчёте за этот период вас нет — сообщите руководителю, если ФИО указаны иначе, чем в отчёте.</p>';
       } else if (kind === 'people') {
         const me = r.me;
-        meHtml = me ? `<p class="sales-me"><span class="sales-me__place">${me.place}</span><span>место из ${r.total} в рейтинге продаж<small>${salesVal(me, r.period.metric)}</small></span></p>
+        meHtml = me ? `<p class="sales-me"><span class="sales-me__place">${me.place}</span><span>место из ${r.total} по выполнению плана<small>${salesVal(me, r.period.metric)}</small></span></p>
           <ul class="sales-promos">${me.promos.slice(0, 6).map((p) => `<li><span>${esc(p.promo)}</span><b>${salesVal(p, r.period.metric)}</b></li>`).join('')}</ul>`
           : '<p class="muted small">В отчёте за этот период ваших продаж нет.</p>';
       }
@@ -3129,7 +3129,7 @@
 
     // Продажи
     const sl = own.sales;
-    const salesHtml = !sl ? '<p class="muted small">Загружаем…</p>' : !sl.period ? '<p class="muted small">Рейтинг продаж ещё не загружен.</p>'
+    const salesHtml = !sl ? '<p class="muted small">Загружаем…</p>' : !sl.period ? '<p class="muted small">Итоги выполнения плана ещё не загружен.</p>'
       : sl.period.kind && sl.pharmacies && sl.pharmacies.length ? `<p class="small">Период: <b>${esc(sl.period.title)}</b></p>
         <ol class="owner-list">${sl.pharmacies.slice(0, 5).map((x) => `<li><span>${esc(x.short || x.name || '')}</span><b>${typeof x.pctAvg === 'number' ? (Math.round(x.pctAvg * 10) / 10).toLocaleString('ru-RU') + '%' : ''}</b></li>`).join('')}</ol>
         ${sl.pharmacies.length > 5 ? `<p class="small muted">Последнее место: ${esc(sl.pharmacies[sl.pharmacies.length - 1].short || '')} — ${(Math.round(sl.pharmacies[sl.pharmacies.length - 1].pctAvg * 10) / 10).toLocaleString('ru-RU')}%</p>` : ''}`
@@ -4904,8 +4904,8 @@
       const lost = all.filter((x) => x.linked === false).length;
       try {
         await downloadXlsx(`viva-academy-prodavcy-${translit(r.period.title).slice(0, 40)}.xlsx`, {
-          title: `Рейтинг продаж · ${r.period.title}`,
-          subtitle: `Сотрудников: ${all.length}${lost ? ` · не найдены в Академии: ${lost} (выделены цветом — ФИО в файле не совпало с ФИО в Академии, продажи в личном кабинете они не видят)` : ' · все найдены в Академии'}`,
+          title: `Выполнение плана · ${r.period.title}`,
+          subtitle: `Специалистов: ${all.length}${lost ? ` · не найдены в Академии: ${lost} (выделены цветом — ФИО в файле не совпало с ФИО в Академии, продажи в личном кабинете они не видят)` : ' · все найдены в Академии'}`,
           head: ['Место', 'Сотрудник', 'Отметка', 'Аптека', 'План, уп.', 'Факт, уп.', '% по количеству', 'Итоговый %', 'Выполнено групп'],
           rows: all.map((x) => [x.place, x.name, x.linked === false ? 'не найден' : '', x.branch, x.plan, x.fact, pct1(x.pctQty), pct1(x.pctAvg), x.done]),
           mark: all.map((x) => x.linked === false),
@@ -4942,7 +4942,7 @@
       return;
     }
     if (t.dataset.salesDelete) {
-      if (!confirm(`Удалить рейтинг продаж за «${sales.data.period.title}»?`)) return;
+      if (!confirm(`Удалить итоги выполнения плана за «${sales.data.period.title}»?`)) return;
       try { await call('admin_sales_delete', { id: Number(t.dataset.salesDelete) }); toast('Период удалён'); await loadSales(0); } catch (err) { toast(err.message); }
       return;
     }
@@ -5230,11 +5230,11 @@
       if (formId === 'sales-form' && modal.sales && modal.sales.pharm && modal.sales.pharm.people) {
         const { people, groups } = modal.sales.pharm;
         const r = await call('admin_sales_import', { title: f.title.value.trim(), report: { people, groups }, replace: !!f.replace.checked, announce: !!f.announce.checked });
-        modal.innerHTML = `<div class="modal__body"><h2>Рейтинг продаж загружен</h2>
+        modal.innerHTML = `<div class="modal__body"><h2>Итоги выполнения плана загружены</h2>
           <p>Сотрудников: <b>${r.people}</b>, найдено в Академии: <b>${r.matched}</b>. Товарных групп: <b>${r.groups}</b>. Аптек в рейтинге: <b>${r.pharmacies}</b>.</p>
           ${r.unmatchedCount ? `<p class="note">Не найдены среди сотрудников: <b>${r.unmatchedCount}</b>. Они есть в рейтинге, но не увидят свои продажи в личном кабинете. Проверьте, совпадают ли ФИО в файле и в Академии.</p>
             <details><summary>Кто не найден</summary><ul class="small">${r.unmatched.map((n) => `<li>${esc(n)}</li>`).join('')}</ul></details>` : '<p class="muted small">Все сотрудники из файла найдены.</p>'}
-          ${r.noBranch ? `<p class="note">У ${r.noBranch} ${plural(r.noBranch, 'сотрудника', 'сотрудников', 'сотрудников')} не удалось определить аптеку — они есть в рейтинге продаж, но не входят в рейтинг аптек.</p>` : ''}
+          ${r.noBranch ? `<p class="note">У ${r.noBranch} ${plural(r.noBranch, 'сотрудника', 'сотрудников', 'сотрудников')} не удалось определить аптеку — они есть в рейтинге по выполнению плана, но не входят в рейтинг аптек.</p>` : ''}
           <div class="btn-row" style="margin-top:16px"><a class="btn btn--primary" href="#/sales" data-close>Открыть рейтинг</a><button class="btn btn--ghost" data-close>Закрыть</button></div></div>`;
         if (location.hash.startsWith('#/sales')) loadSales(r.id);
         return;
@@ -5442,7 +5442,7 @@
     { t: "Справочник МНН", x: "Введите действующее вещество или название препарата — покажем, что о нём сказано в курсах, какие препараты есть в каталоге Вивафарм, и откроем инструкцию. Во второй вкладке — проверка взаимодействий." },
     { t: "Афиша: записывайтесь на мероприятия", x: "Все тренинги, вебинары и встречи анонсируются в «Афише». Увидели анонс — нажмите «Записаться». Записались, но не сможете прийти — нажмите «Отменить запись» и обязательно сообщите Анне Гольше." },
     { t: "Подключите Telegram-бот", x: "Бот сразу сообщит о новом мероприятии, напомнит о записи накануне и перед началом, расскажет о новых курсах, материалах и итогах рейтингов. Личный кабинет → «Подключить Telegram» → в боте «Старт»." },
-    { t: "Рейтинги", x: "Три вкладки: «Обучение» — по результатам тестов, «Рейтинг продаж» и «Аптеки» — по выполнению плана акций. Рейтинг продаж обновляется два раза в месяц." },
+    { t: "Рейтинги", x: "Три вкладки: «Обучение» — по результатам тестов, «Выполнение плана» и «Аптеки» — по выполнению плана акций. Рейтинг продаж обновляется два раза в месяц." },
     { t: "Личный кабинет", x: "Ваш прогресс, сертификаты, продажи по акциям и Telegram. Проверьте ФИО и аптеку (например, «Аптека №7»): по ним заведующая видит ваши результаты, а сайт находит ваши продажи. Что-то неверно — сообщите Анне Гольше." },
     { t: "На телефоне и помощь", x: "Сайт можно установить на телефон как приложение — подсказка есть на главной. Инструкция всегда под кнопкой «?» в правом нижнем углу и в меню «Инструкция». Успешного обучения!" },
   ];
@@ -5470,7 +5470,7 @@
     { t: "Мероприятия и записи", x: "В «Афише» — «+ Мероприятие»: тема, спикер, дата, место или ссылка, число мест. Кто записался — видно в кабинете; список выгружается в Excel для печати." },
     { t: "Материалы", x: "«+ Загрузить презентацию»: PDF, PowerPoint или видео, либо ссылка на Google Диск или YouTube. PowerPoint сайт сам превращает в PDF, чтобы он открывался на любом телефоне." },
     { t: "Telegram-бот", x: "Подключите бота в кабинете руководителя: токен выдаёт @BotFather. Бот сообщает о новых тестах и мероприятиях и напоминает о записи." },
-    { t: "Рейтинг продаж", x: "«Рейтинги» → «+ Загрузить продажи» и выберите бланк руководства. Сайт сам распознает аптеки или сотрудников, посчитает выполнение плана и покажет, кого не нашёл." },
+    { t: "Выполнение плана", x: "«Рейтинги» → «+ Загрузить продажи» и выберите бланк руководства. Сайт сам распознает аптеки или сотрудников, посчитает выполнение плана и покажет, кого не нашёл." },
     { t: "Отчёты и демо-доступ", x: "«Журнал посещений» — кто и когда заходил на сайт, сколько времени провёл, кто не заходил ни разу (по аптекам, с выгрузкой в Excel). «Выгрузить в Excel» — полный отчёт по сотрудникам. Внизу кабинета — отчёт за квартал. Чтобы показать сайт посторонним, создайте пользователя с ролью «Демо»: ФИО скрыты, изменить ничего нельзя." },
     { t: "Где найти инструкции", x: "Три инструкции — для фармацевтов, для заведующих и для руководства — в меню «Инструкция», у каждой есть видео. Отправьте сотрудникам и заведующим их видео: так они быстрее освоятся." }
   ];
