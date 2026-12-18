@@ -1299,6 +1299,8 @@
       description: 'Шпаргалка на 2 страницы: ассортимент, тип кожи, возраст, действие, основной и трендовые компоненты, срок годности и цвет упаковки линий Hyaluronic, Collagen, Vitamin, Pure, Moisture, Thermal, Sun, пантенол, Fresh, Strong Hair.' },
     { id: 's-818-rukovodstvo', file: 'catalogs/818-rukovodstvo-po-prodazham.pdf', type: 'pdf', title: '8.1.8 Beauty Formula — практическое руководство по аптечным продажам', brand: '8.1.8 Beauty Formula', category: 'beauty', size: 3841895, added: Date.UTC(2026, 11, 15, 12),
       description: '30 слайдов: концепция 8.1.8, алгоритм консультации из 5 шагов, скрипты и работа с возражениями по линиям Hyaluronic, Collagen, Vitamin, Pure, Moisture, Anti Pigment, Sun, Panthenol; допродажа к лекарствам (ретиноиды, антигистаминные, капли для глаз), сводная матрица подбора, 5 практических кейсов, памятка первостольника. Поправки к слайдам — в 6-м уроке курса «8.1.8 Beauty Formula».' },
+    { id: 's-bioderma-prezentaciya', file: 'catalogs/bioderma-prezentaciya.pdf', type: 'pdf', title: 'Bioderma — итоговая презентация для фармацевтов', brand: 'Bioderma', category: 'beauty', size: 6193284, added: Date.UTC(2026, 11, 18, 12),
+      description: '83 слайда: Atoderm, Sensibio, Sébium, Hydrabio, Cicabio, Pigmentbio, Photoderm, ABCDerm и Nodé — вопросы покупателю, карты гамм, алгоритмы «за 30 секунд», шпаргалки и красные флаги. Разобрана в пяти курсах раздела Bioderma.' },
     { id: 's-revyline-posobie', file: 'catalogs/revyline-posobie-irrigatory-i-shchetki.pdf', type: 'pdf', title: 'Revyline — практическое пособие: ирригаторы и электрические щётки', brand: 'Revyline', category: 'oral', size: 227706, added: Date.UTC(2026, 11, 15, 14),
       description: '34 страницы: консультация и границы рекомендаций, первый запуск ирригатора, указатель и карточки 24 ирригаторов и 23 щёток (особенности, первый запуск, что уточнить), техника чистки, насадки и частые вопросы, практикум у первого стола, самопроверка с ответами. Модели в указателе кликабельны.' },
     { id: 's-revyline-irrigatory', file: 'catalogs/revyline-irrigatory-prezentaciya.pdf', type: 'pdf', title: 'Ирригаторы Revyline — презентация для первого стола', brand: 'Revyline', category: 'oral', size: 4942951, added: Date.UTC(2026, 11, 15, 14),
@@ -1503,7 +1505,7 @@
       <div class="wrap">
         <div class="crumbs"><a href="#/">Главная</a> / Рейтинги</div>
         <div class="section__head"><div><h1 style="margin:0">Рейтинги</h1>
-          <p>Обучение — по результатам тестов. Продавцы и аптеки — по выполнению плана акций, который выставляет руководство; данные обновляются два раза в месяц.</p></div>
+          <p>Обучение — по результатам тестов. Рейтинг продаж и аптеки — по выполнению плана акций, который выставляет руководство; данные обновляются два раза в месяц.</p></div>
           ${isAdmin() ? '<button class="btn btn--primary btn--sm" data-admin="sales">+ Загрузить продажи</button>' : ''}</div>
         <div id="sales-body"><p class="muted">Загружаем рейтинг…</p></div>
       </div>`;
@@ -1705,7 +1707,7 @@
       <section class="panel" style="margin-top:18px">
         <div class="section__head"><h2 style="margin:0">Все аптеки</h2>
           <div class="btn-row">${r.viewer ? '<button class="btn btn--ghost btn--sm" data-sales-csv="pharm">Скачать в Excel</button>' : ''}${isAdmin() ? `<button class="btn btn--ghost btn--sm" data-sales-delete="${r.period.id}">Удалить период</button>` : ''}</div></div>
-        <div class="table-scroll"><table class="sales-table"><tr><th>Место</th><th>Аптека</th><th>${r.period.kind === 'plan' ? 'Продавцов' : 'Фарм.'}</th><th>План, уп.</th><th>Факт, уп.</th><th>По количеству</th><th>Итог</th></tr>
+        <div class="table-scroll"><table class="sales-table"><tr><th>Место</th><th>Аптека</th><th>${r.period.kind === 'plan' ? 'Сотрудников' : 'Фарм.'}</th><th>План, уп.</th><th>Факт, уп.</th><th>По количеству</th><th>Итог</th></tr>
           ${ph.map((x) => `<tr class="${x.isMine ? 'is-me' : ''}"><td>${x.place}</td><td>${esc(x.short)}<small class="muted"> ${esc(x.address)}</small></td><td>${fmtNum(x.pharmacists)}</td><td>${fmtNum(x.plan)}</td><td>${fmtNum(x.fact)}</td><td>${pct1(x.pctQty)}</td><td><b>${pct1(x.pctAvg)}</b></td></tr>`).join('')}</table></div>
       </section>`;
   }
@@ -1717,11 +1719,11 @@
     const me = S.me;
     const myGroups = me ? me.groups.slice().sort((a, b) => (a.pct ?? 9) - (b.pct ?? 9)) : [];
     box.innerHTML = `
-      <p class="muted small">Период: <b>${esc(r.period.title)}</b> · продавцов: ${S.total} · товарных групп: ${r.groupsCount}.
+      <p class="muted small">Период: <b>${esc(r.period.title)}</b> · сотрудников: ${S.total} · товарных групп: ${r.groupsCount}.
         Рейтинг — по итоговому проценту выполнения личного плана: среднее по товарным группам (каждая засчитывается не больше чем на 100%).</p>
       <div class="sales-grid">
         <section class="panel">
-          <h2>Топ-10 продавцов</h2>
+          <h2>Топ-10 по продажам</h2>
           <ol class="top-list">${S.top.map((x) => `
             <li class="${x.isMe ? 'is-me' : ''}">
               <span class="top-place" aria-label="${x.place} место">${medal[x.place - 1] || x.place}</span>
@@ -1746,7 +1748,7 @@
         </section>
       </div>
       ${S.all ? `<section class="panel" style="margin-top:18px">
-        <div class="section__head"><h2 style="margin:0">Все продавцы</h2>
+        <div class="section__head"><h2 style="margin:0">Рейтинг продаж: все сотрудники</h2>
           <div class="btn-row"><button class="btn btn--ghost btn--sm" data-sales-csv="sellers">Скачать в Excel</button>${isAdmin() ? `<button class="btn btn--ghost btn--sm" data-sales-delete="${r.period.id}">Удалить период</button>` : ''}</div></div>
         <div class="table-scroll"><table class="sales-table"><tr><th>Место</th><th>Сотрудник</th><th>Аптека</th><th>План, уп.</th><th>Факт, уп.</th><th>По количеству</th><th>Итог</th></tr>
         ${S.all.map((x) => `<tr class="${x.isMe ? 'is-me' : ''}"><td>${x.place}</td><td>${esc(x.name)}${x.linked === false ? ' <span class="badge badge--warn" title="Не найден среди сотрудников Академии — не увидит свои продажи в кабинете">не найден</span>' : ''}</td><td>${esc(x.branch)}</td><td>${fmtNum(x.plan)}</td><td>${fmtNum(x.fact)}</td><td>${pct1(x.pctQty)}</td><td><b>${pct1(x.pctAvg)}</b></td></tr>`).join('')}</table></div>
@@ -1769,19 +1771,19 @@
           <ol class="top-list">${list.slice(0, 10).map((x) => `
             <li class="${x.isMine ? 'is-me' : ''}">
               <span class="top-place" aria-label="${x.place} место">${medal[x.place - 1] || x.place}</span>
-              <span class="grow"><b>${esc(x.name)}</b>${x.isMine ? ' <span class="badge badge--done">ваша аптека</span>' : ''}<small>${x.people} ${plural(x.people, 'продавец', 'продавца', 'продавцов')}</small></span>
+              <span class="grow"><b>${esc(x.name)}</b>${x.isMine ? ' <span class="badge badge--done">ваша аптека</span>' : ''}<small>${x.people} ${plural(x.people, 'сотрудник', 'сотрудника', 'сотрудников')}</small></span>
               <span class="top-points"><b>${fmtNum(metric === 'amount' ? x.amount : x.qty)}</b><small>${metric === 'amount' ? 'руб.' : 'шт.'}</small></span>
             </li>`).join('')}</ol>
         </section>
         <section class="panel">
           <h2>Моя аптека</h2>
-          ${mine ? `<p class="sales-me"><span class="sales-me__place">${mine.place}</span><span><b>${esc(mine.name)}</b> — место из ${list.length}<small>${val(mine)} · ${mine.people} ${plural(mine.people, 'продавец', 'продавца', 'продавцов')}</small></span></p>`
+          ${mine ? `<p class="sales-me"><span class="sales-me__place">${mine.place}</span><span><b>${esc(mine.name)}</b> — место из ${list.length}<small>${val(mine)} · ${mine.people} ${plural(mine.people, 'сотрудник', 'сотрудника', 'сотрудников')}</small></span></p>`
             : `<p class="muted">${r.myBranch ? `Аптеки «${esc(r.myBranch)}» нет в этом периоде.` : 'В вашем профиле не указана аптека.'}</p>`}
         </section>
       </div>
       <section class="panel" style="margin-top:18px">
         <div class="section__head"><h2 style="margin:0">Все аптеки</h2>${r.viewer ? '<button class="btn btn--ghost btn--sm" data-sales-csv="pharmsum">Скачать в Excel</button>' : ''}</div>
-        <div class="table-scroll"><table class="sales-table"><tr><th>Место</th><th>Аптека</th><th>Продавцов</th><th>Шт.</th><th>Сумма, руб.</th></tr>
+        <div class="table-scroll"><table class="sales-table"><tr><th>Место</th><th>Аптека</th><th>Сотрудников</th><th>Шт.</th><th>Сумма, руб.</th></tr>
           ${list.map((x) => `<tr class="${x.isMine ? 'is-me' : ''}"><td>${x.place}</td><td>${esc(x.name)}</td><td>${x.people}</td><td>${fmtNum(x.qty)}</td><td>${fmtNum(x.amount)}</td></tr>`).join('')}</table></div>
       </section>`;
   }
@@ -1794,7 +1796,7 @@
       <p class="muted small">Период: <b>${esc(r.period.title)}</b> · участников: ${r.total} · рейтинг по ${metric === 'amount' ? 'сумме продаж' : 'количеству проданных упаковок'}</p>
       <div class="sales-grid">
         <section class="panel">
-          <h2>Топ-10 продавцов</h2>
+          <h2>Топ-10 по продажам</h2>
           ${r.top.length ? salesTopHtml(r) : '<p class="muted">Нет данных.</p>'}
           ${me && !r.top.some((x) => x.isMe) ? `<p class="top-me">Ваше место: <b>${me.place}</b> из ${r.total} · ${salesVal(me, metric)}</p>` : ''}
         </section>
@@ -1817,7 +1819,7 @@
       </section>` : ''}`;
   }
 
-  const SALES_TABS = [['study', 'Обучение'], ['sellers', 'Продавцы'], ['pharm', 'Аптеки']];
+  const SALES_TABS = [['study', 'Обучение'], ['sellers', 'Рейтинг продаж'], ['pharm', 'Аптеки']];
   function renderSales() {
     const box = document.getElementById('sales-body');
     const r = sales.data;
@@ -1845,7 +1847,7 @@
     }
     if (kind === 'plan') renderPlanSellers(sub, r);
     else if (kind === 'people') renderPeopleSales(sub, r);
-    else sub.innerHTML = `<div class="empty">За период «${esc(r.period.title)}» руководство прислало данные только по аптекам — смотрите вкладку «Аптеки». Рейтинг продавцов появится, когда загрузят файл с ФИО сотрудников.</div>`;
+    else sub.innerHTML = `<div class="empty">За период «${esc(r.period.title)}» руководство прислало данные только по аптекам — смотрите вкладку «Аптеки». Рейтинг продаж по сотрудникам появится, когда загрузят файл с ФИО сотрудников.</div>`;
   }
 
   // Мои продажи — блок в личном кабинете
@@ -1860,13 +1862,13 @@
       let phHtml = '';
       if (kind === 'plan' && r.sellers) {
         const me = r.sellers.me;
-        meHtml = me ? `<p class="sales-me"><span class="sales-me__place">${me.place}</span><span>место из ${r.sellers.total} среди продавцов<small>итоговый процент ${pct1(me.pctAvg)} · по количеству ${pct1(me.pctQty)} · ${fmtNum(me.fact)} из ${fmtNum(me.plan)} уп.</small></span></p>
+        meHtml = me ? `<p class="sales-me"><span class="sales-me__place">${me.place}</span><span>место из ${r.sellers.total} в рейтинге продаж<small>итоговый процент ${pct1(me.pctAvg)} · по количеству ${pct1(me.pctQty)} · ${fmtNum(me.fact)} из ${fmtNum(me.plan)} уп.</small></span></p>
           <ul class="sales-promos">${me.groups.slice().sort((a, b) => (a.pct ?? 9) - (b.pct ?? 9)).slice(0, 5).map((g) => `<li><span>${esc(g.name)}<small>${fmtNum(g.fact)} из ${fmtNum(g.plan)} уп.</small></span><b class="pct-${pctCls(g.pct)}">${pct1(g.pct)}</b></li>`).join('')}</ul>
           <p class="muted small">Выше — группы, где план выполнен меньше всего.</p>`
           : '<p class="muted small">В отчёте за этот период вас нет — сообщите руководителю, если ФИО указаны иначе, чем в отчёте.</p>';
       } else if (kind === 'people') {
         const me = r.me;
-        meHtml = me ? `<p class="sales-me"><span class="sales-me__place">${me.place}</span><span>место из ${r.total} среди продавцов<small>${salesVal(me, r.period.metric)}</small></span></p>
+        meHtml = me ? `<p class="sales-me"><span class="sales-me__place">${me.place}</span><span>место из ${r.total} в рейтинге продаж<small>${salesVal(me, r.period.metric)}</small></span></p>
           <ul class="sales-promos">${me.promos.slice(0, 6).map((p) => `<li><span>${esc(p.promo)}</span><b>${salesVal(p, r.period.metric)}</b></li>`).join('')}</ul>`
           : '<p class="muted small">В отчёте за этот период ваших продаж нет.</p>';
       }
@@ -1965,7 +1967,7 @@
             const phs = new Set(pharm.people.filter((p) => p.branch).map((p) => p.branch.toLowerCase().replace(/\s+/g, ''))).size;
             box.innerHTML = `<div class="note"><b>Распознан бланк по сотрудникам</b> (${esc(pharm.sheet)}): сотрудников — <b>${pharm.people.length}</b>, товарных групп с планом — <b>${pharm.groups.length}</b>, брендов — <b>${brands}</b>.
               ${withB ? `Аптека указана в файле у ${withB} (аптек — ${phs}).` : 'Аптеки в файле не указаны — сайт возьмёт аптеку из профиля сотрудника.'}
-              Сайт посчитает выполнение плана каждого продавца, а рейтинг аптек соберёт из их продаж.</div>
+              Сайт посчитает выполнение плана каждого сотрудника, а рейтинг аптек соберёт из их продаж.</div>
               <details class="small"><summary>Сотрудники из файла</summary><ul>${pharm.people.map((p) => `<li>${esc(p.name)}${p.branch ? ' — ' + esc(p.branch) : ''}</li>`).join('')}</ul></details>
               <details class="small"><summary>Товарные группы и план на 1 фармацевта</summary><ul>${pharm.groups.map((g) => `<li>${esc(g.brand)} · ${esc(g.name)} — ${fmtNum(g.plan1)} уп.</li>`).join('')}</ul></details>`;
             return;
@@ -2183,6 +2185,7 @@
   /* ───────────── Бренд-витрины (Revyline, MIXIT, VOIS, Крейт) ───────────── */
   const RV = window.REVYLINE || { groups: [], items: [] };
   const isRevyline = (c) => c && /^revyline_/.test(c.id);
+  const isBioderma = (c) => c && /^bioderma_/.test(c.id);
   // Полоса фото товаров в уроке: <div class="prod-strip" data-rv="id,id"></div> → карточки из витрины Revyline
   function rvStrips(html) {
     return String(html).replace(/<div class="prod-strip" data-rv="([^"]+)"><\/div>/g, (m, ids) => {
@@ -2233,8 +2236,38 @@
       promoText: 'корсеты, бандажи, стельки, трикотаж',
       star: 'Ходовая',
       foot: '★ Ходовая — модели, с которых удобно начинать подбор. Размер подбирается только по меркам из таблицы производителя; наличие в аптеке сверяйте по остаткам.'
+    },
+    bioderma: {
+      data: window.BIODERMA || { groups: [], items: [] }, name: 'Bioderma', host: 'naos.ru', img: 'brands/bioderma/', theme: ' rv--bioderma',
+      kicker: 'Бренд-раздел · аптечная дерматологическая косметика',
+      intro: 'Девять гамм под девять задач кожи: сухость и атопия, обезвоженность, чувствительность и покраснения, повреждённая кожа, жирная и проблемная кожа, пигментация, солнцезащита, детская кожа и кожа головы. Витрина с фото, пять курсов с тестами, навигатор «вопрос → гамма» и презентация бренда.',
+      hero: ['sensibio-h2o', 'atoderm-intensive-balm', 'cicabio-cream', 'photoderm-ped-spray'], promo: ['sensibio-h2o', 'cicabio-cream', 'photoderm-xdefense'],
+      tests: [['bioderma_dry', 'Atoderm и Hydrabio — сухая и обезвоженная кожа'], ['bioderma_sensitive', 'Sensibio и Cicabio — чувствительная и повреждённая кожа'], ['bioderma_problem', 'Sébium и Pigmentbio — проблемная кожа и пигментация'], ['bioderma_photoderm', 'Photoderm — солнцезащита'], ['bioderma_kids_scalp', 'ABCDerm, Nodé и итоговый навигатор']],
+      pdfs: [['catalogs/bioderma-prezentaciya.pdf', 'Итоговая презентация Bioderma для фармацевтов', '83 слайда: все гаммы, алгоритмы «за 30 секунд» и шпаргалки · PDF']],
+      sell: biodermaGuide,
+      shopTitle: 'Витрина Bioderma: товары с фото',
+      promoText: 'девять гамм от Atoderm до Nodé, навигатор «вопрос → гамма»',
+      star: 'Хит',
+      foot: '★ Хит — бестселлеры и хиты по отметкам сайта naos.ru и базовые продукты гамм по презентации. Объёмы, оттенки и наличие в аптеке сверяйте по остаткам.'
     }
   };
+  /* Навигатор Bioderma «что говорит покупатель → какая гамма» — над витриной */
+  function biodermaGuide() {
+    const g = [
+      ['🧴', 'Atoderm', '«Кожа тела сухая, шелушится, чешется»', 'Есть ли шелушение и зуд, склонность к атопии?', 'bioderma_dry/2'],
+      ['💧', 'Hydrabio', '«Лицо стягивает, тусклое, хотя кожа жирная»', 'Какой тип кожи от природы и как она сейчас?', 'bioderma_dry/5'],
+      ['🌸', 'Sensibio', '«Кожа реагирует на всё, щёки краснеют»', 'Как именно реагирует: жжение, покраснение, шелушение?', 'bioderma_sensitive/1'],
+      ['🩹', 'Cicabio', '«Повредила кожу, щиплет, боюсь следа»', 'Что произошло? Нет ли открытой раны?', 'bioderma_sensitive/4'],
+      ['✨', 'Sébium', '«Блестит, чёрные точки, прыщики»', 'Блеск, высыпания или стянутость? Есть ли лечение?', 'bioderma_problem/1'],
+      ['🎯', 'Pigmentbio', '«После лета появились пятна»', 'Где пятна? Есть ли ежедневный SPF?', 'bioderma_problem/4'],
+      ['☀️', 'Photoderm', '«Нужен SPF»', 'Кому, на какую зону, какая текстура?', 'bioderma_photoderm/1'],
+      ['👶', 'ABCDerm', '«Что-нибудь для малыша»', 'Сколько ребёнку и что нужно: купание или подгузник?', 'bioderma_kids_scalp/1'],
+      ['🧖', 'Nodé', '«Дайте шампунь от перхоти»', 'Есть ли зуд, шелушение, диагноз врача?', 'bioderma_kids_scalp/3']
+    ].map(([i, t, say, ask, l]) => `<article class="rvs-why"><span class="rvs-why__i" aria-hidden="true">${i}</span><h3>${t}</h3><p>${say}<br><b>Спросите:</b> ${ask}</p><p><a href="#/lesson/${l}">Открыть урок →</a></p></article>`).join('');
+    return `<h2 class="rv-h2">Покупатель говорит → какая гамма</h2>
+      <p class="muted">Главное правило Bioderma: сначала состояние кожи и вопрос, потом продукт. Не ставим диагноз и не отменяем лечение — при воспалении, мокнутии, инфекции, открытой ране и ухудшении направляем к врачу.</p>
+      <div class="rvs-whys">${g}</div>`;
+  }
   /* Аптечные правила продажи ортопедии — над витриной Крейт */
   function kreitRules() {
     const r = [
@@ -2426,7 +2459,7 @@
         <p class="muted small no-print">Перечень типового брака и контакты сервиса — из письма компании Revyline (декабрь 2026). Срок и условия талона — внутренние правила Вивафарм.</p>
       </div>`;
   }
-  const showState = { revyline: 'all', mixit: 'all', vois: 'all', kreit: 'all' };
+  const showState = { revyline: 'all', mixit: 'all', vois: 'all', kreit: 'all', bioderma: 'all' };
   function rvCourses(sc) {
     return Array.from(new Set((sc || SHOWCASES.revyline).data.groups.map((g) => g.course).filter(Boolean))).map(findCourse).filter(Boolean);
   }
@@ -2465,12 +2498,13 @@
     const courses = rvCourses(sc);
     const passed = courses.filter(isPassed).length;
     const hero = sc.hero.filter((id) => D.items.some((it) => it.id === id));
+    if (!hero.length && sc.cover) hero.push(...sc.cover);
     const chips = [['all', 'Все товары', D.items.length]].concat(D.groups.map((g) => [g.id, g.icon + ' ' + g.title, D.items.filter((it) => g.subs.some((s) => s.id === it.sub)).length]))
       .map(([k, t, n]) => `<button class="chip" data-rv="${key}:${k}" aria-pressed="${showState[key] === k}">${esc(t)} <span class="muted">${n}</span></button>`).join('');
     const tests = sc.tests.map(([id, t], i) => { const c = findCourse(id); if (!c) return ''; const r = quizResult(c); return `<a class="rv-test${isPassed(c) ? ' done' : ''}" href="#/course/${id}">
         <span class="rv-test__n">${isPassed(c) ? '✓' : i + 1}</span><span><b>${esc(t)}</b><small>${c.lessons.length} ${plural(c.lessons.length, 'урок', 'урока', 'уроков')} · тест 20 вопросов${r ? ' · ' + pct(r.best) + '%' : ''}</small></span></a>`; }).join('');
     const pdfs = (sc.pdfs || []).map(([f, t, sub]) => `<a class="rv-test" href="${esc(f)}" target="_blank" rel="noopener"><span class="rv-test__n">PDF</span><span><b>${esc(t)}</b><small>${esc(sub)}</small></span></a>`).join('');
-    const stats = [`<span><b>${D.items.length}</b> ${plural(D.items.length, 'товар', 'товара', 'товаров')}</span>`]
+    const stats = [D.items.length ? `<span><b>${D.items.length}</b> ${plural(D.items.length, 'товар', 'товара', 'товаров')}</span>` : `<span><b>${D.groups.length}</b> ${plural(D.groups.length, 'гамма', 'гаммы', 'гамм')}</span>`]
       .concat(courses.length ? [`<span><b>${courses.length}</b> ${plural(courses.length, 'курс', 'курса', 'курсов')}</span>`, `<span><b>${passed} из ${courses.length}</b> тестов сдано</span>`] : [`<span><b>${D.groups.length}</b> ${plural(D.groups.length, 'группа', 'группы', 'групп')}</span>`]).join('');
     return `
       <div class="wrap${sc.theme}">
@@ -2488,25 +2522,25 @@
         ${key === 'kreit' ? `<a class="rvg-strip rvg-strip--kreit" href="#/lesson/ortho_spine/5"><span aria-hidden="true">📖</span><span><b>Иллюстрированный кейс: как подобрать изделия «Крейт» без ошибок</b><small>15 страниц: колено, голеностоп, спина, послеоперационные бандажи, компрессия и стельки — с фото и артикулами</small></span><span class="ortho-promo__go" aria-hidden="true">→</span></a>` : ''}
         ${key === 'revyline' ? `<a class="rvg-strip" href="#/revyline/garantiya"><span aria-hidden="true">🛡️</span><span><b>Гарантия и брак Revyline</b><small>как отличить заводской брак от ошибки эксплуатации, куда звонить за консультацией, гарантийный талон Вивафарм</small></span><span class="ortho-promo__go" aria-hidden="true">→</span></a>` : ''}
         ${sc.sell ? sc.sell() : ''}
-        ${sc.sell ? '<h2 class="rv-h2" id="rv-shop">Витрина: все товары с фото</h2>' : ''}
+        ${D.items.length ? `${sc.sell ? `<h2 class="rv-h2" id="rv-shop">${esc(sc.shopTitle || 'Витрина: все товары с фото')}</h2>` : ''}
         <div class="filters rv-filters" role="group" aria-label="Группы товаров">${chips}</div>
         <div id="rv-shelf"></div>
-        <p class="muted small">Фото и описания — с сайта производителя <a href="${esc(D.site || '#')}" target="_blank" rel="noopener">${esc(sc.host)} ↗</a>. Цвета и комплектации меняются: перед продажей сверяйте упаковку. ${esc(sc.foot)}</p>
+        <p class="muted small">Фото и описания — с сайта производителя <a href="${esc(D.site || '#')}" target="_blank" rel="noopener">${esc(sc.host)} ↗</a>. Цвета и комплектации меняются: перед продажей сверяйте упаковку. ${esc(sc.foot)}</p>` : `<p class="muted small">Витрина товаров с фото ${esc(sc.name)} скоро появится в этом разделе.</p>`}
       </div>`;
   }
   function showcasePromo(key) {
     const sc = SHOWCASES[key];
     const D = sc.data;
-    if (!D.items.length) return '';
+    if (!D.items.length && !sc.cover) return '';
     const courses = rvCourses(sc);
     const passed = courses.filter(isPassed).length;
     return `<a class="today-card today-full rv-promo${sc.theme ? ' rv-promo--' + key : ''}" href="#/${key}">
       <span class="rv-promo__pics" aria-hidden="true">${sc.promo.map((id) => `<img src="${sc.img}${id}.webp" alt="" width="440" height="440">`).join('')}</span>
-      <span><b>Витрина ${esc(sc.name)} ${NEW_BADGE}</b>
-      <small>${D.items.length} ${plural(D.items.length, 'товар', 'товара', 'товаров')} с фото: ${esc(sc.promoText)}${courses.length ? ` · ${courses.length} ${plural(courses.length, 'курс', 'курса', 'курсов')} с тестами · сдано ${passed} из ${courses.length}` : ''}</small></span>
+      <span><b>${D.items.length ? 'Витрина ' : ''}${esc(sc.name)} ${NEW_BADGE}</b>
+      <small>${D.items.length ? `${D.items.length} ${plural(D.items.length, 'товар', 'товара', 'товаров')} с фото: ` : ''}${esc(sc.promoText)}${courses.length ? ` · ${courses.length} ${plural(courses.length, 'курс', 'курса', 'курсов')} с тестами · сдано ${passed} из ${courses.length}` : ''}</small></span>
       <span class="ortho-promo__go" aria-hidden="true">→</span></a>`;
   }
-  const RV_HOME = () => showcasePromo('revyline') + showcasePromo('mixit') + showcasePromo('vois') + showcasePromo('kreit');
+  const RV_HOME = () => showcasePromo('bioderma') + showcasePromo('revyline') + showcasePromo('mixit') + showcasePromo('vois') + showcasePromo('kreit');
 
   function viewCourses() {
     const chips = [['all', 'Все']].concat(Object.entries(CATEGORIES).filter(([k]) => k !== 'heads' && k !== 'consult' && k !== 'newbie' && COURSES.some((c) => c.category === k)))
@@ -2549,7 +2583,7 @@
       </li>`).join('');
     return `
       <div class="wrap">
-        <div class="crumbs"><a href="#/">Главная</a> / ${c.heads ? '<a href="#/heads">Информация для заведующих</a>' : c.cons ? '<a href="#/consultants">Для консультантов</a>' : c.newb ? '<a href="#/newbies">Для новых фармацевтов</a>' : isOrtho(c) ? '<a href="#/ortho">Ортопедия</a>' : isRevyline(c) ? '<a href="#/revyline">Revyline</a>' : '<a href="#/courses">Курсы</a>'} / ${esc(c.title)}</div>
+        <div class="crumbs"><a href="#/">Главная</a> / ${c.heads ? '<a href="#/heads">Информация для заведующих</a>' : c.cons ? '<a href="#/consultants">Для консультантов</a>' : c.newb ? '<a href="#/newbies">Для новых фармацевтов</a>' : isOrtho(c) ? '<a href="#/ortho">Ортопедия</a>' : isRevyline(c) ? '<a href="#/revyline">Revyline</a>' : isBioderma(c) ? '<a href="#/bioderma">Bioderma</a>' : '<a href="#/courses">Курсы</a>'} / ${esc(c.title)}</div>
         <div class="course-head">
           <div>
             <div class="card__icon" aria-hidden="true">${c.icon}</div>
@@ -2567,6 +2601,7 @@
         </div>
         ${mode === 'server' ? `<section class="ortho-course-media" hidden><h2>Видео и презентации</h2><div data-ortho-videos="${c.id}"></div></section>` : ''}
         ${isRevyline(c) ? `<a class="today-card rv-promo rv-promo--slim" href="#/revyline"><span class="rv-promo__pics" aria-hidden="true">${(RV.items.filter((it) => it.lesson.startsWith(c.id + '/')).length ? RV.items.filter((it) => it.lesson.startsWith(c.id + '/')) : RV.items.filter((it) => ['rl-450-neo', 'rl-075', 'swit-rl-460'].includes(it.id))).slice(0, 3).map((it) => `<img src="brands/revyline/${esc(it.id)}.webp" alt="" width="440" height="440">`).join('')}</span><span><b>Витрина Revyline</b><small>Фото товаров этой группы, отличия и ссылки на уроки</small></span><span class="ortho-promo__go" aria-hidden="true">→</span></a>` : ''}
+        ${isBioderma(c) ? (() => { const BD = SHOWCASES.bioderma.data.items.filter((it) => it.lesson.startsWith(c.id + '/')); return BD.length ? `<a class="today-card rv-promo rv-promo--slim rv-promo--bioderma" href="#/bioderma"><span class="rv-promo__pics" aria-hidden="true">${Array.from(new Set(BD.filter((it) => it.star).concat(BD))).slice(0, 3).map((it) => `<img src="brands/bioderma/${esc(it.id)}.webp" alt="" width="440" height="440">`).join('')}</span><span><b>Витрина Bioderma</b><small>${BD.length} ${plural(BD.length, 'товар', 'товара', 'товаров')} этого курса с фото и подсказками для консультации</small></span><span class="ortho-promo__go" aria-hidden="true">→</span></a>` : ''; })() : ''}
         <h2>Программа курса</h2>
         <ol class="lesson-list">
           ${lessons}
@@ -2588,7 +2623,7 @@
     const nextHref = isLast ? `#/quiz/${c.id}` : `#/lesson/${c.id}/${n + 1}`;
     return `
       <div class="wrap narrow">
-        <div class="crumbs">${c.heads ? '<a href="#/heads">Для заведующих</a>' : c.cons ? '<a href="#/consultants">Для консультантов</a>' : c.newb ? '<a href="#/newbies">Для новых фармацевтов</a>' : isOrtho(c) ? '<a href="#/ortho">Ортопедия</a>' : isRevyline(c) ? '<a href="#/revyline">Revyline</a>' : '<a href="#/courses">Курсы</a>'} / <a href="#/course/${c.id}">${esc(c.title)}</a> / Урок ${n}</div>
+        <div class="crumbs">${c.heads ? '<a href="#/heads">Для заведующих</a>' : c.cons ? '<a href="#/consultants">Для консультантов</a>' : c.newb ? '<a href="#/newbies">Для новых фармацевтов</a>' : isOrtho(c) ? '<a href="#/ortho">Ортопедия</a>' : isRevyline(c) ? '<a href="#/revyline">Revyline</a>' : isBioderma(c) ? '<a href="#/bioderma">Bioderma</a>' : '<a href="#/courses">Курсы</a>'} / <a href="#/course/${c.id}">${esc(c.title)}</a> / Урок ${n}</div>
         <article class="lesson">
           <p class="muted" style="margin-bottom:6px">Урок ${n} из ${c.lessons.length} · ${l.minutes} мин</p>
           <h1>${esc(l.title)}</h1>
@@ -2616,7 +2651,7 @@
   }
 
   function quizCrumbs(c) {
-    return `<div class="crumbs">${c.heads ? '<a href="#/heads">Для заведующих</a>' : c.cons ? '<a href="#/consultants">Для консультантов</a>' : c.newb ? '<a href="#/newbies">Для новых фармацевтов</a>' : isOrtho(c) ? '<a href="#/ortho">Ортопедия</a>' : isRevyline(c) ? '<a href="#/revyline">Revyline</a>' : '<a href="#/courses">Курсы</a>'} / <a href="#/course/${c.id}">${esc(c.title)}</a> / Тест</div>`;
+    return `<div class="crumbs">${c.heads ? '<a href="#/heads">Для заведующих</a>' : c.cons ? '<a href="#/consultants">Для консультантов</a>' : c.newb ? '<a href="#/newbies">Для новых фармацевтов</a>' : isOrtho(c) ? '<a href="#/ortho">Ортопедия</a>' : isRevyline(c) ? '<a href="#/revyline">Revyline</a>' : isBioderma(c) ? '<a href="#/bioderma">Bioderma</a>' : '<a href="#/courses">Курсы</a>'} / <a href="#/course/${c.id}">${esc(c.title)}</a> / Тест</div>`;
   }
 
   function viewQuiz(c) {
@@ -4672,9 +4707,9 @@
     else if (c && c.heads && !canSeeHeads() && ['course', 'lesson', 'quiz', 'certificate'].includes(page)) html = viewNotFound();
     else if (c && c.cons && !canSeeCons() && ['course', 'lesson', 'quiz', 'certificate'].includes(page)) html = viewNotFound();
     else if (c && c.newb && !canSeeNewb() && ['course', 'lesson', 'quiz', 'certificate'].includes(page)) html = viewNotFound();
-    else if (c && page === 'course') { html = viewCourse(c); nav = c.heads ? 'heads' : c.cons ? 'consultants' : c.newb ? 'newbies' : isOrtho(c) ? 'ortho' : isRevyline(c) ? 'revyline' : 'courses'; }
-    else if (c && page === 'lesson') { html = viewLesson(c, parseInt(n, 10)); nav = c.heads ? 'heads' : c.cons ? 'consultants' : c.newb ? 'newbies' : isOrtho(c) ? 'ortho' : isRevyline(c) ? 'revyline' : 'courses'; }
-    else if (c && page === 'quiz') { html = viewQuiz(c); nav = c.heads ? 'heads' : c.cons ? 'consultants' : c.newb ? 'newbies' : isOrtho(c) ? 'ortho' : isRevyline(c) ? 'revyline' : 'courses'; }
+    else if (c && page === 'course') { html = viewCourse(c); nav = c.heads ? 'heads' : c.cons ? 'consultants' : c.newb ? 'newbies' : isOrtho(c) ? 'ortho' : isRevyline(c) ? 'revyline' : isBioderma(c) ? 'bioderma' : 'courses'; }
+    else if (c && page === 'lesson') { html = viewLesson(c, parseInt(n, 10)); nav = c.heads ? 'heads' : c.cons ? 'consultants' : c.newb ? 'newbies' : isOrtho(c) ? 'ortho' : isRevyline(c) ? 'revyline' : isBioderma(c) ? 'bioderma' : 'courses'; }
+    else if (c && page === 'quiz') { html = viewQuiz(c); nav = c.heads ? 'heads' : c.cons ? 'consultants' : c.newb ? 'newbies' : isOrtho(c) ? 'ortho' : isRevyline(c) ? 'revyline' : isBioderma(c) ? 'bioderma' : 'courses'; }
     else if (c && page === 'certificate') { html = viewCertificate(c); nav = 'profile'; }
     else html = viewNotFound();
 
@@ -4869,8 +4904,8 @@
       const lost = all.filter((x) => x.linked === false).length;
       try {
         await downloadXlsx(`viva-academy-prodavcy-${translit(r.period.title).slice(0, 40)}.xlsx`, {
-          title: `Рейтинг продавцов · ${r.period.title}`,
-          subtitle: `Продавцов: ${all.length}${lost ? ` · не найдены в Академии: ${lost} (выделены цветом — ФИО в файле не совпало с ФИО в Академии, продажи в личном кабинете они не видят)` : ' · все найдены в Академии'}`,
+          title: `Рейтинг продаж · ${r.period.title}`,
+          subtitle: `Сотрудников: ${all.length}${lost ? ` · не найдены в Академии: ${lost} (выделены цветом — ФИО в файле не совпало с ФИО в Академии, продажи в личном кабинете они не видят)` : ' · все найдены в Академии'}`,
           head: ['Место', 'Сотрудник', 'Отметка', 'Аптека', 'План, уп.', 'Факт, уп.', '% по количеству', 'Итоговый %', 'Выполнено групп'],
           rows: all.map((x) => [x.place, x.name, x.linked === false ? 'не найден' : '', x.branch, x.plan, x.fact, pct1(x.pctQty), pct1(x.pctAvg), x.done]),
           mark: all.map((x) => x.linked === false),
@@ -4881,7 +4916,7 @@
     }
     if (t.dataset.salesCsv === 'pharmsum' && sales.data && sales.data.pharmBoard) {
       const r = sales.data;
-      downloadCsv(`viva-academy-apteki-${translit(r.period.title).slice(0, 40)}.csv`, [['Место', 'Аптека', 'Продавцов', 'Количество, шт.', 'Сумма, руб.', 'Период']]
+      downloadCsv(`viva-academy-apteki-${translit(r.period.title).slice(0, 40)}.csv`, [['Место', 'Аптека', 'Сотрудников', 'Количество, шт.', 'Сумма, руб.', 'Период']]
         .concat(r.pharmBoard.map((x) => [x.place, x.name, x.people, x.qty, x.amount, r.period.title])));
       return;
     }
@@ -5199,7 +5234,7 @@
           <p>Сотрудников: <b>${r.people}</b>, найдено в Академии: <b>${r.matched}</b>. Товарных групп: <b>${r.groups}</b>. Аптек в рейтинге: <b>${r.pharmacies}</b>.</p>
           ${r.unmatchedCount ? `<p class="note">Не найдены среди сотрудников: <b>${r.unmatchedCount}</b>. Они есть в рейтинге, но не увидят свои продажи в личном кабинете. Проверьте, совпадают ли ФИО в файле и в Академии.</p>
             <details><summary>Кто не найден</summary><ul class="small">${r.unmatched.map((n) => `<li>${esc(n)}</li>`).join('')}</ul></details>` : '<p class="muted small">Все сотрудники из файла найдены.</p>'}
-          ${r.noBranch ? `<p class="note">У ${r.noBranch} ${plural(r.noBranch, 'сотрудника', 'сотрудников', 'сотрудников')} не удалось определить аптеку — они есть в рейтинге продавцов, но не входят в рейтинг аптек.</p>` : ''}
+          ${r.noBranch ? `<p class="note">У ${r.noBranch} ${plural(r.noBranch, 'сотрудника', 'сотрудников', 'сотрудников')} не удалось определить аптеку — они есть в рейтинге продаж, но не входят в рейтинг аптек.</p>` : ''}
           <div class="btn-row" style="margin-top:16px"><a class="btn btn--primary" href="#/sales" data-close>Открыть рейтинг</a><button class="btn btn--ghost" data-close>Закрыть</button></div></div>`;
         if (location.hash.startsWith('#/sales')) loadSales(r.id);
         return;
@@ -5401,13 +5436,13 @@
     { t: "Сертификат", x: "За сданный тест — именной сертификат. Распечатайте его или сохраните в PDF. У каждого сертификата есть номер для проверки подлинности. Все ваши сертификаты — в личном кабинете." },
     { t: "Для новых фармацевтов", x: "Если вы только пришли в Вивафарм — начните отсюда: план стажировки по дням, курсы с тестами, самопроверка и бланки. Официально стажировку отмечает наставник." },
     { t: "Ортопедия и витрина Крейт", x: "Раздел «Ортопедия»: пять блоков с уроками и тестами, конспекты видео и презентации Крейт. Под шапкой — витрина Крейт: фото изделий, отличия моделей, ссылка на урок и пять правил продажи ортопедии." },
-    { t: "Витрины брендов", x: "Revyline, MIXIT, VOIS и Крейт — с фотографиями товаров, подсказками для консультации и кнопкой «В уроке». Покажите фото покупателю и выберите вместе. Фильтры сверху — по группам товаров." },
+    { t: "Витрины брендов", x: "Bioderma, Revyline, MIXIT, VOIS и Крейт — с фотографиями товаров, подсказками для консультации и кнопкой «В уроке». Покажите фото покупателю и выберите вместе. Фильтры сверху — по группам товаров." },
     { t: "Гарантия Revyline", x: "В витрине Revyline — страница «Гарантия и брак»: как отличить заводской брак от ошибки эксплуатации, куда звонить за консультацией, гарантийный талон Вивафарм и акт приёма прибора — всё печатается." },
     { t: "Материалы и нормативная база", x: "«Материалы» — презентации и видео брендов и тренингов, открываются прямо на сайте. «Нормативная база» — законы и приказы ПМР: напишите вопрос своими словами, и сайт покажет, где искать ответ." },
     { t: "Справочник МНН", x: "Введите действующее вещество или название препарата — покажем, что о нём сказано в курсах, какие препараты есть в каталоге Вивафарм, и откроем инструкцию. Во второй вкладке — проверка взаимодействий." },
     { t: "Афиша: записывайтесь на мероприятия", x: "Все тренинги, вебинары и встречи анонсируются в «Афише». Увидели анонс — нажмите «Записаться». Записались, но не сможете прийти — нажмите «Отменить запись» и обязательно сообщите Анне Гольше." },
     { t: "Подключите Telegram-бот", x: "Бот сразу сообщит о новом мероприятии, напомнит о записи накануне и перед началом, расскажет о новых курсах, материалах и итогах рейтингов. Личный кабинет → «Подключить Telegram» → в боте «Старт»." },
-    { t: "Рейтинги", x: "Три вкладки: «Обучение» — по результатам тестов, «Продавцы» и «Аптеки» — по выполнению плана акций. Рейтинг продаж обновляется два раза в месяц." },
+    { t: "Рейтинги", x: "Три вкладки: «Обучение» — по результатам тестов, «Рейтинг продаж» и «Аптеки» — по выполнению плана акций. Рейтинг продаж обновляется два раза в месяц." },
     { t: "Личный кабинет", x: "Ваш прогресс, сертификаты, продажи по акциям и Telegram. Проверьте ФИО и аптеку (например, «Аптека №7»): по ним заведующая видит ваши результаты, а сайт находит ваши продажи. Что-то неверно — сообщите Анне Гольше." },
     { t: "На телефоне и помощь", x: "Сайт можно установить на телефон как приложение — подсказка есть на главной. Инструкция всегда под кнопкой «?» в правом нижнем углу и в меню «Инструкция». Успешного обучения!" },
   ];
