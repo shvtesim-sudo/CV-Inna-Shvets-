@@ -216,7 +216,7 @@ function schema(): array
 }
 
 // Новые таблицы для уже установленной платформы: создаются один раз при первом запросе
-const SCHEMA_VERSION = '13';
+const SCHEMA_VERSION = '14';
 function migrate(): void
 {
     try {
@@ -349,6 +349,105 @@ function heads_fix(): void
 {
     role_fix(HEADS_FIX, 'head', 'heads_fix_2026_12', '/завед/iu');
     role_fix(CONS_FIX, 'consultant', 'cons_fix_2026_12', '/консульт/iu');
+    cons_fix2();
+}
+
+// Консультанты по зелёному списку (+ «Красота») — повторный, более полный проход.
+// [хеш «фамилия имя», хеш «p|4 буквы фамилии + имя», аптека, должность]
+const CONS_FIX2 = [
+    ['c264f45a084e7c9b55c1', '00789f0882c18c552828', 'Аптека №13', 'Продавец-консультант'],
+    ['266f747d8db85871dea2', '289f74fc18e825808690', 'Аптека №13', 'Продавец-консультант'],
+    ['3df0c0c6551eb739127d', '867304a1d4989bffa91d', 'Аптека №17', 'Продавец-консультант'],
+    ['756a7193d8cebb87655f', 'de0c90ac37a83b011421', 'Аптека №18', 'Продавец-консультант'],
+    ['0bf69f6f0109bdf1d907', 'a112a5eea9dc7ccb876a', 'Аптека №20', 'Продавец-консультант'],
+    ['4bbaf1792a82c32bba8d', '09dabce10fb33da669aa', 'Аптека №20', 'Продавец-консультант'],
+    ['ddd64311c656dfdfa9d9', '67307b4414f8fd4d5cd0', 'Аптека №20', 'Продавец-консультант'],
+    ['093f1ad96d27d4a6212a', 'ef556c170b9b9b91d3c9', 'Аптека №21', 'Продавец-консультант'],
+    ['18cc9d199f06d3acbcb9', '5e100cce39df086d7c80', 'Аптека №21', 'Продавец-консультант'],
+    ['5d9575f73db4f2d5216a', '18e6ffbf5b7a0b900c22', 'Аптека №23', 'Продавец-консультант'],
+    ['6c1df307239299b9b60d', '37a336d97110d974a6fa', 'ФП №43', 'Продавец-консультант'],
+    ['ba9d381852f7ad76a063', 'b28f5c87118bc17d2ded', 'ФП №43', 'Продавец-консультант'],
+    ['76e243cfd4513ea6e86e', 'f37c154431fb1fe726b5', 'ФП №59', 'Консультант'],
+    ['3a3a6a2fd493d32a759b', '74e387555165418f5386', 'ФП №59', 'Продавец-консультант'],
+    ['a26b74a45e4eaeff1698', '645f70177e59fc42f614', 'ФП №59', 'Продавец-консультант'],
+    ['7b3c4a4e36d32e0fa4fb', '9ec10b09dc911dec21bd', 'ФП №62', 'Продавец-консультант'],
+    ['43c47870806b1b879b6a', 'cfbacfe02f86dc56c2d6', 'ФП №62', 'Продавец-консультант'],
+    ['7e70f3a16d5075455ace', '4089816af04b812e78c3', 'ФП №63', 'Продавец-консультант'],
+    ['ac5affc813ed43b2d347', '4abae8b99ffdbb236099', 'ФП №63', 'Продавец-консультант'],
+    ['a2817ca7d2716915895f', '4becb172d2a07f5a7e06', 'ФП №71', 'Продавец-консультант'],
+    ['73d489a3ba3e34a0cd63', '776605be73891162685f', 'ФП №71', 'Продавец-консультант'],
+    ['f3a01c7a41f567efa0c4', '32ce2c9f710362913bbd', 'Магазин «Красота»', 'Консультант'],
+    ['a21aca2f345409c00d66', '71eeff0c91cdedcd9c34', 'Магазин «Красота»', 'Консультант'],
+];
+
+function name_pre(string $a, string $b): string
+{
+    return head_hash('p|' . mb_substr($a, 0, 4) . ' ' . $b);
+}
+
+// Ставит роль «консультант» ВСЕМ учётным записям человека (и старой «фармацевтской», если есть дубль),
+// в любой аптеке; если фамилия с опечаткой — по первым 4 буквам фамилии + имени в той же аптеке.
+function cons_fix2(): void
+{
+    $flag = 'cons_fix_2026_12b';
+    if (setting($flag) !== '') {
+        return;
+    }
+    $byKey = [];
+    $byPre = [];
+    foreach (q("SELECT id, name, branch, position, role FROM users WHERE archived_at IS NULL AND role IN ('user', 'consultant')")->fetchAll() as $u) {
+        $k = person_key((string)$u['name']);
+        if ($k === '') {
+            continue;
+        }
+        [$a, $b] = explode(' ', $k);
+        $id = (int)$u['id'];
+        $byKey[head_hash("$a $b")][$id] = $u;
+        $byKey[head_hash("$b $a")][$id] = $u;
+        $byPre[name_pre($a, $b)][$id] = $u;
+        $byPre[name_pre($b, $a)][$id] = $u;
+    }
+    $fixed = 0;
+    $same = 0;
+    $miss = 0;
+    $dup = 0;
+    foreach (CONS_FIX2 as [$hk, $hp, $branch, $position]) {
+        $want = pharm_group_keys($branch);
+        // Опечатка в фамилии — засчитываем только в той же аптеке, чтобы не задеть однофамильца
+        $c = ($byKey[$hk] ?? []) + array_filter($byPre[$hp] ?? [], function ($u) use ($want) {
+            return (bool)array_intersect(pharm_group_keys((string)$u['branch']), $want);
+        });
+        if (!$c) {
+            $miss++;
+            continue;
+        }
+        if (count($c) > 1) {
+            $dup++;
+        }
+        sort($want);
+        foreach ($c as $u) {
+            $set = [];
+            if ($u['role'] !== 'consultant') {
+                $set['role'] = 'consultant';
+            }
+            $have = pharm_group_keys((string)$u['branch']);
+            sort($have);
+            if ($have !== $want) {
+                $set['branch'] = $branch;
+            }
+            if (!preg_match('/консульт/iu', (string)$u['position'])) {
+                $set['position'] = $position;
+            }
+            if (!$set) {
+                $same++;
+                continue;
+            }
+            $cols = implode(', ', array_map(function ($col) { return "$col = ?"; }, array_keys($set)));
+            q("UPDATE users SET $cols WHERE id = ?", array_merge(array_values($set), [(int)$u['id']]));
+            $fixed++;
+        }
+    }
+    set_setting($flag, "fixed $fixed, same $same, not found $miss, dup $dup");
 }
 
 // Разово ставит роль, аптеку и должность сотрудникам из списка; итог — в настройке $flag
