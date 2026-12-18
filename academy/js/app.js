@@ -5044,6 +5044,36 @@
     }
   });
 
+  // «Глазок» в полях пароля: показать введённые символы вместо точек и снова скрыть
+  const EYE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const EYE_OFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7c1.9 0 3.5-.6 4.9-1.4"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+  function addPwToggles(root) {
+    root.querySelectorAll('input[type="password"]:not([data-pw])').forEach((inp) => {
+      inp.setAttribute('data-pw', '');
+      const wrap = document.createElement('span');
+      wrap.className = 'pw-wrap';
+      inp.parentNode.insertBefore(wrap, inp);
+      wrap.appendChild(inp);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pw-eye';
+      btn.setAttribute('aria-label', 'Показать пароль');
+      btn.setAttribute('aria-pressed', 'false');
+      btn.innerHTML = EYE;
+      btn.addEventListener('click', () => {
+        const show = inp.type === 'password';
+        inp.type = show ? 'text' : 'password';
+        btn.innerHTML = show ? EYE_OFF : EYE;
+        btn.setAttribute('aria-label', show ? 'Скрыть пароль' : 'Показать пароль');
+        btn.setAttribute('aria-pressed', String(show));
+        inp.focus();
+      });
+      wrap.appendChild(btn);
+    });
+  }
+  new MutationObserver(() => addPwToggles(document)).observe(document.body, { childList: true, subtree: true });
+  addPwToggles(document);
+
   // Форма мероприятия: настройки рассылки видны, когда отмечено «Разослать в Telegram»
   modal.addEventListener('change', (e) => {
     if (!e.target.hasAttribute('data-ev-announce')) return;
