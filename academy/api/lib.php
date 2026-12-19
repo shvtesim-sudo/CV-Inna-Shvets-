@@ -216,7 +216,7 @@ function schema(): array
 }
 
 // Новые таблицы для уже установленной платформы: создаются один раз при первом запросе
-const SCHEMA_VERSION = '14';
+const SCHEMA_VERSION = '15';
 function migrate(): void
 {
     try {
@@ -245,6 +245,14 @@ function migrate(): void
             db()->exec('ALTER TABLE users ADD COLUMN archived_at DATETIME NULL');
         } catch (Throwable $e) {
             // колонка уже есть
+        }
+        // Версия 15: счётчик неудачных входов — руководитель видит, доходит ли сотрудник до своей учётки
+        foreach (['fail_count INT NOT NULL DEFAULT 0', 'last_fail_at DATETIME NULL'] as $col) {
+            try {
+                db()->exec('ALTER TABLE users ADD COLUMN ' . $col);
+            } catch (Throwable $e) {
+                // колонка уже есть
+            }
         }
         seed();
         heads_fix();
@@ -641,6 +649,14 @@ function input(): array
 }
 
 // Убирает по краям пробелы, неразрывные пробелы и невидимые символы (часто прилетают при копировании из мессенджеров)
+/* Русские буквы, похожие на латинские: логины и пароли латинские, а телефон часто в русской раскладке. */
+function latin_lookalikes(string $s): string
+{
+    return strtr($s, ['а' => 'a', 'А' => 'A', 'в' => 'B', 'В' => 'B', 'е' => 'e', 'Е' => 'E', 'к' => 'k', 'К' => 'K',
+        'м' => 'm', 'М' => 'M', 'н' => 'H', 'Н' => 'H', 'о' => 'o', 'О' => 'O', 'р' => 'p', 'Р' => 'P',
+        'с' => 'c', 'С' => 'C', 'т' => 'T', 'Т' => 'T', 'у' => 'y', 'У' => 'Y', 'х' => 'x', 'Х' => 'X']);
+}
+
 function edge_trim(string $s): string
 {
     return (string)preg_replace('/^[\s\x{00A0}\x{200B}-\x{200D}\x{2060}\x{FEFF}]+|[\s\x{00A0}\x{200B}-\x{200D}\x{2060}\x{FEFF}]+$/u', '', $s);
@@ -1403,6 +1419,8 @@ function staff_rows(array $userRows, array $viewer): array
             'createdAt' => $r['created_at'],
             'lastLogin' => $r['last_login'],
             'archivedAt' => !empty($r['archived_at']) ? $r['archived_at'] : null,
+            'loginFails' => (int)($r['fail_count'] ?? 0),
+            'lastFailAt' => $r['last_fail_at'] ?? null,
             'lessons' => (object)($lessons[$r['id']] ?? []),
             'quiz' => (object)($quiz[$r['id']] ?? []),
             'external' => $ext[$r['id']] ?? [],

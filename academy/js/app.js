@@ -4326,6 +4326,9 @@
         <datalist id="branch-options">${branches.map((b) => `<option value="${esc(b)}">`).join('')}</datalist>
         <div class="field"><label for="u-password">${isNew ? 'Пароль (от 8 символов)' : 'Новый пароль (оставьте пустым, чтобы не менять)'}</label>
           <div class="input-with-btn"><input id="u-password" name="password" type="text" autocomplete="off" ${isNew ? 'required minlength="8"' : ''}><button type="button" class="btn btn--ghost btn--sm" data-genpass>Сгенерировать</button></div></div>
+        ${isNew ? '' : `<p class="small muted" style="margin:-6px 0 14px">${u.loginFails
+          ? `Неудачных попыток входа: <b>${u.loginFails}</b>, последняя ${formatDateTime(u.lastFailAt)}. Сотрудник доходит до своей учётки, но вводит не тот пароль.`
+          : 'Неудачных попыток входа нет. Если сотрудник жалуется, что не может войти, скорее всего, он вводит другой логин.'}${u.lastLogin ? ` Последний вход: ${formatDateTime(u.lastLogin)}.` : ' Ещё ни разу не входил.'}</p>`}
         <div class="field-row">
           <div class="field"><label for="u-role">Роль</label><select id="u-role" name="role">
             <option value="user" ${u.role === 'user' ? 'selected' : ''}>Сотрудник</option>
