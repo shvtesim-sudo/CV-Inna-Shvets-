@@ -755,6 +755,17 @@ function valid_login(string $login): bool
     return (bool)preg_match('/^[\p{L}\p{N}._@+\-]{3,120}$/u', $login);
 }
 
+/* Пароль без похожих символов (нет I/l/1, O/0/o): его переписывают с бумажки. */
+function make_password(int $len = 10): string
+{
+    $alphabet = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    $pw = '';
+    for ($i = 0; $i < $len; $i++) {
+        $pw .= $alphabet[random_int(0, strlen($alphabet) - 1)];
+    }
+    return $pw;
+}
+
 function make_cert_id(string $courseId): string
 {
     $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
