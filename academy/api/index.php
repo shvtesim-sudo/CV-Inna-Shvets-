@@ -412,18 +412,42 @@ switch ($action) {
         if ($tries >= 10) {
             fail(429, 'too_many', 'Слишком много попыток. Подождите 15 минут.');
         }
-        $u = q('SELECT * FROM users WHERE login = ?', [mb_strtolower(edge_trim(str_in('login')))])->fetch();
-        // Пароль часто копируют из сообщения вместе с пробелами/невидимыми символами по краям — их не считаем
+        $loginIn = mb_strtolower(edge_trim(str_in('login')));
+        $u = q('SELECT * FROM users WHERE login = ?', [$loginIn])->fetch();
+        if (!$u && latin_lookalikes($loginIn) !== $loginIn) {
+            $u = q('SELECT * FROM users WHERE login = ?', [latin_lookalikes($loginIn)])->fetch();
+        }
+        // Пароль часто копируют из сообщения вместе с пробелами/невидимыми символами по краям — их не считаем;
+        // русские буквы-двойники латинских (а/a, о/o, с/c…) тоже прощаем
         $pw = (string)(input()['password'] ?? '');
-        $pwTrim = edge_trim($pw);
-        $okPw = $u && (password_verify($pw, $u['password_hash']) || ($pwTrim !== $pw && $pwTrim !== '' && password_verify($pwTrim, $u['password_hash'])));
+        $okPw = false;
+        if ($u) {
+            foreach (array_unique([$pw, edge_trim($pw), latin_lookalikes(edge_trim($pw))]) as $try) {
+                if ($try !== '' && password_verify($try, $u['password_hash'])) {
+                    $okPw = true;
+                    break;
+                }
+            }
+        }
         if (!$u || !$u['active'] || !$okPw) {
             q('INSERT INTO login_attempts (ip, at) VALUES (?, ?)', [client_ip(), now()]);
+            if ($u) {
+                try {
+                    q('UPDATE users SET fail_count = fail_count + 1, last_fail_at = ? WHERE id = ?', [now(), $u['id']]);
+                } catch (Throwable $e) {
+                    // колонки ещё нет
+                }
+            }
             fail(401, 'bad_credentials', 'Неверный логин или пароль. Проверьте похожие символы: заглавная I и маленькая l, буква O и цифра 0, а также раскладку и Caps Lock.');
         }
         session_regenerate_id(true);
         $_SESSION['uid'] = (int)$u['id'];
         q('UPDATE users SET last_login = ? WHERE id = ?', [now(), $u['id']]);
+        try {
+            q('UPDATE users SET fail_count = 0 WHERE id = ?', [$u['id']]);
+        } catch (Throwable $e) {
+            // колонки ещё нет
+        }
         touch_visit($u);
         json_out(['user' => public_user($u), 'progress' => user_progress((int)$u['id'])]);
 
@@ -661,6 +685,11 @@ switch ($action) {
               [$login, $name, str_in('branch'), str_in('position'), $role, $active, $id]);
             if ($password !== '') {
                 q('UPDATE users SET password_hash = ? WHERE id = ?', [password_hash($password, PASSWORD_DEFAULT), $id]);
+                try {
+                    q('UPDATE users SET fail_count = 0, last_fail_at = NULL WHERE id = ?', [$id]);
+                } catch (Throwable $e) {
+                    // колонки ещё нет
+                }
             }
         } else {
             if ($password === '') {
