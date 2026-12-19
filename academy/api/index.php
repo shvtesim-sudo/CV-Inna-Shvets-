@@ -419,7 +419,7 @@ switch ($action) {
         $okPw = $u && (password_verify($pw, $u['password_hash']) || ($pwTrim !== $pw && $pwTrim !== '' && password_verify($pwTrim, $u['password_hash'])));
         if (!$u || !$u['active'] || !$okPw) {
             q('INSERT INTO login_attempts (ip, at) VALUES (?, ?)', [client_ip(), now()]);
-            fail(401, 'bad_credentials', 'Неверный логин или пароль.');
+            fail(401, 'bad_credentials', 'Неверный логин или пароль. Проверьте похожие символы: заглавная I и маленькая l, буква O и цифра 0, а также раскладку и Caps Lock.');
         }
         session_regenerate_id(true);
         $_SESSION['uid'] = (int)$u['id'];
@@ -766,7 +766,7 @@ switch ($action) {
                 $login = $base . $i;
             }
             $logins[$login] = true;
-            $password = substr(str_replace(['+', '/', '='], '', base64_encode(random_bytes(9))), 0, 10);
+            $password = make_password();
             if (!$dry) {
                 q('INSERT INTO users (login, name, branch, position, role, password_hash, active, created_at)
                    VALUES (?, ?, ?, ?, ?, ?, 1, ?)',
@@ -808,7 +808,7 @@ switch ($action) {
             }
             $password = trim((string)($row['password'] ?? ''));
             if (mb_strlen($password) < 8) {
-                $password = substr(str_replace(['+', '/', '='], '', base64_encode(random_bytes(9))), 0, 10);
+                $password = make_password();
             }
             q('INSERT INTO users (login, name, branch, position, role, password_hash, active, created_at)
                VALUES (?, ?, ?, ?, ?, ?, 1, ?)',
