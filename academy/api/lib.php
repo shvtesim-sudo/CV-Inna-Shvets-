@@ -216,7 +216,7 @@ function schema(): array
 }
 
 // Новые таблицы для уже установленной платформы: создаются один раз при первом запросе
-const SCHEMA_VERSION = '15';
+const SCHEMA_VERSION = '16';
 function migrate(): void
 {
     try {
@@ -247,7 +247,8 @@ function migrate(): void
             // колонка уже есть
         }
         // Версия 15: счётчик неудачных входов — руководитель видит, доходит ли сотрудник до своей учётки
-        foreach (['fail_count INT NOT NULL DEFAULT 0', 'last_fail_at DATETIME NULL'] as $col) {
+        // Версия 16: причина архива — «уволен» или «декрет» (из декрета возвращает сверка со штатным списком)
+        foreach (['fail_count INT NOT NULL DEFAULT 0', 'last_fail_at DATETIME NULL', "archive_reason VARCHAR(40) NOT NULL DEFAULT ''"] as $col) {
             try {
                 db()->exec('ALTER TABLE users ADD COLUMN ' . $col);
             } catch (Throwable $e) {
@@ -1419,6 +1420,7 @@ function staff_rows(array $userRows, array $viewer): array
             'createdAt' => $r['created_at'],
             'lastLogin' => $r['last_login'],
             'archivedAt' => !empty($r['archived_at']) ? $r['archived_at'] : null,
+            'archiveReason' => (string)($r['archive_reason'] ?? ''),
             'loginFails' => (int)($r['fail_count'] ?? 0),
             'lastFailAt' => $r['last_fail_at'] ?? null,
             'lessons' => (object)($lessons[$r['id']] ?? []),

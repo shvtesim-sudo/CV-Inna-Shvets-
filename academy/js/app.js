@@ -4176,7 +4176,7 @@
 
     const rows = list.map((u) => `
       <tr class="${u.active ? '' : 'is-blocked'}">
-        <td><button class="link-btn" data-user-open="${u.id}" aria-expanded="${admin.open === u.id}"><b>${esc(u.name)}</b></button><small>${esc(u.login)}${ROLE_LABEL[u.role] || ''}${u.archivedAt ? ` · в архиве с ${formatDate(new Date(u.archivedAt.replace(' ', 'T') + 'Z').getTime())}` : u.active ? '' : ' · заблокирован'}</small></td>
+        <td><button class="link-btn" data-user-open="${u.id}" aria-expanded="${admin.open === u.id}"><b>${esc(u.name)}</b></button><small>${esc(u.login)}${ROLE_LABEL[u.role] || ''}${u.archivedAt ? ` · ${u.archiveReason === 'декрет' ? 'декрет' : 'в архиве'} с ${formatDate(new Date(u.archivedAt.replace(' ', 'T') + 'Z').getTime())}` : u.active ? '' : ' · заблокирован'}</small></td>
         <td>${esc(u.branch) || '—'}<small>${esc(u.position)}</small></td>
         <td class="t-progress"><span>${u.progress}%</span>${progressBar(u.progress)}</td>
         <td class="t-num">${u.certs} / ${u.total}${u.ext ? `<small>в т. ч. до запуска Академии: ${u.ext}</small>` : ''}</td>
@@ -4348,7 +4348,7 @@
         </div>
         ${isNew ? '' : `<div class="danger-zone">
           ${u.archivedAt ? `<button type="button" class="btn btn--primary btn--sm" data-user-archive="${u.id}" data-on="0">Вернуть из архива</button>`
-            : `<button type="button" class="btn btn--ghost btn--sm" data-user-archive="${u.id}" data-on="1" title="Сотрудник уволился: вход закроется, результаты сохранятся">В архив (уволен)</button>`}
+            : `<button type="button" class="btn btn--ghost btn--sm" data-user-archive="${u.id}" data-on="1" title="Сотрудник уволился: вход закроется, результаты сохранятся">В архив (уволен)</button><button type="button" class="btn btn--ghost btn--sm" data-user-archive="${u.id}" data-on="1" data-reason="декрет" title="Декретный отпуск: вход закроется, результаты сохранятся; вернётся — нажмите «Вернуть из архива»">В архив (декрет)</button>`}
           <button type="button" class="btn btn--ghost btn--sm" data-user-reset="${u.id}">Сбросить прогресс</button>
           <button type="button" class="btn btn--danger btn--sm" data-user-delete="${u.id}">Удалить</button>
         </div>`}
@@ -4412,7 +4412,7 @@
     modal.innerHTML = `
       <form id="staff-form" class="modal__body">
         <h2>Заведующие и аптеки</h2>
-        <p class="muted small">Загрузите штатный список Excel: в строке — <b>аптека; должность; ФИО</b> (и примечание вроде «совмещение а14»). Сотрудники находятся по фамилии и имени. Заведующим ставится роль «заведующая» — они увидят результаты своей аптеки (при совмещении — обеих). Сначала покажем, что изменится; ничего не сохранится, пока вы не подтвердите.</p>
+        <p class="muted small">Загрузите штатный список Excel: в строке — <b>аптека; должность; ФИО</b> (и примечание: «совмещение а14», «декрет», «уволилась», «была Иванова»). Можно и файл с шапкой: Аптека · Должность · ФИО · Статус · Прежнее ФИО · Роль. Сотрудники находятся по фамилии и имени. Заведующим ставится роль «заведующая» — они увидят результаты своей аптеки (при совмещении — обеих). Сначала покажем, что изменится; ничего не сохранится, пока вы не подтвердите.</p>
         <div class="field"><label for="staff-file">Файл Excel или CSV</label><input id="staff-file" type="file" accept=".xlsx,.xls,.csv,.txt" required></div>
         <div class="form-msg"></div>
         <div class="btn-row"><button class="btn btn--primary">Проверить список</button><button type="button" class="btn btn--ghost" data-close>Отмена</button></div>
@@ -4437,6 +4437,37 @@
     } else {
       rows = (await file.text()).replace(/^﻿/, '').split(/\r?\n/).map((l) => l.split(l.includes('\t') ? '\t' : ';'));
     }
+    const statusOf = (t) => (/декрет/i.test(t) ? 'decree' : /уволи|уволен/i.test(t) ? 'fired' : '');
+    const oldOf = (t, name) => { const m = String(t).match(/(?:был[аи]?|на сайте как)\s*:?\s*([А-ЯЁ][а-яё'-]+)/i); return m ? `${m[1]} ${name.split(' ')[1] || ''}`.trim() : ''; };
+    // Режим с шапкой: «Аптека | Должность | ФИО | Статус | Прежнее ФИО | Роль»
+    const hi = rows.findIndex((r) => r.some((c) => /^\s*фио\s*$/i.test(String(c))));
+    if (hi >= 0) {
+      const h = rows[hi].map((c) => String(c).toLowerCase());
+      const col = (re) => h.findIndex((c) => re.test(c));
+      const C = { br: col(/аптек|подраздел|филиал/), pos: col(/должн/), name: col(/^\s*фио\s*$/), st: col(/статус|примеч/), old: col(/прежн|на сайте/), role: col(/^\s*роль/) };
+      const ROLE_IN = { 'заведующая': 'head', 'заведующий': 'head', 'сотрудник': 'user', 'консультант': 'consultant' };
+      const v = (r, i) => (i >= 0 ? String(r[i] ?? '').replace(/\s+/g, ' ').trim() : '');
+      return rows.slice(hi + 1).map((r) => {
+        const name = v(r, C.name).replace(/\s*\/.*$/, '');
+        if (!name) return null;
+        const pos = v(r, C.pos);
+        const position = pos ? pos[0].toUpperCase() + pos.slice(1).toLowerCase() : '';
+        const note = v(r, C.st);
+        const branch = v(r, C.br).split(/\s*[;,]\s*/).filter(Boolean).map(staffBranch).join('; ');
+        return { name, branch, position, role: ROLE_IN[v(r, C.role).toLowerCase()] || staffRole(position), status: statusOf(note), oldName: v(r, C.old) || oldOf(note, name) };
+      }).filter(Boolean).reduce((acc, x) => {
+        // Один человек в двух строках (заведует одной аптекой, провизор в другой): строка заведующей главнее
+        const k = x.name.toLowerCase().replace(/ё/g, 'е').split(/[^a-zа-я]+/).filter(Boolean).slice(0, 2).join(' ');
+        const p = acc.map.get(k);
+        if (!p) { acc.map.set(k, x); acc.list.push(x); return acc; }
+        const union = () => Array.from(new Set((p.branch + '; ' + x.branch).split('; ').filter(Boolean))).join('; ');
+        if (x.role === 'head' && p.role !== 'head') Object.assign(p, { branch: x.branch, position: x.position, role: 'head' });
+        else if (x.role === p.role) p.branch = union();
+        p.status = p.status || x.status;
+        p.oldName = p.oldName || x.oldName;
+        return acc;
+      }, { map: new Map(), list: [] }).list;
+    }
     const POS = /завед|^зав\.?\s|фармацевт|провизор|консульт|помощник|кассир|оператор|санитар|стажер|стажёр/i;
     const BR = /^(апт|фп\s*№?\s*\d|ф\.\s*п|фармпункт|справочн|склад|офис|магазин)/i;
     const people = new Map();
@@ -4449,9 +4480,12 @@
       const key = name.toLowerCase().replace(/ё/g, 'е').split(/[^a-zа-я]+/).filter(Boolean).slice(0, 2).join(' ');
       const branches = [staffBranch(br)];
       const note = cells.find((c) => /совмещ/i.test(c));
+      const extra = cells.filter((c) => c !== name && c !== br && c !== pos).join(' ');
       if (note) { const m = note.match(/совмещ\w*\s+(а|фп)\s*№?\s*(\d+)/i); if (m) branches.push(m[1].toLowerCase() === 'а' ? `Аптека №${m[2]}` : `ФП №${m[2]}`); }
       const position = pos ? pos[0].toUpperCase() + pos.slice(1).toLowerCase() : '';
-      const p = people.get(key) || { name: name.replace(/\s*\/.*$/, ''), branches: [], head: [], position: '', role: 'user' };
+      const p = people.get(key) || { name: name.replace(/\s*\/.*$/, ''), branches: [], head: [], position: '', role: 'user', status: '', oldName: '' };
+      p.status = p.status || statusOf(extra);
+      p.oldName = p.oldName || oldOf(extra, p.name);
       const role = staffRole(position);
       branches.forEach((b) => {
         if (!p.branches.includes(b)) p.branches.push(b);
@@ -4461,11 +4495,11 @@
       people.set(key, p);
     });
     // Заведующей — только аптеки, которыми она заведует (и совмещение), а не те, где она числится провизором
-    return Array.from(people.values()).map((p) => ({ name: p.name, branch: (p.role === 'head' && p.head.length ? p.head : p.branches).join('; '), position: p.position, role: p.role }));
+    return Array.from(people.values()).map((p) => ({ name: p.name, branch: (p.role === 'head' && p.head.length ? p.head : p.branches).join('; '), position: p.position, role: p.role, status: p.status, oldName: p.oldName }));
   }
   const ROLE_RU = { head: 'заведующая', user: 'сотрудник', consultant: 'консультант' };
   function staffChange(c) {
-    const f = { branch: 'аптека', position: 'должность', role: 'роль' };
+    const f = { name: 'ФИО', branch: 'аптека', position: 'должность', role: 'роль' };
     return Object.keys(c.after).map((k) => `${f[k]}: <s>${esc((k === 'role' ? ROLE_RU[c.before[k]] : c.before[k]) || '—')}</s> → <b>${esc(k === 'role' ? ROLE_RU[c.after[k]] : c.after[k])}</b>`).join(' · ');
   }
   function renderStaffSync(r, done) {
@@ -4481,11 +4515,15 @@
           <li>${done ? 'Обновлено' : 'Обновить'}: <b>${r.changes.length}</b>${toHead ? ` — в том числе роль «заведующая» получат ${toHead}` : ''}</li>
           <li>Уже всё верно: <b>${r.same}</b></li>
           <li>${done ? 'Создано новых' : 'Нет в Академии'}: <b>${r.created.length}</b></li>
+          ${(r.archived || []).length ? `<li>${done ? 'Отправлено в архив' : 'В архив'} (декрет, уволены): <b>${r.archived.length}</b></li>` : ''}
+          ${(r.restored || []).length ? `<li>${done ? 'Вернулись' : 'Вернуть'} из декрета: <b>${r.restored.length}</b></li>` : ''}
           ${r.ambiguous.length ? `<li>Не удалось однозначно найти: <b>${r.ambiguous.length}</b></li>` : ''}
           ${r.skipped.length ? `<li>Пропущено: <b>${r.skipped.length}</b></li>` : ''}
         </ul>
         ${multi.length ? `<details open><summary>Заведующие по совмещению</summary>${li(multi, (x) => `<li><b>${esc(x.name)}</b> — ${esc(x.branch)}</li>`)}</details>` : ''}
         ${r.changes.length ? `<details${done ? '' : ' open'}><summary>Изменения (${r.changes.length})</summary>${li(r.changes, (c) => `<li><b>${esc(c.name)}</b><br><small>${staffChange(c)}</small></li>`)}</details>` : ''}
+        ${(r.archived || []).length ? `<details${done ? '' : ' open'}><summary>В архив (${r.archived.length}) — вход закроется, результаты сохранятся</summary>${li(r.archived, (c) => `<li><b>${esc(c.name)}</b> — ${esc(c.reason)}${Object.keys(c.after).length ? `<br><small>${staffChange(c)}</small>` : ''}</li>`)}</details>` : ''}
+        ${(r.restored || []).length ? `<details${done ? '' : ' open'}><summary>Вернуть из декрета (${r.restored.length}) — вход откроется</summary>${li(r.restored, (c) => `<li><b>${esc(c.name)}</b>${Object.keys(c.after).length ? `<br><small>${staffChange(c)}</small>` : ''}</li>`)}</details>` : ''}
         ${r.created.length ? `<details><summary>${done ? 'Созданы учётные записи' : 'Нет в Академии'} (${r.created.length})</summary>${li(r.created, (c) => `<li><b>${esc(c.name)}</b> · ${esc(c.branch)}${c.role === 'head' ? ' · заведующая' : ''}${c.password ? ` — логин <code>${esc(c.login)}</code>, пароль <code>${esc(c.password)}</code>` : ''}</li>`)}</details>` : ''}
         ${r.ambiguous.length ? `<details><summary>Не удалось однозначно найти (${r.ambiguous.length}) — поправьте вручную</summary>${li(r.ambiguous, (c) => `<li><b>${esc(c.name)}</b> (${esc(c.branch)}): ${c.candidates.map(esc).join('; ')}</li>`)}</details>` : ''}
         ${r.skipped.length ? `<details><summary>Пропущено (${r.skipped.length})</summary>${li(r.skipped, (c) => `<li>${esc(c.name || '(пусто)')} — ${esc(c.reason)}</li>`)}</details>` : ''}
@@ -4495,7 +4533,7 @@
         <div class="form-msg"></div>
         <div class="btn-row" style="margin-top:16px">
           ${done ? (r.created.length ? '<button class="btn btn--primary" data-cred-download>Скачать логины и пароли</button><button class="btn btn--ghost" data-cred-print>Печать по аптекам</button>' : '')
-            : (r.changes.length || r.created.length ? '<button class="btn btn--primary" data-staff-apply>Применить</button>' : '')}
+            : (r.changes.length || r.created.length || (r.archived || []).length || (r.restored || []).length ? '<button class="btn btn--primary" data-staff-apply>Применить</button>' : '')}
           <button class="btn btn--ghost" data-close>${done ? 'Закрыть' : 'Отмена'}</button>
         </div>
       </div>`;
@@ -5371,9 +5409,9 @@
       printSheets('');
     } else if (t.dataset.userArchive) {
       const on = t.dataset.on === '1';
-      if (on && !confirm('Отправить сотрудника в архив? Вход для него закроется, из рейтингов и отчётов он пропадёт, а все результаты и сертификаты сохранятся. Вернуть можно в любой момент.')) return;
+      if (on && !confirm(`Отправить сотрудника в архив${t.dataset.reason ? ' (декрет)' : ''}? Вход для него закроется, из рейтингов и отчётов он пропадёт, а все результаты и сертификаты сохранятся. Вернуть можно в любой момент.`)) return;
       try {
-        await call('admin_user_archive', { id: Number(t.dataset.userArchive), on });
+        await call('admin_user_archive', { id: Number(t.dataset.userArchive), on, reason: t.dataset.reason || '' });
         modal.close();
         toast(on ? 'Сотрудник в архиве' : 'Сотрудник возвращён из архива');
         await loadAdmin();
