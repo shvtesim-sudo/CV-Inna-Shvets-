@@ -712,96 +712,147 @@ switch ($action) {
         if (!is_array($rows) || count($rows) > 2000) {
             fail(422, 'invalid', 'Некорректный список.');
         }
-        $users = [];
+        $users = [];      // действующие
         $index = [];
-        foreach (q('SELECT * FROM users WHERE archived_at IS NULL')->fetchAll() as $u) {
-            $users[(int)$u['id']] = $u;
+        $arch = [];       // в архиве: декрет, уволенные
+        $archIndex = [];
+        $addIndex = function (array &$idx, array $u) {
             $k = person_key((string)$u['name']);
             if ($k !== '') {
-                $index[$k][(int)$u['id']] = true;
+                $idx[$k][(int)$u['id']] = true;
                 $w = explode(' ', $k);
-                $index[$w[1] . ' ' . $w[0]][(int)$u['id']] = true; // «Мария Иванова»
+                $idx[$w[1] . ' ' . $w[0]][(int)$u['id']] = true; // «Мария Иванова»
+            }
+        };
+        $logins = [];
+        foreach (q('SELECT * FROM users')->fetchAll() as $u) {
+            $logins[$u['login']] = true;
+            if (empty($u['archived_at'])) {
+                $users[(int)$u['id']] = $u;
+                $addIndex($index, $u);
+            } else {
+                $arch[(int)$u['id']] = $u;
+                $addIndex($archIndex, $u);
             }
         }
-        $out = ['changes' => [], 'same' => 0, 'created' => [], 'ambiguous' => [], 'skipped' => [], 'missing' => []];
+        $out = ['changes' => [], 'same' => 0, 'created' => [], 'ambiguous' => [], 'skipped' => [], 'missing' => [],
+                'archived' => [], 'restored' => []];
         $seen = [];
-        $logins = array_flip(array_map(function ($u) { return $u['login']; }, $users));
-        foreach (q('SELECT login FROM users WHERE archived_at IS NOT NULL') as $r) {
-            $logins[$r['login']] = true;
-        }
+        $reasons = ['decree' => 'декрет', 'fired' => 'уволен'];
         if (!$dry) {
             db()->beginTransaction();
         }
         foreach ($rows as $row) {
             $name = mb_substr(trim(preg_replace('/\s+/u', ' ', (string)($row['name'] ?? ''))), 0, 120);
+            $oldName = mb_substr(trim(preg_replace('/\s+/u', ' ', (string)($row['oldName'] ?? ''))), 0, 120);
             $branch = mb_substr(trim((string)($row['branch'] ?? '')), 0, 120);
             $position = mb_substr(trim((string)($row['position'] ?? '')), 0, 120);
             $role = in_array($row['role'] ?? '', STAFF_ROLES, true) ? $row['role'] : '';
+            $status = isset($reasons[$row['status'] ?? '']) ? $row['status'] : '';
             $key = person_key($name);
             if ($key === '') {
                 $out['skipped'][] = ['name' => $name, 'reason' => 'нужны фамилия и имя'];
                 continue;
             }
+            // Поиск: по ФИО из списка, затем по прежнему ФИО (сменила фамилию); сначала среди действующих, потом в архиве
             $ids = array_keys($index[$key] ?? []);
+            $renamed = false;
+            if (!$ids && $oldName !== '' && person_key($oldName) !== '') {
+                $ids = array_keys($index[person_key($oldName)] ?? []);
+                $renamed = (bool)$ids;
+            }
+            $inArch = false;
+            if (!$ids) {
+                $ids = array_keys($archIndex[$key] ?? []);
+                if (!$ids && $oldName !== '' && person_key($oldName) !== '') {
+                    $ids = array_keys($archIndex[person_key($oldName)] ?? []);
+                    $renamed = (bool)$ids;
+                }
+                $inArch = (bool)$ids;
+            }
             if (count($ids) > 1) {
+                $pool = $inArch ? $arch : $users;
                 $out['ambiguous'][] = ['name' => $name, 'branch' => $branch,
-                    'candidates' => array_map(function ($id) use ($users) { return $users[$id]['name'] . ' · ' . $users[$id]['branch']; }, $ids)];
+                    'candidates' => array_map(function ($id) use ($pool) { return $pool[$id]['name'] . ' · ' . $pool[$id]['branch']; }, $ids)];
                 foreach ($ids as $id) {
                     $seen[$id] = true;
                 }
                 continue;
             }
-            if ($ids) {
-                $u = $users[$ids[0]];
-                $seen[(int)$u['id']] = true;
-                if (!in_array($u['role'], STAFF_ROLES, true)) {
-                    $out['skipped'][] = ['name' => $name, 'reason' => 'это учётная запись руководителя — не меняем'];
+            if (!$ids) {
+                if ($status !== '') {
+                    $out['skipped'][] = ['name' => $name, 'reason' => ($status === 'decree' ? 'в декрете' : 'уволен(а)') . ', в Академии нет — учётную запись не создаём'];
                     continue;
                 }
-                $set = [];
-                $a = pharm_group_keys((string)$u['branch']);
-                $b = pharm_group_keys($branch);
-                sort($a);
-                sort($b);
-                if ($branch !== '' && $a !== $b) {
-                    $set['branch'] = $branch;
-                }
-                if ($position !== '' && mb_strtolower(trim((string)$u['position'])) !== mb_strtolower($position)) {
-                    $set['position'] = $position;
-                }
-                if ($role !== '' && $role !== $u['role']) {
-                    $set['role'] = $role;
-                }
-                if (!$set) {
-                    $out['same']++;
+                if (!$create) {
+                    $out['created'][] = ['name' => $name, 'branch' => $branch, 'role' => $role ?: 'user'];
                     continue;
                 }
-                $out['changes'][] = ['id' => (int)$u['id'], 'name' => $u['name'],
-                    'before' => array_intersect_key(['branch' => $u['branch'], 'position' => $u['position'], 'role' => $u['role']], $set), 'after' => $set];
+                $w = explode(' ', $key);
+                $base = translit_ru($w[0]) . '.' . mb_substr(translit_ru($w[1]), 0, 1);
+                $login = $base;
+                for ($i = 2; isset($logins[$login]); $i++) {
+                    $login = $base . $i;
+                }
+                $logins[$login] = true;
+                $password = make_password();
                 if (!$dry) {
-                    $cols = implode(', ', array_map(function ($c) { return "$c = ?"; }, array_keys($set)));
-                    q("UPDATE users SET $cols WHERE id = ?", array_merge(array_values($set), [(int)$u['id']]));
+                    q('INSERT INTO users (login, name, branch, position, role, password_hash, active, created_at)
+                       VALUES (?, ?, ?, ?, ?, ?, 1, ?)',
+                      [$login, $name, $branch, $position, $role ?: 'user', password_hash($password, PASSWORD_DEFAULT), now()]);
                 }
+                $out['created'][] = ['name' => $name, 'branch' => $branch, 'role' => $role ?: 'user', 'login' => $login, 'password' => $dry ? '' : $password];
                 continue;
             }
-            if (!$create) {
-                $out['created'][] = ['name' => $name, 'branch' => $branch, 'role' => $role ?: 'user'];
+            $u = $inArch ? $arch[$ids[0]] : $users[$ids[0]];
+            $seen[(int)$u['id']] = true;
+            if (!in_array($u['role'], STAFF_ROLES, true)) {
+                $out['skipped'][] = ['name' => $name, 'reason' => 'это учётная запись руководителя — не меняем'];
                 continue;
             }
-            $w = explode(' ', $key);
-            $base = translit_ru($w[0]) . '.' . mb_substr(translit_ru($w[1]), 0, 1);
-            $login = $base;
-            for ($i = 2; isset($logins[$login]); $i++) {
-                $login = $base . $i;
+            $set = [];
+            if ($renamed) {
+                $set['name'] = $name;
             }
-            $logins[$login] = true;
-            $password = make_password();
-            if (!$dry) {
-                q('INSERT INTO users (login, name, branch, position, role, password_hash, active, created_at)
-                   VALUES (?, ?, ?, ?, ?, ?, 1, ?)',
-                  [$login, $name, $branch, $position, $role ?: 'user', password_hash($password, PASSWORD_DEFAULT), now()]);
+            $a = pharm_group_keys((string)$u['branch']);
+            $b = pharm_group_keys($branch);
+            sort($a);
+            sort($b);
+            if ($branch !== '' && $a !== $b) {
+                $set['branch'] = $branch;
             }
-            $out['created'][] = ['name' => $name, 'branch' => $branch, 'role' => $role ?: 'user', 'login' => $login, 'password' => $dry ? '' : $password];
+            if ($position !== '' && mb_strtolower(trim((string)$u['position'])) !== mb_strtolower($position)) {
+                $set['position'] = $position;
+            }
+            if ($role !== '' && $role !== $u['role']) {
+                $set['role'] = $role;
+            }
+            $reasonNow = (string)($u['archive_reason'] ?? '');
+            $item = ['id' => (int)$u['id'], 'name' => $u['name'],
+                'before' => array_intersect_key(['name' => $u['name'], 'branch' => $u['branch'], 'position' => $u['position'], 'role' => $u['role']], $set), 'after' => $set];
+            $flag = [];   // архив: в архив / вернуть
+            if ($status !== '' && (!$inArch || $reasonNow !== $reasons[$status])) {
+                $flag = $inArch ? ['archive_reason' => $reasons[$status]]
+                    : ['archived_at' => now(), 'active' => 0, 'archive_reason' => $reasons[$status]];
+                $out['archived'][] = $item + ['reason' => $reasons[$status]];
+            } elseif ($status === '' && $inArch) {
+                if ($reasonNow !== 'декрет') {
+                    $out['skipped'][] = ['name' => $u['name'], 'reason' => 'в архиве (' . ($reasonNow ?: 'уволен') . ') — если вернулся(ась), верните из архива в карточке'];
+                    continue;
+                }
+                $flag = ['archived_at' => null, 'active' => 1, 'archive_reason' => ''];
+                $out['restored'][] = $item;
+            } elseif ($set) {
+                $out['changes'][] = $item;
+            } else {
+                $out['same']++;
+                continue;
+            }
+            $set += $flag;
+            if (!$dry && $set) {
+                $cols = implode(', ', array_map(function ($c) { return "$c = ?"; }, array_keys($set)));
+                q("UPDATE users SET $cols WHERE id = ?", array_merge(array_values($set), [(int)$u['id']]));
+            }
         }
         if (!$dry) {
             db()->commit();
@@ -904,9 +955,10 @@ switch ($action) {
             fail(404, 'not_found', 'Сотрудник не найден.');
         }
         if (!empty(input()['on'])) {
-            q('UPDATE users SET archived_at = ?, active = 0 WHERE id = ?', [now(), $id]);
+            $reason = (input()['reason'] ?? '') === 'декрет' ? 'декрет' : 'уволен';
+            q('UPDATE users SET archived_at = ?, active = 0, archive_reason = ? WHERE id = ?', [now(), $reason, $id]);
         } else {
-            q('UPDATE users SET archived_at = NULL, active = 1 WHERE id = ?', [$id]);
+            q("UPDATE users SET archived_at = NULL, active = 1, archive_reason = '' WHERE id = ?", [$id]);
         }
         json_out(['ok' => true]);
 
