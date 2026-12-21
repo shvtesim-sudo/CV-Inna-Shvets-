@@ -855,14 +855,14 @@ function rating(): array
         }
     }
     $rows = [];
-    foreach (q("SELECT id, name, branch FROM users WHERE role IN ('user', 'head', 'consultant') AND active = 1") as $u) {
+    foreach (q("SELECT id, name, branch, role FROM users WHERE role IN ('user', 'head', 'consultant') AND active = 1") as $u) {
         $list = $best[$u['id']] ?? [];
         if (!$list) {
             continue;
         }
         $sum = array_sum($list);
         $rows[] = [
-            'id' => (int)$u['id'], 'name' => $u['name'], 'branch' => $u['branch'],
+            'id' => (int)$u['id'], 'name' => $u['name'], 'branch' => $u['branch'], 'cons' => $u['role'] === 'consultant',
             'passed' => count($list), 'avg' => (int)round($sum / count($list) * 100), 'points' => (int)round($sum * 100),
             'attempts' => array_sum($tries[$u['id']] ?? []),
         ];

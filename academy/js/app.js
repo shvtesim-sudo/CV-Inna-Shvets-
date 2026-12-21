@@ -617,13 +617,16 @@
   }
 
   /* ───────────── Топ-10 по результатам тестов ───────────── */
-  function topHtml(r, compact) {
+  // Топ по обучению; консультанты видят на главной свой топ-10 (у них свои курсы и свои места)
+  function topHtml(r, compact, who) {
+    if (!who && compact && r.cons && isConsultant()) return topHtml(r.cons, compact, 'консультантов');
+    who = who || 'фармацевтов';
     if (!r.top.length) return compact ? '<p class="muted small">Рейтинг появится, когда сотрудники сдадут первые тесты.</p>' : '';
     const medal = ['🥇', '🥈', '🥉'];
     const mine = r.me && !r.top.some((x) => x.isMe)
       ? `<p class="top-me">Ваше место: <b>${r.me.place}</b> из ${r.total} · ${r.me.points} ${plural(r.me.points, 'балл', 'балла', 'баллов')}</p>` : '';
     return `
-      ${compact ? '<h3>Топ-10 фармацевтов</h3><p class="muted small">Сумма результатов сданных тестов; при равенстве — меньше попыток</p>' : `<div class="section__head"><div><h2>Топ-10 фармацевтов</h2>
+      ${compact ? `<h3>Топ-10 ${who}</h3><p class="muted small">Сумма результатов сданных тестов; при равенстве — меньше попыток</p>` : `<div class="section__head"><div><h2>Топ-10 ${who}</h2>
         <p>За каждый сданный тест — его результат в процентах, баллы суммируются. При равенстве выше тот, кто сдал с меньшего числа попыток</p></div></div>`}
       <ol class="top-list${compact ? ' top-list--compact' : ''}">${r.top.map((x, i) => `
         <li class="${x.isMe ? 'is-me' : ''}">
@@ -1938,7 +1941,12 @@
     const sub = box.querySelector('#sales-tab');
     if (tab === 'study') {
       sub.innerHTML = '<p class="muted">Загружаем рейтинг…</p>';
-      call('top').then((t) => { if (sub.isConnected) sub.innerHTML = topHtml(t, false) || '<div class="empty">Рейтинг появится, когда сотрудники сдадут первые тесты.</div>'; }).catch((e) => { sub.innerHTML = formError(e.message); });
+      call('top').then((t) => {
+        if (!sub.isConnected) return;
+        const main = topHtml(t, false);
+        const cons = t.cons && t.cons.top.length ? topHtml(t.cons, false, 'консультантов') : '';
+        sub.innerHTML = (isConsultant() ? cons + main : main + cons) || '<div class="empty">Рейтинг появится, когда сотрудники сдадут первые тесты.</div>';
+      }).catch((e) => { sub.innerHTML = formError(e.message); });
       return;
     }
     if (!r.period) {
@@ -4404,7 +4412,7 @@
         <td class="t-num">${formatDateTime(u.lastLogin)}</td>
         <td class="t-actions">${isAdmin() ? `<button class="btn btn--ghost btn--sm" data-user-edit="${u.id}">Изменить</button>` : ''}</td>
       </tr>
-      ${admin.open === u.id ? `<tr class="detail-row"><td colspan="6">${userDetail(u)}</td></tr>` : ''}`).join('');
+      ${admin.open === u.id ? `<tr class="detail-row"><td colspan="6">${userDetail(u, true)}</td></tr>` : ''}`).join('');
 
     const hf = /fixed (\d+), same (\d+), not found (\d+)/.exec(admin.headsFix || '');
     const cf = /fixed (\d+), same (\d+), not found (\d+)(?:, dup (\d+))?/.exec(admin.consFix || '');
@@ -4514,7 +4522,28 @@
           </div>`;
   }
 
-  function userDetail(u) {
+  // Названия тестов, сданных до запуска Академии: для подсказки при ручном добавлении
+  const EXT_TESTS = ['Bioderma — продуктовый подбор и алгоритмы консультации', 'ICON SKIN', 'КРЕЙТ: ортопедические корсеты, бандажи и наколенники',
+    'ARAVIA Professional — мочевина, Anti-Acne и Anti-Age', 'MIXIT', 'VOIS', 'Revyline — профессиональная консультация'];
+  function userDetail(u, adm) {
+    const ext = u.external || [];
+    const extRow = (r) => `<li><span>${esc(r.test)}</span><span><span class="badge ${r.passed ? 'badge--done' : 'badge--warn'}">${r.passed ? 'сдан' : 'не сдан'} · ${Math.round(r.score)}%${r.attempts > 1 ? ` · попыток: ${r.attempts}` : ''}</span>${adm ? ` <button type="button" class="btn btn--ghost btn--sm" data-ext-del="${u.id}" data-test="${esc(r.test)}" title="Удалить результат">✕</button>` : ''}</span></li>`;
+    const known = Array.from(new Set(EXT_TESTS.concat(admin.users ? admin.users.flatMap((x) => (x.external || []).map((r) => r.test)) : [])));
+    const addForm = adm ? `
+      <details class="ext-add"><summary class="small">+ Добавить тест, сданный до запуска Академии (по сертификату или скриншоту)</summary>
+        <form class="ext-add-form" data-user="${u.id}">
+          <div class="field-row">
+            <div class="field"><label>Тест</label><input name="test" list="ext-tests-${u.id}" required maxlength="200" placeholder="Например, MIXIT"><datalist id="ext-tests-${u.id}">${known.map((t) => `<option value="${esc(t)}">`).join('')}</datalist></div>
+            <div class="field"><label>Результат, %</label><input name="score" type="number" min="0" max="100" step="1" required value="100"></div>
+          </div>
+          <div class="field-row">
+            <div class="field"><label>Дата (если известна)</label><input name="date" type="date"></div>
+            <div class="field"><label>№ сертификата / подтверждение</label><input name="cert" maxlength="80" placeholder="VA-…"></div>
+          </div>
+          <div class="form-msg"></div>
+          <button class="btn btn--primary btn--sm">Засчитать тест</button>
+          <p class="muted small">Тест засчитается как сданный и сразу пойдёт в рейтинг по обучению. Если такой тест уже есть — результат заменится.</p>
+        </form></details>` : '';
     return `<ul class="detail-list">${coursesFor(u).map((c) => {
       const lessons = u.lessons[c.id] || 0;
       const qr = u.quiz[c.id];
@@ -4525,10 +4554,11 @@
         : qr ? `<span class="badge badge--warn">не сдан · ${pct(qr.best)}% · попыток: ${qr.attempts}</span>`
         : `<span class="badge">уроков ${lessons} из ${c.lessons.length}</span>`;
       return `<li><span>${c.icon} ${esc(c.title)}</span>${status}</li>`;
-    }).join('')}</ul>${(u.external || []).length ? `
-      <p class="small muted ext-admin-title">Тесты до запуска Академии</p>
-      <ul class="detail-list">${u.external.map((r) => `<li><span>${esc(r.test)}</span><span class="badge ${r.passed ? 'badge--done' : 'badge--warn'}">${r.passed ? 'сдан' : 'не сдан'} · ${Math.round(r.score)}%${r.attempts > 1 ? ` · попыток: ${r.attempts}` : ''}</span></li>`).join('')}</ul>` : ''}`;
+    }).join('')}</ul>${ext.length ? `
+      <p class="small muted ext-admin-title">Тесты до запуска Академии (${ext.filter((r) => r.passed).length} сдано)</p>
+      <ul class="detail-list">${ext.map(extRow).join('')}</ul>` : ''}${addForm}`;
   }
+
 
   function openUserForm(u) {
     const isNew = !u;
@@ -5333,6 +5363,10 @@
       openSheets();
     } else if (t.dataset.userEdit) {
       openUserForm(admin.users.find((u) => u.id === Number(t.dataset.userEdit)));
+    } else if (t.dataset.extDel) {
+      if (!confirm(`Удалить результат «${t.dataset.test}»? Он перестанет учитываться в рейтинге.`)) return;
+      call('admin_ext_result', { id: Number(t.dataset.extDel), test: t.dataset.test, del: true })
+        .then(() => { toast('Результат удалён'); return loadAdmin(); }).catch((err) => toast(err.message));
     } else if (t.dataset.userOpen) {
       const uid = Number(t.dataset.userOpen);
       admin.open = admin.open === uid ? null : uid;
@@ -5443,6 +5477,16 @@
     // form.id перекрывается полем name="id", поэтому читаем атрибут
     const formId = form.getAttribute('id');
     e.preventDefault();
+    if (form.classList.contains('ext-add-form')) {
+      setBusy(form, true);
+      try {
+        await call('admin_ext_result', { id: Number(form.dataset.user), test: f.test.value, score: Number(f.score.value), date: f.date.value, cert: f.cert.value });
+        toast('Тест засчитан, рейтинг пересчитан');
+        await loadAdmin();
+      } catch (err) { showFormMsg(form, err.message); }
+      setBusy(form, false);
+      return;
+    }
     showFormMsg(form, '');
     setBusy(form, true);
     try {

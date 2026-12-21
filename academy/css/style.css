@@ -857,6 +857,8 @@ a { color: var(--primary); }
 .ext-list li { align-items: flex-start; }
 .ext-list small { display: block; margin-top: 2px; }
 .ext-admin-title { margin: 14px 0 6px; font-weight: 600; }
+.ext-add { margin-top: 12px; } .ext-add summary { cursor: pointer; color: var(--primary, #1f7a4d); font-weight: 600; } .ext-add-form { margin-top: 10px; padding: 12px; border: 1px dashed var(--border); border-radius: 12px; max-width: 640px; }
+.detail-list [data-ext-del] { padding: 2px 8px; margin-left: 6px; }
 .table td.t-num small { display: block; }
 
 /* Топ-10 по результатам тестов */
