@@ -1283,19 +1283,32 @@ function sales_plan_people(array $d): array
     $groups = $d['groups'] ?? [];
     $match = sales_matcher();
     $users = [];
-    foreach (q('SELECT id, name, branch FROM users') as $u) {
+    foreach (q('SELECT id, name, branch, role FROM users') as $u) {
         $users[(int)$u['id']] = $u;
     }
+    // Заведующие и консультанты в рейтинге выполнения плана не участвуют — даже если они есть в бланке
     $info = [];
+    $keep = [];
+    $excluded = [];
     foreach ($people as $k => $p) {
         $name = trim((string)($p['name'] ?? ''));
         $branch = trim((string)($p['branch'] ?? ''));
         $uid = $match('', $name, $branch);
+        if ($uid !== null && isset($users[$uid]) && in_array($users[$uid]['role'], ['head', 'consultant'], true)) {
+            $excluded[] = ['name' => $name, 'branch' => $branch, 'role' => $users[$uid]['role']];
+            continue;
+        }
         if ($branch === '' && $uid !== null && isset($users[$uid])) {
             $branch = trim((string)$users[$uid]['branch']);
         }
-        $info[$k] = ['name' => $name, 'branch' => $branch, 'userId' => $uid];
+        $keep[] = $k;
+        $info[] = ['name' => $name, 'branch' => $branch, 'userId' => $uid];
     }
+    $people = array_map(function ($k) use ($people) { return $people[$k]; }, $keep);
+    $groups = array_map(function ($g) use ($keep) {
+        $g['fact'] = array_map(function ($k) use ($g) { return (float)($g['fact'][$k] ?? 0); }, $keep);
+        return $g;
+    }, $groups);
     $pr = sales_pharm_report(['pharmacies' => array_map(function ($p) { return ['name' => str_replace(',', ' ', $p['name']), 'pharmacists' => 1]; }, $info), 'groups' => $groups]);
     $sellers = [];
     foreach ($pr['pharmacies'] as $x) {
@@ -1339,6 +1352,7 @@ function sales_plan_people(array $d): array
         'pharmacies' => $ar ? $ar['pharmacies'] : [],
         // Бренды и позиции — по всей сети продавцов
         'brands' => $pr['brands'], 'positions' => $pr['positions'], 'groupsCount' => $pr['groupsCount'], 'pharmacists' => count($people),
+        'excluded' => $excluded,
     ];
 }
 

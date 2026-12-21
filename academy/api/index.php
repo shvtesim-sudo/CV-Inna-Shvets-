@@ -1335,7 +1335,8 @@ switch ($action) {
             }
             json_out(['ok' => true, 'id' => $pid, 'kind' => 'plan', 'people' => count($pp), 'groups' => count($gs),
                       'matched' => count($pp) - count($unmatched), 'unmatched' => array_slice($unmatched, 0, 300), 'unmatchedCount' => count($unmatched),
-                      'pharmacies' => count($calc['pharmacies']), 'noBranch' => $calc['noBranch']]);
+                      'pharmacies' => count($calc['pharmacies']), 'noBranch' => $calc['noBranch'],
+                      'excluded' => array_map(function ($x) { return $x['name'] . ($x['branch'] !== '' ? ' — ' . $x['branch'] : '') . ($x['role'] === 'head' ? ' (заведующая)' : ' (консультант)'); }, $calc['excluded'])]);
         }
         if (is_array($report)) {
             $ph = [];
