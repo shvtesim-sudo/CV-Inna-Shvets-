@@ -4788,7 +4788,7 @@
     modal.innerHTML = `
       <form id="results-form" class="modal__body">
         <h2>Импорт результатов тестов</h2>
-        <p class="muted small">Файл с результатами тестов, пройденных до запуска Академии. Колонки: <b>логин; тест; результат; верных; всего; статус; дата; попыток; сертификат</b>. Сотрудники находятся по логину. Повторный импорт ничего не дублирует, более высокий балл заменяет прежний.</p>
+        <p class="muted small">Файл с результатами тестов, пройденных до запуска Академии. Колонки: <b>логин; тест; результат; верных; всего; статус; дата; попыток; сертификат</b>. Вместо логина можно колонку <b>фио</b> — сотрудник найдётся по фамилии и имени в любом порядке, а рейтинг пересчитается сам. Повторный импорт ничего не дублирует, более высокий балл заменяет прежний.</p>
         <div class="field"><label for="res-file">Файл CSV</label><input id="res-file" type="file" accept=".csv,.txt,text/csv" required></div>
         <div class="form-msg"></div>
         <div class="btn-row"><button class="btn btn--primary">Импортировать</button><button type="button" class="btn btn--ghost" data-close>Отмена</button></div>
@@ -4800,31 +4800,35 @@
     const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim());
     const head = (lines.shift() || '').toLowerCase().split(';').map((h) => h.trim().replace(/^"|"$/g, ''));
     const at = (name) => head.indexOf(name);
-    if (at('логин') < 0 || at('тест') < 0 || at('результат') < 0) return null;
+    if ((at('логин') < 0 && at('фио') < 0) || at('тест') < 0 || at('результат') < 0) return null;
     return lines.map((l) => {
       const c = l.split(';').map((v) => v.trim().replace(/^"|"$/g, ''));
       const get = (n) => (at(n) >= 0 ? c[at(n)] || '' : '');
       return {
-        login: get('логин'), test: get('тест'), score: parseFloat(get('результат').replace('%', '').replace(',', '.')) || 0,
+        login: get('логин'), name: get('фио'), test: get('тест'), score: parseFloat(get('результат').replace('%', '').replace(',', '.')) || 0,
         correct: parseInt(get('верных'), 10) || 0, total: parseInt(get('всего'), 10) || 0,
         passed: /^сдан/i.test(get('статус')), date: get('дата'), attempts: parseInt(get('попыток'), 10) || 1, cert: get('сертификат')
       };
-    }).filter((r) => r.login && r.test);
+    }).filter((r) => (r.login || r.name) && r.test);
   }
 
   async function importResults(rows, form) {
-    const sum = { added: 0, updated: 0, unchanged: 0, unknown: new Set() };
+    const sum = { added: 0, updated: 0, unchanged: 0, unknown: new Set(), names: new Set(), amb: new Set() };
     for (let i = 0; i < rows.length; i += 400) {
       showFormMsg(form, '');
       form.querySelector('.form-msg').innerHTML = `<p class="muted small">Загружено ${i} из ${rows.length}…</p>`;
       const r = await call('admin_import_results', { rows: rows.slice(i, i + 400) });
       sum.added += r.added; sum.updated += r.updated; sum.unchanged += r.unchanged;
       r.unknownLogins.forEach((l) => sum.unknown.add(l));
+      (r.unknownNames || []).forEach((l) => sum.names.add(l));
+      (r.ambiguousNames || []).forEach((l) => sum.amb.add(l));
     }
     modal.innerHTML = `
       <div class="modal__body">
         <h2>Результаты загружены</h2>
         <p>Строк в файле: <b>${rows.length}</b>. Добавлено: <b>${sum.added}</b>, обновлено (балл выше прежнего): <b>${sum.updated}</b>, без изменений: <b>${sum.unchanged}</b>.</p>
+        ${sum.names.size ? `<details class="note warn"><summary>Не найдены в Академии по ФИО (${sum.names.size}) — строки пропущены</summary><p class="small">${esc(Array.from(sum.names).sort().join('; '))}</p><p class="small muted">Проверьте написание ФИО в карточке сотрудника и загрузите файл ещё раз: уже загруженное не задвоится.</p></details>` : ''}
+        ${sum.amb.size ? `<details class="note warn"><summary>Несколько сотрудников с таким ФИО (${sum.amb.size}) — строки пропущены</summary><p class="small">${esc(Array.from(sum.amb).sort().join('; '))}</p></details>` : ''}
         ${sum.unknown.size ? `<p class="note warn">Не найдены на платформе логины (${sum.unknown.size}): ${esc(Array.from(sum.unknown).join(', '))}. Эти строки пропущены.</p>` : ''}
         <p class="muted small">Сотрудники увидят результаты в личном кабинете в блоке «Тесты, пройденные до запуска Академии».</p>
         <div class="btn-row"><button class="btn btn--primary" data-close>Готово</button></div>

@@ -914,16 +914,43 @@ switch ($action) {
             fail(422, 'invalid', 'Некорректный список.');
         }
         $ids = [];
+        $people = []; // для сверки по ФИО: слова имени каждого сотрудника
+        foreach (q("SELECT id, login, name FROM users WHERE role IN ('user', 'head', 'consultant')") as $u) {
+            $people[] = ['login' => $u['login'], 'w' => name_words((string)$u['name'])];
+        }
         foreach (q('SELECT id, login FROM users') as $u) {
             $ids[$u['login']] = (int)$u['id'];
         }
-        $added = 0; $updated = 0; $same = 0; $unknown = [];
+        $added = 0; $updated = 0; $same = 0; $unknown = []; $unknownNames = []; $ambiguous = [];
         db()->beginTransaction();
         foreach ($rows as $row) {
             $login = mb_strtolower(trim((string)($row['login'] ?? '')));
             $test = mb_substr(trim((string)($row['test'] ?? '')), 0, 200);
+            $fio = trim(preg_replace('/\s+/u', ' ', (string)($row['name'] ?? '')));
+            if ($login === '' && $fio !== '') {
+                // Файл без логинов: ищем по фамилии и имени в любом порядке, при совпадении — уточняем по отчеству
+                $rw = array_flip(name_words($fio));
+                $hit = array_values(array_filter($people, function ($p) use ($rw) {
+                    return count($p['w']) >= 2 && isset($rw[$p['w'][0]], $rw[$p['w'][1]]);
+                }));
+                if (count($hit) > 1) {
+                    $hit = array_values(array_filter($hit, function ($p) use ($rw) { return isset($p['w'][2], $rw[$p['w'][2]]); }));
+                }
+                if (count($hit) === 1) {
+                    $login = $hit[0]['login'];
+                } else {
+                    if (count($hit) > 1) {
+                        $ambiguous[$fio] = true;
+                    } else {
+                        $unknownNames[$fio] = true;
+                    }
+                    continue;
+                }
+            }
             if ($test === '' || !isset($ids[$login])) {
-                $unknown[$login] = true;
+                if ($login !== '') {
+                    $unknown[$login] = true;
+                }
                 continue;
             }
             $score = max(0, min(100, (float)($row['score'] ?? 0)));
@@ -945,7 +972,8 @@ switch ($action) {
             }
         }
         db()->commit();
-        json_out(['added' => $added, 'updated' => $updated, 'unchanged' => $same, 'unknownLogins' => array_keys($unknown)]);
+        json_out(['added' => $added, 'updated' => $updated, 'unchanged' => $same, 'unknownLogins' => array_keys($unknown),
+                  'unknownNames' => array_keys($unknownNames), 'ambiguousNames' => array_keys($ambiguous)]);
 
     // Архив: уволенный сотрудник не может войти и не попадает в рейтинги и отчёты, но все его результаты сохраняются
     // Заведующие, которые участвуют в рейтинге выполнения плана (остальные заведующие пропускаются)
