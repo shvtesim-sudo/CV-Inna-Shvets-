@@ -280,10 +280,14 @@ if ($action === 'top') {
     $all = rating();
     $staff = $rerank(array_values(array_filter($all, function ($r) { return !$r['cons']; })));
     $cons = $rerank(array_values(array_filter($all, function ($r) { return $r['cons']; })));
-    $strip = function ($r) use ($u) {
+    $viewer = in_array($u['role'], VIEWER_ROLES, true);
+    $strip = function ($r) use ($u, $viewer) {
         $r['isMe'] = $r['id'] === (int)$u['id'];
         if (demo_viewer() && !$r['isMe']) {
             $r['name'] = demo_name($r['id']);
+        }
+        if ($viewer) {
+            $r['uid'] = $r['id']; // руководству — чтобы показать перечень тестов сотрудника при наведении
         }
         unset($r['id'], $r['cons']);
         return $r;

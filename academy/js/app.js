@@ -617,6 +617,28 @@
   }
 
   /* ───────────── Топ-10 по результатам тестов ───────────── */
+  // Руководству: при наведении на ФИО (на телефоне — по нажатию) — сданные и несданные тесты с баллом и попытками
+  function testsBrief(u) {
+    const rows = [];
+    COURSES.forEach((c) => {
+      const qr = u.quiz[c.id];
+      const old = !(qr && qr.passed) && legacyResult(c, u.external);
+      if (old) rows.push([1, c.title, Math.round(old.score), old.attempts || 1, 'до Академии']);
+      else if (qr) rows.push([qr.passed ? 1 : 0, c.title, pct(qr.best), qr.attempts, '']);
+    });
+    const legacy = new Set(COURSES.map((c) => c.legacy).filter(Boolean));
+    (u.external || []).filter((r) => !legacy.has(r.test)).forEach((r) => rows.push([r.passed ? 1 : 0, r.test, Math.round(r.score), r.attempts || 1, 'до Академии']));
+    rows.sort((a, b) => b[0] - a[0] || b[2] - a[2]);
+    const ok = rows.filter((r) => r[0]).length;
+    if (!rows.length) return '<p class="muted small">Тестов пока нет</p>';
+    return `<p class="small"><b>Сдано: ${ok}</b>${rows.length - ok ? ` · не сдано: ${rows.length - ok}` : ''}</p>
+      <ul>${rows.map(([p, t, sc, at, note]) => `<li class="${p ? 'ok' : 'no'}"><span>${p ? '✓' : '✗'} ${esc(t)}${note ? ` <small>(${note})</small>` : ''}</span><b>${sc}%</b><small>${at} ${plural(at, 'попытка', 'попытки', 'попыток')}</small></li>`).join('')}</ul>`;
+  }
+  function topTip(x, compact) {
+    const u = !compact && x.uid && admin.users ? admin.users.find((y) => y.id === x.uid) : null;
+    if (!u) return `<b>${esc(x.name)}</b>`;
+    return `<span class="top-tip"><button type="button" class="link-btn top-tip__name"><b>${esc(x.name)}</b> <span class="muted small" aria-hidden="true">ⓘ</span></button><span class="top-tip__box" role="tooltip">${testsBrief(u)}</span></span>`;
+  }
   // Топ по обучению; консультанты видят на главной свой топ-10 (у них свои курсы и свои места)
   function topHtml(r, compact, who) {
     if (!who && compact && r.cons && isConsultant()) return topHtml(r.cons, compact, 'консультантов');
@@ -631,7 +653,7 @@
       <ol class="top-list${compact ? ' top-list--compact' : ''}">${r.top.map((x, i) => `
         <li class="${x.isMe ? 'is-me' : ''}">
           <span class="top-place" aria-label="${x.place} место">${medal[x.place - 1] || x.place}</span>
-          <span class="grow"><b>${esc(x.name)}</b>${x.isMe ? ' <span class="badge badge--done">это вы</span>' : ''}<small>${esc(x.branch || '')}${x.branch ? ' · ' : ''}${x.passed} ${plural(x.passed, 'тест', 'теста', 'тестов')} · средний результат ${x.avg}% · попыток: ${x.attempts}</small></span>
+          <span class="grow">${topTip(x, compact)}${x.isMe ? ' <span class="badge badge--done">это вы</span>' : ''}<small>${esc(x.branch || '')}${x.branch ? ' · ' : ''}${x.passed} ${plural(x.passed, 'тест', 'теста', 'тестов')} · средний результат ${x.avg}% · попыток: ${x.attempts}</small></span>
           <span class="top-points"><b>${x.points}</b><small>${plural(x.points, 'балл', 'балла', 'баллов')}</small></span>
         </li>`).join('')}
       </ol>${mine}`;
@@ -1941,7 +1963,7 @@
     const sub = box.querySelector('#sales-tab');
     if (tab === 'study') {
       sub.innerHTML = '<p class="muted">Загружаем рейтинг…</p>';
-      call('top').then((t) => {
+      Promise.all([call('top'), canViewAdmin() && !admin.users.length ? call('admin_users').then((r) => { admin.users = r.users; }).catch(() => {}) : null]).then(([t]) => {
         if (!sub.isConnected) return;
         const main = topHtml(t, false);
         const cons = t.cons && t.cons.top.length ? topHtml(t.cons, false, 'консультантов') : '';

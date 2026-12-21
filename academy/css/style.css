@@ -1719,3 +1719,17 @@ a.stat:hover { border-color: var(--primary); }
 @media (max-width: 900px) { .op-links { grid-template-columns: repeat(2, minmax(0, 1fr)); } .op-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 720px) { .op-stellest { grid-template-columns: 1fr; padding: 18px; } .op-stellest__pic { order: -1; } .op-stellest__pic .op-lens { width: 170px; height: 170px; } .op-hero__lens { display: none; } .rv--optics .rv-hero { grid-template-columns: 1fr; } }
 @media (max-width: 480px) { .op-links { grid-template-columns: 1fr; } }
+
+/* Рейтинг по обучению: перечень тестов сотрудника при наведении на ФИО (для руководства) */
+.top-tip { position: relative; display: inline-block; }
+.top-tip__name { text-align: left; }
+.top-tip__box { display: none; position: absolute; z-index: 30; left: 0; top: calc(100% + 6px); width: min(460px, 86vw); max-height: 360px; overflow: auto;
+  padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 12px 32px rgba(10, 30, 60, .18); font-weight: 400; }
+.top-tip:hover .top-tip__box, .top-tip:focus-within .top-tip__box { display: block; }
+.top-tip__box p { margin: 0 0 6px; }
+.top-tip__box ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.top-list .top-tip__box li { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 3px 0; border-bottom: 1px dashed var(--border); }
+.top-tip__box li { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: baseline; font-size: .84rem; padding: 3px 0; border-bottom: 1px dashed var(--border); }
+.top-list .top-tip__box li:last-child { border-bottom: 0; }
+.top-tip__box li.ok span { color: var(--heading); } .top-tip__box li.no span, .top-tip__box li.no b { color: #c0392b; }
+.top-tip__box li small { color: var(--muted); white-space: nowrap; }
