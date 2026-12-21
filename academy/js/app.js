@@ -1630,6 +1630,39 @@
     }
     return null;
   }
+  // Готовые проценты от маркетинга: таблица «Аптека | % выполнения» и таблица «ФИО | Аптека | % выполнения»
+  function parsePct(wb) {
+    const out = { pct: true, pharmacies: [], people: [], sheets: [] };
+    for (const sn of wb.SheetNames) {
+      const rows = sheetRows(wb, sn);
+      // Строка шапки: есть колонка с процентом И отдельная колонка с ФИО или аптекой
+      const isHead = (r) => { const h = r.map((c) => cellTxt(c).toLowerCase()); const pc = h.findIndex((c) => /%|процент|выполн/.test(c));
+        return pc >= 0 && h.some((c, j) => j !== pc && /фио|сотрудник|фармацевт|провизор|аптек|подраздел|филиал|точк/.test(c)); };
+      const hi = rows.slice(0, 15).findIndex(isHead);
+      if (hi < 0) continue;
+      // «… за 01–15.12.2026» над таблицей → период «1–15 декабря 2026»
+      const MON = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+      for (const r of rows.slice(0, hi)) {
+        const z = cellTxt(r[0]).match(/за\s+(\d{1,2})(?:\.\d{1,2}(?:\.\d{2,4})?)?\s*[–—-]\s*(\d{1,2})\.(\d{1,2})\.(\d{2,4})/i);
+        if (z && +z[3] >= 1 && +z[3] <= 12 && !out.title) out.title = `${+z[1]}–${+z[2]} ${MON[+z[3] - 1]} ${z[4].length === 2 ? '20' + z[4] : z[4]}`;
+      }
+      const h = rows[hi].map((c) => cellTxt(c).toLowerCase());
+      const pc = h.findIndex((c) => /%|процент|выполн/.test(c));
+      const nc = h.findIndex((c) => /фио|сотрудник|фармацевт|провизор|ф\.и\.о/.test(c));
+      const bc = h.findIndex((c) => /аптек|подраздел|филиал|точк|фп/.test(c) && !/%|процент|выполн/.test(c));
+      if (nc < 0 && bc < 0) continue;
+      const data = rows.slice(hi + 1).filter((r) => cellTxt(r[nc >= 0 ? nc : bc]) && !/^(итог|всего)/i.test(cellTxt(r[nc >= 0 ? nc : bc])) && cellTxt(r[pc]) !== '');
+      if (!data.length) continue;
+      // 0,55 или 55 или «55%»: если в колонке есть числа больше 3 или знак % в тексте — это проценты
+      const raw = data.map((r) => r[pc]);
+      const asPct = raw.some((v) => /%/.test(String(v))) || raw.some((v) => toNum(v) > 3);
+      const val = (v) => Math.round((asPct || /%/.test(String(v)) ? toNum(v) / 100 : toNum(v)) * 10000) / 10000;
+      if (nc >= 0) data.forEach((r) => out.people.push({ name: cellTxt(r[nc]).replace(/\s+/g, ' '), branch: bc >= 0 ? cellTxt(r[bc]) : '', pct: val(r[pc]) }));
+      else data.forEach((r) => out.pharmacies.push({ name: cellTxt(r[bc]).replace(/\s+/g, ' '), pct: val(r[pc]) }));
+      out.sheets.push(sn);
+    }
+    return out.people.length || out.pharmacies.length ? out : null;
+  }
   // Итоговый отчёт (листы «Зачёт по позициям» и «Итог по аптекам») — те же данные в готовом виде
   function parseReport(wb) {
     if (!wb.SheetNames.includes('Зачёт по позициям') || !wb.SheetNames.includes('Итог по аптекам')) return null;
@@ -1718,6 +1751,7 @@
     const S = r.sellers;
     const me = S.me;
     const myGroups = me ? me.groups.slice().sort((a, b) => (a.pct ?? 9) - (b.pct ?? 9)) : [];
+    if (r.period.kind === 'pct') { renderPctSellers(box, r); return; }
     box.innerHTML = `
       <p class="muted small">Период: <b>${esc(r.period.title)}</b> · сотрудников: ${S.total} · товарных групп: ${r.groupsCount}.
         Рейтинг — по итоговому проценту выполнения личного плана: среднее по товарным группам (каждая засчитывается не больше чем на 100%).</p>
@@ -1753,6 +1787,74 @@
         <div class="table-scroll"><table class="sales-table"><tr><th>Место</th><th>Сотрудник</th><th>Аптека</th><th>План, уп.</th><th>Факт, уп.</th><th>По количеству</th><th>Итог</th></tr>
         ${S.all.map((x) => `<tr class="${x.isMe ? 'is-me' : ''}"><td>${x.place}</td><td>${esc(x.name)}${x.linked === false ? ' <span class="badge badge--warn" title="Не найден среди сотрудников Академии — не увидит свои продажи в кабинете">не найден</span>' : ''}</td><td>${esc(x.branch)}</td><td>${fmtNum(x.plan)}</td><td>${fmtNum(x.fact)}</td><td>${pct1(x.pctQty)}</td><td><b>${pct1(x.pctAvg)}</b></td></tr>`).join('')}</table></div>
       </section>` : ''}`;
+  }
+
+  // Готовые проценты от маркетинга: только место и процент выполнения
+  function renderPctSellers(box, r) {
+    const medal = ['🥇', '🥈', '🥉'];
+    const S = r.sellers;
+    const me = S.me;
+    box.innerHTML = `
+      <p class="muted small">Период: <b>${esc(r.period.title)}</b> · сотрудников: ${S.total}. Рейтинг — по проценту выполнения личного плана, который подсчитал отдел маркетинга.</p>
+      <div class="sales-grid">
+        <section class="panel">
+          <h2>Топ-10 сотрудников</h2>
+          <ol class="top-list">${S.top.map((x) => `
+            <li class="${x.isMe ? 'is-me' : ''}">
+              <span class="top-place" aria-label="${x.place} место">${medal[x.place - 1] || x.place}</span>
+              <span class="grow"><b>${esc(x.name)}</b>${x.isMe ? ' <span class="badge badge--done">это вы</span>' : ''}<small>${esc((x.branch || '').split(',')[0])}</small></span>
+              <span class="top-points"><b>${pct1(x.pctAvg)}</b><small>выполнение</small></span>
+            </li>`).join('')}</ol>
+          ${me && me.place > 10 ? `<p class="top-me">Ваше место: <b>${me.place}</b> из ${S.total} · ${pct1(me.pctAvg)}</p>` : ''}
+        </section>
+        <section class="panel">
+          <h2>Моё выполнение плана</h2>
+          ${me ? `<p class="sales-me"><span class="sales-me__place">${me.place}</span><span>место из ${S.total}<small>${esc(me.branch || '')}</small></span></p>
+            <div class="sales-kpi"><div><b class="pct-${pctCls(me.pctAvg)}">${pct1(me.pctAvg)}</b><span>выполнение плана</span></div></div>
+            ${progressBar(Math.min(100, Math.round((me.pctAvg || 0) * 100)))}`
+          : '<p class="muted">В этом периоде вас нет в рейтинге. Если это ошибка — проверьте, что в <a href="#/profile">личном кабинете</a> ФИО записаны так же, как в отчёте руководства.</p>'}
+        </section>
+      </div>
+      ${S.all ? `<section class="panel" style="margin-top:18px">
+        <div class="section__head"><h2 style="margin:0">Все сотрудники</h2>
+          <div class="btn-row"><button class="btn btn--ghost btn--sm" data-sales-csv="sellers">Скачать в Excel</button>${isAdmin() ? `<button class="btn btn--ghost btn--sm" data-sales-delete="${r.period.id}">Удалить период</button>` : ''}</div></div>
+        <div class="table-scroll"><table class="sales-table"><tr><th>Место</th><th>Сотрудник</th><th>Аптека</th><th>Выполнение</th></tr>
+        ${S.all.map((x) => `<tr class="${x.isMe ? 'is-me' : ''}"><td>${x.place}</td><td>${esc(x.name)}${x.linked === false ? ' <span class="badge badge--warn" title="Не найден среди сотрудников Академии — не увидит своё место в кабинете">не найден</span>' : ''}</td><td>${esc(x.branch)}</td><td><b class="pct-${pctCls(x.pctAvg)}">${pct1(x.pctAvg)}</b></td></tr>`).join('')}</table></div>
+      </section>` : ''}`;
+  }
+
+  function renderPctPharm(box, r) {
+    const medal = ['🥇', '🥈', '🥉'];
+    const ph = r.pharmacies;
+    const mine = r.mine;
+    if (!ph.length) { box.innerHTML = '<div class="empty">В этом периоде нет процентов выполнения по аптекам.</div>'; return; }
+    box.innerHTML = `
+      <p class="muted small">Период: <b>${esc(r.period.title)}</b> · аптек: ${r.total}. Рейтинг — по проценту выполнения плана аптеки, который подсчитал отдел маркетинга.</p>
+      <div class="sales-grid">
+        <section class="panel">
+          <h2>Топ-10 аптек</h2>
+          <ol class="top-list">${ph.slice(0, 10).map((x) => `
+            <li class="${x.isMine ? 'is-me' : ''}">
+              <span class="top-place" aria-label="${x.place} место">${medal[x.place - 1] || x.place}</span>
+              <span class="grow"><b>${esc(x.short)}</b>${x.isMine ? ' <span class="badge badge--done">ваша аптека</span>' : ''}<small>${esc(x.address)}</small></span>
+              <span class="top-points"><b>${pct1(x.pctAvg)}</b><small>выполнение</small></span>
+            </li>`).join('')}</ol>
+          ${mine && mine.place > 10 ? `<p class="top-me">Ваша аптека: <b>${mine.place}</b> место из ${r.total} · ${pct1(mine.pctAvg)}</p>` : ''}
+        </section>
+        <section class="panel">
+          <h2>Моя аптека</h2>
+          ${mine ? `<p class="sales-me"><span class="sales-me__place">${mine.place}</span><span><b>${esc(mine.short)}</b> — место из ${r.total}<small>${esc(mine.address)}</small></span></p>
+            <div class="sales-kpi"><div><b class="pct-${pctCls(mine.pctAvg)}">${pct1(mine.pctAvg)}</b><span>выполнение плана</span></div></div>
+            ${progressBar(Math.min(100, Math.round((mine.pctAvg || 0) * 100)))}`
+          : `<p class="muted">${r.myBranch ? `Аптека «${esc(r.myBranch)}» не найдена в отчёте.` : 'В вашем профиле не указана аптека.'}</p>`}
+        </section>
+      </div>
+      <section class="panel" style="margin-top:18px">
+        <div class="section__head"><h2 style="margin:0">Все аптеки</h2>
+          <div class="btn-row">${r.viewer ? '<button class="btn btn--ghost btn--sm" data-sales-csv="pharm">Скачать в Excel</button>' : ''}${isAdmin() ? `<button class="btn btn--ghost btn--sm" data-sales-delete="${r.period.id}">Удалить период</button>` : ''}</div></div>
+        <div class="table-scroll"><table class="sales-table"><tr><th>Место</th><th>Аптека</th><th>Выполнение</th></tr>
+          ${ph.map((x) => `<tr class="${x.isMine ? 'is-me' : ''}"><td>${x.place}</td><td>${esc(x.short)}<small class="muted"> ${esc(x.address)}</small></td><td><b class="pct-${pctCls(x.pctAvg)}">${pct1(x.pctAvg)}</b></td></tr>`).join('')}</table></div>
+      </section>`;
   }
 
   // Аптеки по таблице продаж без плана — сумма продаж сотрудников аптеки
@@ -1842,10 +1944,10 @@
       return;
     }
     if (tab === 'pharm') {
-      if (kind === 'people') renderPharmSums(sub, r); else renderPharmSales(sub, r);
+      if (kind === 'people') renderPharmSums(sub, r); else if (kind === 'pct') renderPctPharm(sub, r); else renderPharmSales(sub, r);
       return;
     }
-    if (kind === 'plan') renderPlanSellers(sub, r);
+    if (kind === 'plan' || kind === 'pct') renderPlanSellers(sub, r);
     else if (kind === 'people') renderPeopleSales(sub, r);
     else sub.innerHTML = `<div class="empty">За период «${esc(r.period.title)}» руководство прислало данные только по аптекам — смотрите вкладку «Аптеки». Рейтинг выполнения плана по сотрудникам появится, когда загрузят файл с ФИО сотрудников.</div>`;
   }
@@ -1860,7 +1962,11 @@
       const kind = r.period.kind;
       let meHtml = '';
       let phHtml = '';
-      if (kind === 'plan' && r.sellers) {
+      if (kind === 'pct' && r.sellers) {
+        const me = r.sellers.me;
+        meHtml = me ? `<p class="sales-me"><span class="sales-me__place">${me.place}</span><span>место из ${r.sellers.total} в рейтинге выполнения плана<small>выполнение плана ${pct1(me.pctAvg)}</small></span></p>`
+          : '<p class="muted small">В отчёте за этот период вас нет — сообщите руководителю, если ФИО указаны иначе, чем в отчёте.</p>';
+      } else if (kind === 'plan' && r.sellers) {
         const me = r.sellers.me;
         meHtml = me ? `<p class="sales-me"><span class="sales-me__place">${me.place}</span><span>место из ${r.sellers.total} в рейтинге выполнения плана<small>итоговый процент ${pct1(me.pctAvg)} · по количеству ${pct1(me.pctQty)} · ${fmtNum(me.fact)} из ${fmtNum(me.plan)} уп.</small></span></p>
           <ul class="sales-promos">${me.groups.slice().sort((a, b) => (a.pct ?? 9) - (b.pct ?? 9)).slice(0, 5).map((g) => `<li><span>${esc(g.name)}<small>${fmtNum(g.fact)} из ${fmtNum(g.plan)} уп.</small></span><b class="pct-${pctCls(g.pct)}">${pct1(g.pct)}</b></li>`).join('')}</ul>
@@ -1877,7 +1983,7 @@
         if (m) phHtml = `<p class="small">Моя аптека <b>${esc(m.name)}</b>: <b>${m.place}</b> место из ${r.pharmBoard.length} · ${salesVal(m, r.period.metric)}</p>`;
       } else {
         const m = r.mine;
-        if (m) phHtml = `<p class="${kind === 'plan' ? 'small' : 'sales-me'}">${kind === 'plan' ? `Моя аптека <b>${esc(m.short)}</b>: <b>${m.place}</b> место из ${r.total} · ${pct1(m.pctAvg)}`
+        if (m) phHtml = `<p class="${kind !== 'pharmacy' ? 'small' : 'sales-me'}">${kind !== 'pharmacy' ? `Моя аптека <b>${esc(m.short)}</b>: <b>${m.place}</b> место из ${r.total} · ${pct1(m.pctAvg)}`
           : `<span class="sales-me__place">${m.place}</span><span><b>${esc(m.short)}</b> — место из ${r.total}<small>итоговый процент ${pct1(m.pctAvg)} · по количеству ${pct1(m.pctQty)}</small></span>`}</p>`;
         else if (kind === 'pharmacy' && r.myBranch) phHtml = `<p class="muted small">Аптека «${esc(r.myBranch)}» не найдена в отчёте — попросите руководителя указать аптеку так, как в отчёте (например, «Аптека №7» или «ФП №55»).</p>`;
       }
@@ -1976,6 +2082,16 @@
           box.innerHTML = `<div class="note"><b>Распознан бланк по аптекам</b> (${esc(pharm.sheet)}): аптек — <b>${pharm.pharmacies.length}</b>, фармацевтов — <b>${fmtNum(staff)}</b>, товарных групп с планом — <b>${pharm.groups.length}</b>, брендов — <b>${brands}</b>.
             Сайт сам посчитает выполнение плана по каждой аптеке, бренду и позиции. Сотрудники увидят свою аптеку по полю «Аптека» в профиле.</div>
             <details class="small"><summary>Товарные группы и план на 1 фармацевта</summary><ul>${pharm.groups.map((g) => `<li>${esc(g.brand)} · ${esc(g.name)} — ${fmtNum(g.plan1)} уп.</li>`).join('')}</ul></details>`;
+          return;
+        }
+        const pc = parsePct(wb);
+        if (pc) {
+          modal.sales = { wb, pct: pc };
+          if (pc.title) modal.querySelector('#sales-title').value = pc.title;
+          box.innerHTML = `<div class="note"><b>Распознаны готовые проценты выполнения плана</b> (${esc(pc.sheets.join(', '))}): аптек — <b>${pc.pharmacies.length}</b>, сотрудников — <b>${pc.people.length}</b>.
+            Сайт ничего не пересчитывает: показывает проценты из файла и расставляет места. Консультанты и заведующие (кроме отмеченных в «Заведующие в рейтинге плана») пропускаются автоматически.</div>
+            ${pc.pharmacies.length ? `<details class="small"><summary>Аптеки из файла</summary><ul>${pc.pharmacies.map((p) => `<li>${esc(p.name)} — ${pct1(p.pct)}</li>`).join('')}</ul></details>` : '<p class="note">В файле нет таблицы по аптекам — вкладка «Аптеки» будет пустой.</p>'}
+            ${pc.people.length ? `<details class="small"><summary>Сотрудники из файла</summary><ul>${pc.people.map((p) => `<li>${esc(p.name)}${p.branch ? ' — ' + esc(p.branch) : ''} — ${pct1(p.pct)}</li>`).join('')}</ul></details>` : '<p class="note">В файле нет таблицы по сотрудникам — рейтинг сотрудников будет пустым.</p>'}`;
           return;
         }
         modal.sales = { wb, sheet: wb.SheetNames[0] };
@@ -4108,7 +4224,8 @@
             <button class="btn btn--ghost btn--sm" data-admin="staff">Заведующие и аптеки</button>
             <button class="btn btn--ghost btn--sm" data-admin="sheets">Логины по аптекам</button>
             <button class="btn btn--ghost btn--sm" data-admin="results">Импорт результатов</button>
-            <button class="btn btn--ghost btn--sm" data-admin="sales">Импорт продаж</button>` : ''}
+            <button class="btn btn--ghost btn--sm" data-admin="sales">Импорт продаж</button>
+            <button class="btn btn--ghost btn--sm" data-admin="planheads">Заведующие в рейтинге плана</button>` : ''}
             <a class="btn btn--ghost btn--sm" href="#/sales">Рейтинги</a>
             <a class="btn btn--ghost btn--sm" href="#/visits">Журнал посещений</a>
             ${isDemo() ? '' : `<a class="btn btn--ghost btn--sm" href="${API}?action=admin_export">Выгрузить в Excel</a>`}
@@ -4406,6 +4523,34 @@
   }
 
   /* Штатный список из Excel: кто в какой аптеке, должность и кто заведующая (с совмещением аптек) */
+  // Заведующие, которые участвуют в рейтинге выполнения плана (консультанты не участвуют никогда)
+  function openPlanHeads() {
+    const heads = admin.users.filter((u) => u.role === 'head' && !u.archivedAt).sort((a, b) => (a.branch || '').localeCompare(b.branch || '', 'ru', { numeric: true }) || a.name.localeCompare(b.name, 'ru'));
+    modal.innerHTML = `
+      <form id="planheads-form" class="modal__body">
+        <h2>Заведующие в рейтинге плана</h2>
+        <p class="muted small">Отметьте заведующих, которые участвуют в рейтинге выполнения плана. Остальные заведующие и все консультанты пропускаются автоматически — даже если они есть в файле от маркетинга. Изменение сразу действует на все загруженные периоды.</p>
+        <div class="btn-row" style="margin-bottom:8px"><button type="button" class="btn btn--ghost btn--sm" data-ph-all="1">Отметить всех</button><button type="button" class="btn btn--ghost btn--sm" data-ph-all="0">Снять все</button></div>
+        <input class="search" id="ph-q" type="search" placeholder="Поиск по ФИО или аптеке" autocomplete="off" style="margin-bottom:8px">
+        <div class="ph-list" style="max-height:50vh;overflow:auto">${heads.map((u) => `<label class="check" data-ph-row="${esc((u.name + ' ' + (u.branch || '')).toLowerCase())}"><input type="checkbox" name="ph" value="${u.id}" ${u.planRating ? 'checked' : ''}> ${esc(u.name)} <small class="muted">· ${esc(u.branch || '—')}</small></label>`).join('') || '<p class="muted">Заведующих пока нет — загрузите штатный список через «Заведующие и аптеки».</p>'}</div>
+        <p class="small" id="ph-count"></p>
+        <div class="form-msg"></div>
+        <div class="btn-row"><button class="btn btn--primary">Сохранить</button><button type="button" class="btn btn--ghost" data-close>Отмена</button></div>
+      </form>`;
+    const count = () => { modal.querySelector('#ph-count').textContent = `Отмечено: ${modal.querySelectorAll('input[name=ph]:checked').length} из ${heads.length}`; };
+    modal.querySelector('#ph-q').addEventListener('input', (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      modal.querySelectorAll('[data-ph-row]').forEach((l) => { l.hidden = q && !l.dataset.phRow.includes(q); });
+    });
+    modal.querySelector('.ph-list').addEventListener('change', count);
+    modal.querySelectorAll('[data-ph-all]').forEach((b) => b.addEventListener('click', () => {
+      modal.querySelectorAll('[data-ph-row]:not([hidden]) input[name=ph]').forEach((c) => { c.checked = b.dataset.phAll === '1'; });
+      count();
+    }));
+    count();
+    modal.showModal();
+  }
+
   let staffSync = null;
   function openStaffSync() {
     staffSync = null;
@@ -4943,14 +5088,15 @@
       const r = sales.data;
       const all = r.sellers.all;
       const lost = all.filter((x) => x.linked === false).length;
+      const isPct = r.period.kind === 'pct';
       try {
         await downloadXlsx(`viva-academy-prodavcy-${translit(r.period.title).slice(0, 40)}.xlsx`, {
           title: `Рейтинг выполнения плана · ${r.period.title}`,
           subtitle: `Сотрудников: ${all.length}${lost ? ` · не найдены в Академии: ${lost} (выделены цветом — ФИО в файле не совпало с ФИО в Академии, продажи в личном кабинете они не видят)` : ' · все найдены в Академии'}`,
-          head: ['Место', 'Сотрудник', 'Отметка', 'Аптека', 'План, уп.', 'Факт, уп.', '% по количеству', 'Итоговый %', 'Выполнено групп'],
-          rows: all.map((x) => [x.place, x.name, x.linked === false ? 'не найден' : '', x.branch, x.plan, x.fact, pct1(x.pctQty), pct1(x.pctAvg), x.done]),
+          head: isPct ? ['Место', 'Сотрудник', 'Отметка', 'Аптека', 'Выполнение плана'] : ['Место', 'Сотрудник', 'Отметка', 'Аптека', 'План, уп.', 'Факт, уп.', '% по количеству', 'Итоговый %', 'Выполнено групп'],
+          rows: all.map((x) => (isPct ? [x.place, x.name, x.linked === false ? 'не найден' : '', x.branch, pct1(x.pctAvg)] : [x.place, x.name, x.linked === false ? 'не найден' : '', x.branch, x.plan, x.fact, pct1(x.pctQty), pct1(x.pctAvg), x.done])),
           mark: all.map((x) => x.linked === false),
-          widths: [7, 34, 12, 44, 10, 10, 13, 11, 11], rowHeight: 30, landscape: true,
+          widths: isPct ? [7, 34, 12, 50, 16] : [7, 34, 12, 44, 10, 10, 13, 11, 11], rowHeight: 30, landscape: true,
         });
       } catch (err) { toast('Не удалось подготовить файл. Проверьте интернет и попробуйте ещё раз.'); }
       return;
@@ -4963,6 +5109,11 @@
     }
     if (t.dataset.salesCsv === 'pharm' && sales.data && sales.data.pharmacies) {
       const r = sales.data;
+      if (r.period.kind === 'pct') {
+        downloadCsv(`viva-academy-apteki-${translit(r.period.title).slice(0, 40)}.csv`, [['Место', 'Аптека', 'Адрес', 'Выполнение плана', 'Период']]
+          .concat(r.pharmacies.map((x) => [x.place, x.short, x.address, pct1(x.pctAvg), r.period.title])));
+        return;
+      }
       downloadCsv(`viva-academy-apteki-${translit(r.period.title).slice(0, 40)}.csv`, [['Место', 'Аптека', 'Адрес', 'Фармацевтов', 'План, уп.', 'Факт, уп.', '% с перевыполнением', '% по количеству', 'Итоговый %', 'Период']]
         .concat(r.pharmacies.map((x) => [x.place, x.short, x.address, x.pharmacists, x.plan, x.fact, pct1(x.pctOver), pct1(x.pctQty), pct1(x.pctAvg), r.period.title])));
       return;
@@ -5060,6 +5211,8 @@
       openUserForm(null);
     } else if (t.dataset.admin === 'import') {
       openImport();
+    } else if (t.dataset.admin === 'planheads') {
+      openPlanHeads();
     } else if (t.dataset.admin === 'staff') {
       openStaffSync();
     } else if (t.dataset.admin === 'results') {
@@ -5231,6 +5384,14 @@
         admin.inviteCode = f.inviteCode.value.trim();
         toast(admin.inviteCode ? 'Регистрация по коду включена' : 'Самостоятельная регистрация выключена');
       }
+      if (formId === 'planheads-form') {
+        const ids = Array.from(form.querySelectorAll('input[name=ph]:checked')).map((c) => Number(c.value));
+        await call('admin_plan_heads', { ids });
+        modal.close();
+        toast(`Сохранено: в рейтинге плана ${ids.length} ${plural(ids.length, 'заведующая', 'заведующие', 'заведующих')}`);
+        await loadAdmin();
+        return;
+      }
       if (formId === 'user-form') {
         await call('admin_user_save', {
           id: Number(f.namedItem('id').value), name: f.name.value, login: f.login.value, branch: f.branch.value,
@@ -5268,14 +5429,14 @@
         await loadEvents();
         return;
       }
-      if (formId === 'sales-form' && modal.sales && modal.sales.pharm && modal.sales.pharm.people) {
-        const { people, groups } = modal.sales.pharm;
-        const r = await call('admin_sales_import', { title: f.title.value.trim(), report: { people, groups }, replace: !!f.replace.checked, announce: !!f.announce.checked });
+      if (formId === 'sales-form' && modal.sales && (modal.sales.pct || (modal.sales.pharm && modal.sales.pharm.people))) {
+        const report = modal.sales.pct ? { pct: true, pharmacies: modal.sales.pct.pharmacies, people: modal.sales.pct.people } : { people: modal.sales.pharm.people, groups: modal.sales.pharm.groups };
+        const r = await call('admin_sales_import', { title: f.title.value.trim(), report, replace: !!f.replace.checked, announce: !!f.announce.checked });
         modal.innerHTML = `<div class="modal__body"><h2>Итоги выполнения плана загружены</h2>
-          <p>Сотрудников: <b>${r.people}</b>, найдено в Академии: <b>${r.matched}</b>. Товарных групп: <b>${r.groups}</b>. Аптек в рейтинге: <b>${r.pharmacies}</b>.</p>
+          <p>Сотрудников: <b>${r.people}</b>, найдено в Академии: <b>${r.matched}</b>.${r.groups ? ` Товарных групп: <b>${r.groups}</b>.` : ''} Аптек в рейтинге: <b>${r.pharmacies}</b>.</p>
           ${r.unmatchedCount ? `<p class="note">Не найдены среди сотрудников: <b>${r.unmatchedCount}</b>. Они есть в рейтинге, но не увидят свои продажи в личном кабинете. Проверьте, совпадают ли ФИО в файле и в Академии.</p>
             <details><summary>Кто не найден</summary><ul class="small">${r.unmatched.map((n) => `<li>${esc(n)}</li>`).join('')}</ul></details>` : '<p class="muted small">Все сотрудники из файла найдены.</p>'}
-          ${(r.excluded || []).length ? `<p class="note">Не участвуют в рейтинге: <b>${r.excluded.length}</b> — заведующие и консультанты пропущены автоматически, их продажи не засчитаны ни им, ни аптеке.</p>
+          ${(r.excluded || []).length ? `<p class="note">Не участвуют в рейтинге: <b>${r.excluded.length}</b> — консультанты и заведующие, не отмеченные в «Заведующие в рейтинге плана», пропущены автоматически.</p>
             <details><summary>Кто пропущен</summary><ul class="small">${r.excluded.map((n) => `<li>${esc(n)}</li>`).join('')}</ul></details>` : ''}
           ${r.noBranch ? `<p class="note">У ${r.noBranch} ${plural(r.noBranch, 'сотрудника', 'сотрудников', 'сотрудников')} не удалось определить аптеку — они есть в рейтинге выполнения плана, но не входят в рейтинг аптек.</p>` : ''}
           <div class="btn-row" style="margin-top:16px"><a class="btn btn--primary" href="#/sales" data-close>Открыть рейтинг</a><button class="btn btn--ghost" data-close>Закрыть</button></div></div>`;
