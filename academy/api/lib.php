@@ -818,7 +818,8 @@ function user_progress(int $uid): array
 /* ── Рейтинг ── */
 
 // Рейтинг сотрудников по тестам: за каждый сданный курс — его лучший результат в процентах.
-// Тест, сданный до запуска Академии, засчитывается за свой курс (по названию из импорта).
+// Тест, сданный до запуска Академии, засчитывается за свой курс (по названию из импорта),
+// а тест, для которого курса в Академии нет, — отдельно, как ещё один сданный тест.
 function rating(): array
 {
     $best = []; // user_id → course_id → доля 0..1
@@ -843,7 +844,8 @@ function rating(): array
         $ext = [];
     }
     foreach ($ext as $r) {
-        $cid = $byLegacy[$r['test']] ?? null;
+        // Тест без курса в Академии (ICON SKIN, ARAVIA…) засчитывается в рейтинг отдельной строкой
+        $cid = $byLegacy[$r['test']] ?? 'ext:' . $r['test'];
         if ($cid !== null) {
             $v = min(1.0, (float)$r['score'] / 100);
             if ($v > ($best[$r['user_id']][$cid] ?? 0)) {
@@ -1260,6 +1262,12 @@ function pharm_group_keys(string $branch): array
         $keys[] = pharm_group_key($branch);
     }
     return array_values(array_unique($keys));
+}
+
+// Слова ФИО без регистра и «ё»: «Иванова  Анна Петровна » → ['иванова', 'анна', 'петровна']
+function name_words(string $name): array
+{
+    return preg_split('/[^\p{L}]+/u', mb_strtolower(str_replace(['ё', 'Ё'], 'е', $name)), -1, PREG_SPLIT_NO_EMPTY);
 }
 
 // Ключ ФИО для сверки со списком: «фамилия имя» без регистра и «ё»
