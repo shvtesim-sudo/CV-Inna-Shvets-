@@ -298,7 +298,9 @@ if ($action === 'sales') {
     if (!$periods) {
         json_out(['periods' => [], 'period' => null]);
     }
-    $id = (int)($_GET['id'] ?? 0) ?: (int)$periods[0]['id'];
+    // Показываем только самый свежий загруженный период: старые остаются в базе, но в рейтинге не видны
+    $periods = array_slice($periods, 0, 1);
+    $id = (int)$periods[0]['id'];
     $periodsOut = array_map(function ($x) { return ['id' => (int)$x['id'], 'title' => $x['title']]; }, $periods);
     // Рейтинг по бланку руководства: аптеки × товарные группы или продавцы × товарные группы
     $rep = q('SELECT data FROM sales_reports WHERE period_id = ?', [$id])->fetchColumn();
