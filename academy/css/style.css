@@ -1673,3 +1673,47 @@ a.stat:hover { border-color: var(--primary); }
 :root[data-theme="dark"] .rv--bioderma .rv-card__foot a { color: #8cc8f5; }
 .rv-promo--bioderma { background: radial-gradient(120% 160% at 100% 0%, #8fd0f5 0%, #2f8fd6 45%, #0b2556 100%); }
 .rv--bioderma .rvs-why p + p { margin-top: 6px; }
+
+/* ───────── Оптика · ВиваОптика (#/optics) ───────── */
+.rv--optics .rv-hero { background: radial-gradient(120% 150% at 100% 0%, #a6e3ff 0%, #2aa6d9 36%, #0f6aa6 68%, #0a2f5c 100%); }
+.op-hero__lens { display: flex; justify-content: center; }
+.op-lens { max-width: 100%; height: auto; filter: drop-shadow(0 14px 30px rgba(3, 30, 70, .35)); }
+.op-hero__go { padding: 8px 14px; border-radius: 999px; background: #fff; color: #0f5f9e; font-weight: 700; font-size: .88rem; text-decoration: none; }
+.op-hero__go:hover { background: #e6f6ff; }
+.rv--optics .rv-test:hover { border-color: #2aa6d9; }
+.op-stellest { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 24px; align-items: center; margin: 6px 0 30px; padding: 26px;
+  border-radius: calc(var(--radius) * 2); background: linear-gradient(135deg, #eef9ff 0%, #f4f1ff 100%); border: 1px solid #cde8f7; }
+.op-stellest h2 { margin: 8px 0 10px; color: #0a3d6e; font-size: clamp(1.35rem, 3.2vw, 1.9rem); }
+.op-stellest p { margin: 0 0 12px; }
+.op-badge { display: inline-block; padding: 5px 12px; border-radius: 999px; background: #0f6aa6; color: #fff; font-size: .78rem; font-weight: 700; letter-spacing: .04em; }
+.op-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 14px 0; }
+.op-facts span { padding: 12px; border-radius: 14px; background: #fff; box-shadow: var(--shadow); }
+.op-facts b { display: block; font-family: var(--font-head); font-size: 1.5rem; color: #0f6aa6; }
+.op-facts small { display: block; font-size: .8rem; color: var(--muted); line-height: 1.3; }
+.op-say, .op-dont { padding: 12px 14px; border-radius: 12px; margin-bottom: 10px; font-size: .92rem; }
+.op-say { background: #fff; border-left: 4px solid #2aa6d9; }
+.op-dont { background: #fff6ec; border-left: 4px solid #f0a23a; }
+.op-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px !important; }
+.op-note { color: var(--muted); }
+.op-stellest__pic { text-align: center; }
+.op-stellest__pic .op-lens { background: radial-gradient(circle, #2aa6d9 0%, #0f6aa6 100%); border-radius: 50%; }
+.op-stellest__pic small { display: block; margin-top: 8px; color: var(--muted); font-size: .8rem; }
+.op-card__sub { display: inline-block; align-self: flex-start; padding: 2px 9px; border-radius: 999px; background: #e6f4fc; color: #0f5f9e; font-size: .76rem; font-weight: 700; }
+.op-card--star { border-color: #8fd0f5; box-shadow: 0 0 0 2px rgba(42,166,217,.25), var(--shadow); }
+.op-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.op-link { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border: 1px solid var(--border); border-radius: calc(var(--radius) * 1.3); background: var(--surface); text-decoration: none; color: inherit; box-shadow: var(--shadow); transition: border-color .15s, transform .15s; }
+.op-link:hover { border-color: #2aa6d9; transform: translateY(-2px); }
+.op-link__i { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: #e6f4fc; font-size: 1.25rem; }
+.op-link b { display: block; color: var(--heading); }
+.op-link small { display: block; margin-top: 2px; color: var(--muted); font-size: .82rem; line-height: 1.35; }
+.rv-promo--optics { background: radial-gradient(120% 160% at 100% 0%, #a6e3ff 0%, #2aa6d9 45%, #0a2f5c 100%); }
+.op-promo__lens .op-lens { width: 56px; height: 56px; filter: none; }
+:root[data-theme="dark"] .op-stellest { background: linear-gradient(135deg, rgba(42,166,217,.14), rgba(123,108,240,.12)); border-color: rgba(42,166,217,.35); }
+:root[data-theme="dark"] .op-stellest h2 { color: #bfe6fb; }
+:root[data-theme="dark"] .op-facts span, :root[data-theme="dark"] .op-say { background: var(--surface); }
+:root[data-theme="dark"] .op-facts b { color: #8fd0f5; }
+:root[data-theme="dark"] .op-dont { background: rgba(240,162,58,.12); }
+:root[data-theme="dark"] .op-card__sub, :root[data-theme="dark"] .op-link__i { background: rgba(42,166,217,.2); color: #bfe6fb; }
+@media (max-width: 900px) { .op-links { grid-template-columns: repeat(2, minmax(0, 1fr)); } .op-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 720px) { .op-stellest { grid-template-columns: 1fr; padding: 18px; } .op-stellest__pic { order: -1; } .op-stellest__pic .op-lens { width: 170px; height: 170px; } .op-hero__lens { display: none; } .rv--optics .rv-hero { grid-template-columns: 1fr; } }
+@media (max-width: 480px) { .op-links { grid-template-columns: 1fr; } }
