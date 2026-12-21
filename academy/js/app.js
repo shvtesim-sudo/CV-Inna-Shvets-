@@ -2658,7 +2658,103 @@
       <small>${D.items.length ? `${D.items.length} ${plural(D.items.length, 'товар', 'товара', 'товаров')} с фото: ` : ''}${esc(sc.promoText)}${courses.length ? ` · ${courses.length} ${plural(courses.length, 'курс', 'курса', 'курсов')} с тестами · сдано ${passed} из ${courses.length}` : ''}</small></span>
       <span class="ortho-promo__go" aria-hidden="true">→</span></a>`;
   }
-  const RV_HOME = () => showcasePromo('bioderma') + showcasePromo('revyline') + showcasePromo('mixit') + showcasePromo('vois') + showcasePromo('kreit');
+  /* ───────────── Оптика · ВиваОптика: линзы Essilor, Stellest, очки для чтения ───────────── */
+  const OPTICS_SITE = 'https://vivaoptica.md';
+  const isOptics = (c) => c && (c.id === 'essilor_stellest' || c.id === 'reading_glasses');
+  // Схема линзы Stellest: чистый центр + 11 колец микролинз (1021 шт.)
+  function stellestLens(size) {
+    const dots = [];
+    const total = 1021, rings = 11, r0 = 30, r1 = 92;
+    const radii = Array.from({ length: rings }, (_, i) => r0 + (r1 - r0) * i / (rings - 1));
+    const sum = radii.reduce((a, r) => a + r, 0);
+    let left = total;
+    radii.forEach((r, i) => {
+      const n = i === rings - 1 ? left : Math.round(total * r / sum);
+      left -= n;
+      for (let k = 0; k < n; k++) {
+        const a = (k / n) * Math.PI * 2 + i * 0.13;
+        dots.push(`<circle cx="${(100 + r * Math.cos(a)).toFixed(1)}" cy="${(100 + r * Math.sin(a)).toFixed(1)}" r="1.55"/>`);
+      }
+    });
+    return `<svg class="op-lens" viewBox="0 0 200 200" width="${size}" height="${size}" role="img" aria-label="Схема линзы Stellest: чистая центральная зона и 11 колец из 1021 микролинзы">
+      <defs><radialGradient id="opg" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#ffffff" stop-opacity=".95"/><stop offset=".55" stop-color="#d9f1ff" stop-opacity=".55"/><stop offset="1" stop-color="#7cc4f0" stop-opacity=".5"/></radialGradient></defs>
+      <circle cx="100" cy="100" r="98" fill="url(#opg)" stroke="rgba(255,255,255,.95)" stroke-width="2.5"/>
+      <g fill="#0f5f9e" fill-opacity=".55">${dots.join('')}</g>
+      <circle cx="100" cy="100" r="22" fill="none" stroke="#fff" stroke-width="1.2" stroke-dasharray="3 3"/>
+      <ellipse cx="70" cy="58" rx="26" ry="11" fill="#fff" opacity=".45" transform="rotate(-28 70 58)"/>
+    </svg>`;
+  }
+  function viewOptics() {
+    const courses = [['reading_glasses', 'Готовые очки для чтения: подбор в аптеке'], ['essilor_stellest', 'Линзы Essilor и Stellest']];
+    const tests = courses.map(([id, t], i) => { const c = findCourse(id); if (!c) return ''; const r = quizResult(c); return `<a class="rv-test${isPassed(c) ? ' done' : ''}" href="#/course/${id}">
+        <span class="rv-test__n">${isPassed(c) ? '✓' : i + 1}</span><span><b>${esc(t)}</b><small>${c.lessons.length} ${plural(c.lessons.length, 'урок', 'урока', 'уроков')} · тест 20 вопросов${r ? ' · ' + pct(r.best) + '%' : ''}</small></span></a>`; }).join('');
+    const pdf = `<a class="rv-test" href="catalogs/ochki-dlya-chteniya-pamyatka.pdf" target="_blank" rel="noopener"><span class="rv-test__n">PDF</span><span><b>Памятка у витрины с очками</b><small>подбор за 3 минуты и «красные флаги» · 1 страница</small></span></a>`;
+    const lenses = [
+      ['🌈', 'Varilux', 'Прогрессивные линзы', 'Одни очки для дали, компьютера и телефона. Для покупателей 45+, которые устали от двух пар очков.', '«Ношу очки для дали, а для чтения — другие»', 'essilor_stellest/5'],
+      ['💻', 'Eyezen', 'Для экранов', 'Для тех, кто много смотрит в смартфон и компьютер: глаза меньше устают на близком расстоянии.', '«К вечеру глаза устают от монитора»', 'essilor_stellest/5'],
+      ['✨', 'Crizal', 'Покрытия линз', 'Меньше бликов и отражений, линзы легче чистить, защита от УФ. Есть варианты с фильтрацией части сине-фиолетового света.', '«Фары слепят, очки всё время грязные»', 'essilor_stellest/5'],
+      ['🌤️', 'Transitions', 'Фотохромные', 'Прозрачные в помещении и темнеют на солнце. Одни очки вместо обычных и солнцезащитных.', '«Не хочу носить с собой вторые очки»', 'essilor_stellest/5'],
+      ['🎣', 'Xperio', 'Поляризационные', 'Солнцезащитные линзы, можно с диоптриями. Снимают блики от воды, снега и мокрой дороги.', '«На рыбалке и за рулём слепит солнце»', 'essilor_stellest/5'],
+      ['🧒', 'Stellest', 'Детская близорукость', 'Помогают ребёнку видеть чётко и замедляют прогрессирование близорукости. Назначает врач.', '«У ребёнка минус растёт каждый год»', 'essilor_stellest/3']
+    ].map(([i, t, s, p, q, l]) => `<article class="rvs-why op-card${t === 'Stellest' ? ' op-card--star' : ''}"><span class="rvs-why__i" aria-hidden="true">${i}</span><h3>Essilor ${t}</h3><span class="op-card__sub">${s}</span><p>${p}</p><p class="rvs-q">${q}</p><p><a href="#/lesson/${l}">Как рассказать →</a></p></article>`).join('');
+    const facts = [['1021', 'микролинза на 11 кольцах — технология H.A.L.T.'], ['67 %', 'в среднем медленнее прогрессирует близорукость*'], ['12 ч', 'в день — минимум ношения для эффекта'], ['6 мес', 'обычный интервал контроля у врача']]
+      .map(([b, s]) => `<span><b>${b}</b><small>${s}</small></span>`).join('');
+    const links = [
+      [OPTICS_SITE, '👁️', 'ВиваОптика — наши салоны', 'Адреса салонов, запись к врачу-офтальмологу, изготовление очков · vivaoptica.md'],
+      ['https://claude.ai/artifact/2rrnKB931Dz5PyhAEzbKB5', '📚', 'База знаний оптика', 'Уроки, материалы и самопроверка для консультантов-оптиков'],
+      ['https://www.ochki.net/trademarks/stellest/', '🧒', 'Stellest на ochki.net', 'Описание линз для контроля близорукости у детей'],
+      ['https://www.ochki.net/articles-tags_stellest/', '📰', 'Статьи о Stellest', 'Подборка статей ochki.net о детской миопии и Stellest'],
+      ['https://www.ochki.net/trademarks/crizal/', '✨', 'Crizal на ochki.net', 'Покрытия линз: антиблик, защита от загрязнений и УФ'],
+      ['https://www.ochki.net/', '🔎', 'Портал ochki.net', 'Статьи об оптике, линзах и зрении']
+    ].map(([u, i, t, s]) => `<a class="op-link" href="${u}" target="_blank" rel="noopener"><span class="op-link__i" aria-hidden="true">${i}</span><span><b>${esc(t)} ↗</b><small>${esc(s)}</small></span></a>`).join('');
+    return `
+      <div class="wrap rv--optics">
+        <div class="crumbs"><a href="#/">Главная</a> / Оптика</div>
+        <section class="rv-hero">
+          <div>
+            <span class="rv-hero__kicker">Раздел · оптика и зрение</span>
+            <h1>Оптика · ВиваОптика</h1>
+            <p>Готовые очки для чтения в аптеке и линзы Essilor в наших салонах ВиваОптика. Здесь: кому что подходит, как рассказать покупателю простыми словами и когда направить к врачу.</p>
+            <div class="rv-hero__stats"><span><b>6</b> семейств линз Essilor</span><span><b>2</b> курса</span><a class="op-hero__go" href="${OPTICS_SITE}" target="_blank" rel="noopener">vivaoptica.md ↗</a></div>
+          </div>
+          <div class="op-hero__lens" aria-hidden="false">${stellestLens(260)}</div>
+        </section>
+        <h2 class="rv-h2">Обучение и тесты</h2>
+        <div class="rv-tests">${tests}${pdf}</div>
+
+        <section class="op-stellest" id="stellest">
+          <div class="op-stellest__text">
+            <span class="op-badge">Essilor Stellest · для детей</span>
+            <h2>Замедляет прогрессирование близорукости у детей</h2>
+            <p>У детей «минус» часто растёт каждый год, потому что глаз растёт в длину. Обычные очки помогают видеть, но этот рост не тормозят. В линзах <b>Stellest</b> центр даёт чёткое зрение, а <b>1021 микролинза на 11 кольцах</b> (технология H.A.L.T.) подаёт глазу сигнал расти медленнее.</p>
+            <div class="op-facts">${facts}</div>
+            <div class="op-say"><b>Как сказать родителю:</b> «Есть специальные детские линзы Essilor Stellest — они помогают, чтобы минус рос медленнее. Подходят ли они вашему ребёнку, решит врач. В нашем салоне ВиваОптика можно пройти осмотр и сразу всё узнать».</div>
+            <div class="op-dont"><b>Не обещаем:</b> «вылечит», «остановит навсегда», «уберёт минус». Правильно: <b>замедляет</b> прогрессирование. Носить каждый день, не меньше 12 часов.</div>
+            <p class="op-actions"><a class="btn btn--primary" href="#/lesson/essilor_stellest/3">Урок о Stellest</a> <a class="btn btn--ghost" href="#/lesson/essilor_stellest/4">Фразы для родителей</a> <a class="btn btn--ghost" href="${OPTICS_SITE}" target="_blank" rel="noopener">Запись в ВиваОптика ↗</a></p>
+            <p class="small op-note">* По данным производителя: двухлетнее клиническое исследование, дети 8–13 лет, ношение не меньше 12 часов в день, сравнение с обычными однофокальными линзами. Назначает врач-офтальмолог после осмотра.</p>
+          </div>
+          <div class="op-stellest__pic">${stellestLens(220)}<small>Схема: чистый центр и 11 колец микролинз</small></div>
+        </section>
+
+        <h2 class="rv-h2">Линзы Essilor в салонах ВиваОптика</h2>
+        <p class="muted">Покупатель называет задачу, а не марку. Слушаем, что ему мешает, коротко говорим, что решение есть, и направляем в салон. Точный перечень линз, покрытия и цены — в салоне ВиваОптика.</p>
+        <div class="rvs-whys">${lenses}</div>
+
+        <a class="rvg-strip" href="#/lesson/reading_glasses/4"><span aria-hidden="true">🚩</span><span><b>Когда не продаём готовые очки, а сразу к врачу</b><small>детям, при разнице между глазами, боли, вспышках, «шторке», внезапном ухудшении зрения</small></span><span aria-hidden="true">→</span></a>
+
+        <h2 class="rv-h2">Полезные ссылки</h2>
+        <div class="op-links">${links}</div>
+        <p class="muted small">Внешние сайты открываются в новой вкладке. Ассортимент линз и цены меняются — перед тем как назвать их покупателю, уточните в салоне ВиваОптика.</p>
+      </div>`;
+  }
+  function opticsPromo() {
+    return `<a class="today-card today-full rv-promo rv-promo--optics" href="#/optics">
+      <span class="rv-promo__pics op-promo__lens" aria-hidden="true">${stellestLens(56)}</span>
+      <span><b>Оптика · ВиваОптика ${NEW_BADGE}</b>
+      <small>линзы Essilor, Stellest для детей с близорукостью, готовые очки для чтения · 2 курса</small></span>
+      <span class="ortho-promo__go" aria-hidden="true">→</span></a>`;
+  }
+  const RV_HOME = () => opticsPromo() + showcasePromo('bioderma') + showcasePromo('revyline') + showcasePromo('mixit') + showcasePromo('vois') + showcasePromo('kreit');
 
   function viewCourses() {
     const chips = [['all', 'Все']].concat(Object.entries(CATEGORIES).filter(([k]) => k !== 'heads' && k !== 'consult' && k !== 'newbie' && COURSES.some((c) => c.category === k)))
@@ -4873,6 +4969,7 @@
     else if (page === 'ortho' && id === 'note') html = viewOrthoNote(decodeURIComponent(n || ''));
     else if (page === 'ortho') html = viewOrtho();
     else if (page === 'revyline' && id === 'garantiya') html = viewRvWarranty();
+    else if (page === 'optics') html = viewOptics();
     else if (isShowcase(page)) { html = viewShowcase(page); if (page === 'kreit') nav = 'ortho'; }
     else if (page === 'law') { html = viewLaw({ buh: 'acc', pharm: 'pharm', local: 'local' }[id] || null); }
     else if (page === 'team' && teamReady()) html = viewTeam();
@@ -4895,9 +4992,9 @@
     else if (c && c.heads && !canSeeHeads() && ['course', 'lesson', 'quiz', 'certificate'].includes(page)) html = viewNotFound();
     else if (c && c.cons && !canSeeCons() && ['course', 'lesson', 'quiz', 'certificate'].includes(page)) html = viewNotFound();
     else if (c && c.newb && !canSeeNewb() && ['course', 'lesson', 'quiz', 'certificate'].includes(page)) html = viewNotFound();
-    else if (c && page === 'course') { html = viewCourse(c); nav = c.heads ? 'heads' : c.cons ? 'consultants' : c.newb ? 'newbies' : isOrtho(c) ? 'ortho' : isRevyline(c) ? 'revyline' : isBioderma(c) ? 'bioderma' : 'courses'; }
-    else if (c && page === 'lesson') { html = viewLesson(c, parseInt(n, 10)); nav = c.heads ? 'heads' : c.cons ? 'consultants' : c.newb ? 'newbies' : isOrtho(c) ? 'ortho' : isRevyline(c) ? 'revyline' : isBioderma(c) ? 'bioderma' : 'courses'; }
-    else if (c && page === 'quiz') { html = viewQuiz(c); nav = c.heads ? 'heads' : c.cons ? 'consultants' : c.newb ? 'newbies' : isOrtho(c) ? 'ortho' : isRevyline(c) ? 'revyline' : isBioderma(c) ? 'bioderma' : 'courses'; }
+    else if (c && page === 'course') { html = viewCourse(c); nav = c.heads ? 'heads' : c.cons ? 'consultants' : c.newb ? 'newbies' : isOrtho(c) ? 'ortho' : isRevyline(c) ? 'revyline' : isBioderma(c) ? 'bioderma' : isOptics(c) ? 'optics' : 'courses'; }
+    else if (c && page === 'lesson') { html = viewLesson(c, parseInt(n, 10)); nav = c.heads ? 'heads' : c.cons ? 'consultants' : c.newb ? 'newbies' : isOrtho(c) ? 'ortho' : isRevyline(c) ? 'revyline' : isBioderma(c) ? 'bioderma' : isOptics(c) ? 'optics' : 'courses'; }
+    else if (c && page === 'quiz') { html = viewQuiz(c); nav = c.heads ? 'heads' : c.cons ? 'consultants' : c.newb ? 'newbies' : isOrtho(c) ? 'ortho' : isRevyline(c) ? 'revyline' : isBioderma(c) ? 'bioderma' : isOptics(c) ? 'optics' : 'courses'; }
     else if (c && page === 'certificate') { html = viewCertificate(c); nav = 'profile'; }
     else html = viewNotFound();
 
