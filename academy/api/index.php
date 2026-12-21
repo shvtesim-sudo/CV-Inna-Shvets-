@@ -268,26 +268,45 @@ if ($action === 'tg_status') {
 // Топ-10 по результатам тестов — для всех вошедших сотрудников
 if ($action === 'top') {
     $u = require_user();
-    $all = rating();
-    $mine = null;
-    foreach ($all as $i => $r) {
-        if ($r['id'] === (int)$u['id']) {
-            $mine = $r;
-            break;
+    // Консультанты проходят свои курсы — у них отдельный топ-10 и свои места
+    $rerank = function (array $list): array {
+        foreach ($list as $i => &$r) {
+            $prev = $list[$i - 1] ?? null;
+            $r['place'] = $prev && $prev['points'] === $r['points'] && $prev['attempts'] === $r['attempts'] ? $prev['place'] : $i + 1;
         }
-    }
+        unset($r);
+        return $list;
+    };
+    $all = rating();
+    $staff = $rerank(array_values(array_filter($all, function ($r) { return !$r['cons']; })));
+    $cons = $rerank(array_values(array_filter($all, function ($r) { return $r['cons']; })));
     $strip = function ($r) use ($u) {
         $r['isMe'] = $r['id'] === (int)$u['id'];
         if (demo_viewer() && !$r['isMe']) {
             $r['name'] = demo_name($r['id']);
         }
-        unset($r['id']);
+        unset($r['id'], $r['cons']);
         return $r;
     };
+    $find = function (array $list) use ($u) {
+        foreach ($list as $r) {
+            if ($r['id'] === (int)$u['id']) {
+                return $r;
+            }
+        }
+        return null;
+    };
+    $mine = $find($staff);
+    $mineC = $find($cons);
     json_out([
-        'top' => array_map($strip, array_slice($all, 0, 10)),
+        'top' => array_map($strip, array_slice($staff, 0, 10)),
         'me' => $mine ? $strip($mine) : null,
-        'total' => count($all),
+        'total' => count($staff),
+        'cons' => [
+            'top' => array_map($strip, array_slice($cons, 0, 10)),
+            'me' => $mineC ? $strip($mineC) : null,
+            'total' => count($cons),
+        ],
     ]);
 }
 
@@ -974,6 +993,28 @@ switch ($action) {
         db()->commit();
         json_out(['added' => $added, 'updated' => $updated, 'unchanged' => $same, 'unknownLogins' => array_keys($unknown),
                   'unknownNames' => array_keys($unknownNames), 'ambiguousNames' => array_keys($ambiguous)]);
+
+    // Ручное добавление (или удаление) теста, сданного до запуска Академии: по сертификату или скриншоту сотрудника
+    case 'admin_ext_result':
+        require_admin();
+        $in = input();
+        $uid = (int)($in['id'] ?? 0);
+        $test = mb_substr(trim(preg_replace('/\s+/u', ' ', (string)($in['test'] ?? ''))), 0, 200);
+        if ($test === '' || !q('SELECT id FROM users WHERE id = ?', [$uid])->fetchColumn()) {
+            fail(422, 'invalid', 'Укажите сотрудника и название теста.');
+        }
+        q('DELETE FROM external_results WHERE user_id = ? AND test = ?', [$uid, $test]);
+        if (empty($in['del'])) {
+            $score = (float)($in['score'] ?? 0);
+            if ($score <= 0 || $score > 100) {
+                fail(422, 'invalid', 'Результат — от 1 до 100%.');
+            }
+            $date = strtotime((string)($in['date'] ?? ''));
+            q('INSERT INTO external_results (score, correct, total, passed, taken_at, attempts, cert_no, user_id, test)
+               VALUES (?, 0, 0, 1, ?, 1, ?, ?, ?)',
+              [$score, $date ? gmdate('Y-m-d H:i:s', $date) : null, mb_substr(trim((string)($in['cert'] ?? '')), 0, 80), $uid, $test]);
+        }
+        json_out(['ok' => true]);
 
     // Архив: уволенный сотрудник не может войти и не попадает в рейтинги и отчёты, но все его результаты сохраняются
     // Заведующие, которые участвуют в рейтинге выполнения плана (остальные заведующие пропускаются)
