@@ -216,7 +216,7 @@ function schema(): array
 }
 
 // Новые таблицы для уже установленной платформы: создаются один раз при первом запросе
-const SCHEMA_VERSION = '16';
+const SCHEMA_VERSION = '17';
 function migrate(): void
 {
     try {
@@ -248,7 +248,9 @@ function migrate(): void
         }
         // Версия 15: счётчик неудачных входов — руководитель видит, доходит ли сотрудник до своей учётки
         // Версия 16: причина архива — «уволен» или «декрет» (из декрета возвращает сверка со штатным списком)
-        foreach (['fail_count INT NOT NULL DEFAULT 0', 'last_fail_at DATETIME NULL', "archive_reason VARCHAR(40) NOT NULL DEFAULT ''"] as $col) {
+        foreach (['fail_count INT NOT NULL DEFAULT 0', 'last_fail_at DATETIME NULL', "archive_reason VARCHAR(40) NOT NULL DEFAULT ''",
+                  // Версия 17: заведующая участвует в рейтинге выполнения плана (по умолчанию — нет)
+                  'plan_rating INT NOT NULL DEFAULT 0'] as $col) {
             try {
                 db()->exec('ALTER TABLE users ADD COLUMN ' . $col);
             } catch (Throwable $e) {
@@ -1277,16 +1279,79 @@ function translit_ru(string $s): string
 
 // Бланк по продавцам: колонки — сотрудники (ФИО), план на 1 фармацевта у каждого свой.
 // Продавцы считаются по тем же правилам, что и аптеки; аптека = сумма её продавцов (план × число продавцов).
+function plan_excluded(array $u): bool
+{
+    return $u['role'] === 'consultant' || ($u['role'] === 'head' && empty($u['plan_rating']));
+}
+
+// Готовые проценты от маркетинга: % аптеки и % каждого сотрудника — сайт только ранжирует и показывает
+function sales_pct_report(array $d): array
+{
+    $match = sales_matcher();
+    $users = [];
+    foreach (q('SELECT * FROM users') as $u) {
+        $users[(int)$u['id']] = $u;
+    }
+    $rank = function (array $list): array {
+        usort($list, function ($a, $b) { return [$b['pctAvg'], $a['name']] <=> [$a['pctAvg'], $b['name']]; });
+        $place = 0;
+        $prev = null;
+        foreach ($list as $i => &$x) {
+            if ($prev === null || $x['pctAvg'] < $prev) {
+                $place = $i + 1;
+                $prev = $x['pctAvg'];
+            }
+            $x['place'] = $place;
+        }
+        unset($x);
+        return $list;
+    };
+    $sellers = [];
+    $excluded = [];
+    $perPharm = [];
+    foreach ((array)($d['people'] ?? []) as $p) {
+        $name = trim((string)($p['name'] ?? ''));
+        $branch = trim((string)($p['branch'] ?? ''));
+        $uid = $match('', $name, $branch);
+        if ($uid !== null && isset($users[$uid]) && plan_excluded($users[$uid])) {
+            $excluded[] = ['name' => $name, 'branch' => $branch, 'role' => $users[$uid]['role']];
+            continue;
+        }
+        if ($branch === '' && $uid !== null && isset($users[$uid])) {
+            $branch = trim((string)$users[$uid]['branch']);
+        }
+        $k = pharm_group_key($branch);
+        if ($k !== '') {
+            $perPharm[$k] = ($perPharm[$k] ?? 0) + 1;
+        }
+        $sellers[] = ['name' => $name, 'branch' => $branch, 'userId' => $uid, 'pctAvg' => (float)($p['pct'] ?? 0),
+                      'plan' => null, 'fact' => null, 'pctQty' => null, 'pctOver' => null, 'done' => null, 'groups' => []];
+    }
+    $ph = [];
+    foreach ((array)($d['pharmacies'] ?? []) as $p) {
+        $name = trim((string)($p['name'] ?? ''));
+        $parts = explode(',', $name, 2);
+        $key = pharm_group_key($name);
+        $ph[] = ['name' => $name, 'short' => trim($parts[0]), 'address' => trim($parts[1] ?? ''), 'key' => $key, 'idx' => 0,
+                 'pharmacists' => $perPharm[$key] ?? 0, 'plan' => null, 'fact' => null, 'pctQty' => null, 'pctAvg' => (float)($p['pct'] ?? 0), 'groups' => []];
+    }
+    return [
+        'sellers' => $rank($sellers), 'pharmacies' => $rank($ph), 'excluded' => $excluded,
+        'noBranch' => count(array_filter($sellers, function ($x) { return $x['branch'] === ''; })),
+        'brands' => [], 'positions' => [], 'groupsCount' => 0, 'pharmacists' => count($sellers),
+    ];
+}
+
 function sales_plan_people(array $d): array
 {
     $people = array_values($d['people'] ?? []);
     $groups = $d['groups'] ?? [];
     $match = sales_matcher();
     $users = [];
-    foreach (q('SELECT id, name, branch, role FROM users') as $u) {
+    foreach (q('SELECT * FROM users') as $u) {
         $users[(int)$u['id']] = $u;
     }
-    // Заведующие и консультанты в рейтинге выполнения плана не участвуют — даже если они есть в бланке
+    // Консультанты в рейтинге выполнения плана не участвуют; заведующие — только отмеченные руководителем
     $info = [];
     $keep = [];
     $excluded = [];
@@ -1294,7 +1359,7 @@ function sales_plan_people(array $d): array
         $name = trim((string)($p['name'] ?? ''));
         $branch = trim((string)($p['branch'] ?? ''));
         $uid = $match('', $name, $branch);
-        if ($uid !== null && isset($users[$uid]) && in_array($users[$uid]['role'], ['head', 'consultant'], true)) {
+        if ($uid !== null && isset($users[$uid]) && plan_excluded($users[$uid])) {
             $excluded[] = ['name' => $name, 'branch' => $branch, 'role' => $users[$uid]['role']];
             continue;
         }
@@ -1435,6 +1500,7 @@ function staff_rows(array $userRows, array $viewer): array
             'lastLogin' => $r['last_login'],
             'archivedAt' => !empty($r['archived_at']) ? $r['archived_at'] : null,
             'archiveReason' => (string)($r['archive_reason'] ?? ''),
+            'planRating' => !empty($r['plan_rating']),
             'loginFails' => (int)($r['fail_count'] ?? 0),
             'lastFailAt' => $r['last_fail_at'] ?? null,
             'lessons' => (object)($lessons[$r['id']] ?? []),

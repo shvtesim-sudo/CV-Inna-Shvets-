@@ -306,8 +306,9 @@ if ($action === 'sales') {
         $pr = q('SELECT * FROM sales_periods WHERE id = ?', [$id])->fetch();
         $data = json_decode($rep, true) ?: [];
         $viewer = in_array($u['role'], VIEWER_ROLES, true);
+        $isPct = !empty($data['pct']);
         $isPlan = isset($data['people']);
-        $r = $isPlan ? sales_plan_people($data) : sales_pharm_report($data);
+        $r = $isPct ? sales_pct_report($data) : ($isPlan ? sales_plan_people($data) : sales_pharm_report($data));
         $sellers = null;
         $myKey = pharm_key((string)$u['branch']) ?: pharm_group_key((string)$u['branch']);
         if ($isPlan) {
@@ -341,7 +342,7 @@ if ($action === 'sales') {
         unset($p);
         json_out([
             'periods' => $periodsOut,
-            'period' => ['id' => (int)$pr['id'], 'title' => $pr['title'], 'kind' => $isPlan ? 'plan' : 'pharmacy', 'loaded' => strtotime($pr['created_at'] . ' UTC') * 1000],
+            'period' => ['id' => (int)$pr['id'], 'title' => $pr['title'], 'kind' => $isPct ? 'pct' : ($isPlan ? 'plan' : 'pharmacy'), 'loaded' => strtotime($pr['created_at'] . ' UTC') * 1000],
             'sellers' => $sellers,
             'pharmacies' => $r['pharmacies'], 'brands' => $r['brands'], 'positions' => $r['positions'],
             'groupsCount' => $r['groupsCount'], 'pharmacists' => $r['pharmacists'], 'total' => count($r['pharmacies']),
@@ -945,6 +946,16 @@ switch ($action) {
         json_out(['added' => $added, 'updated' => $updated, 'unchanged' => $same, 'unknownLogins' => array_keys($unknown)]);
 
     // Архив: уволенный сотрудник не может войти и не попадает в рейтинги и отчёты, но все его результаты сохраняются
+    // Заведующие, которые участвуют в рейтинге выполнения плана (остальные заведующие пропускаются)
+    case 'admin_plan_heads':
+        require_admin();
+        $ids = array_map('intval', (array)(input()['ids'] ?? []));
+        q("UPDATE users SET plan_rating = 0 WHERE role = 'head'");
+        foreach ($ids as $id) {
+            q("UPDATE users SET plan_rating = 1 WHERE id = ? AND role = 'head'", [$id]);
+        }
+        json_out(['ok' => true, 'count' => count($ids)]);
+
     case 'admin_user_archive':
         $me = require_admin();
         $id = (int)(input()['id'] ?? 0);
@@ -1283,6 +1294,61 @@ switch ($action) {
         }
         // Бланк руководства: аптеки × товарные группы
         $report = input()['report'] ?? null;
+        if (is_array($report) && !empty($report['pct'])) {
+            // Готовые проценты от маркетинга: аптеки и сотрудники
+            $pctIn = function ($v) { return is_numeric($v) ? max(0.0, min(10.0, (float)$v)) : 0.0; };
+            $ph = [];
+            foreach (array_slice((array)($report['pharmacies'] ?? []), 0, 500) as $p) {
+                $name = mb_substr(trim((string)($p['name'] ?? '')), 0, 200);
+                if ($name !== '') {
+                    $ph[] = ['name' => $name, 'pct' => $pctIn($p['pct'] ?? 0)];
+                }
+            }
+            $pp = [];
+            foreach (array_slice((array)($report['people'] ?? []), 0, 3000) as $p) {
+                $name = mb_substr(trim((string)($p['name'] ?? '')), 0, 160);
+                if ($name !== '') {
+                    $pp[] = ['name' => $name, 'branch' => mb_substr(trim((string)($p['branch'] ?? '')), 0, 200), 'pct' => $pctIn($p['pct'] ?? 0)];
+                }
+            }
+            if (!$ph && !$pp) {
+                fail(422, 'invalid', 'В файле не найдены проценты выполнения по аптекам или сотрудникам.');
+            }
+            $data = ['pct' => true, 'pharmacies' => $ph, 'people' => $pp];
+            $db = db();
+            $db->beginTransaction();
+            try {
+                if (!empty(input()['replace'])) {
+                    foreach (q('SELECT id FROM sales_periods WHERE title = ?', [$title])->fetchAll() as $old) {
+                        q('DELETE FROM sales_rows WHERE period_id = ?', [(int)$old['id']]);
+                        q('DELETE FROM sales_reports WHERE period_id = ?', [(int)$old['id']]);
+                        q('DELETE FROM sales_periods WHERE id = ?', [(int)$old['id']]);
+                    }
+                }
+                q("INSERT INTO sales_periods (title, metric, created_at) VALUES (?, 'plan', ?)", [$title, now()]);
+                $pid = (int)$db->lastInsertId();
+                q('INSERT INTO sales_reports (period_id, data) VALUES (?, ?)', [$pid, json_encode($data, JSON_UNESCAPED_UNICODE)]);
+                $db->commit();
+            } catch (Throwable $e) {
+                $db->rollBack();
+                throw $e;
+            }
+            $calc = sales_pct_report($data);
+            $unmatched = [];
+            foreach ($calc['sellers'] as $x) {
+                if ($x['userId'] === null) {
+                    $unmatched[] = $x['name'] . ($x['branch'] !== '' ? ' — ' . $x['branch'] : '');
+                }
+            }
+            if (!empty(input()['announce'])) {
+                tg_broadcast('🏆 <b>Рейтинг выполнения плана</b>' . "\n\n" . 'Опубликованы итоги: ' . h($title)
+                    . "\n\n" . 'Ваше место и место вашей аптеки: ' . site_url() . '#/sales');
+            }
+            json_out(['ok' => true, 'id' => $pid, 'kind' => 'plan', 'people' => count($pp), 'groups' => 0,
+                      'matched' => count($pp) - count($unmatched), 'unmatched' => array_slice($unmatched, 0, 300), 'unmatchedCount' => count($unmatched),
+                      'pharmacies' => count($ph), 'noBranch' => $calc['noBranch'],
+                      'excluded' => array_map(function ($x) { return $x['name'] . ($x['branch'] !== '' ? ' — ' . $x['branch'] : '') . ($x['role'] === 'head' ? ' (заведующая)' : ' (консультант)'); }, $calc['excluded'])]);
+        }
         if (is_array($report) && isset($report['people'])) {
             // Бланк по продавцам: колонки — сотрудники
             $pp = [];
