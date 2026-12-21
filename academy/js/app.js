@@ -3235,7 +3235,13 @@
   const qRange = (key) => { const [y, q] = key.split('-').map(Number); return [new Date(y, q * 3, 1).getTime(), new Date(y, q * 3 + 3, 1).getTime()]; };
   const prevQ = (key) => { let [y, q] = key.split('-').map(Number); q -= 1; if (q < 0) { q = 3; y -= 1; } return `${y}-${q}`; };
   // Аптека по номеру: «Аптека №7» и «Аптека № 7, г. Тирасполь» — одна аптека
-  const pharmGroup = (b) => { const m = String(b || '').match(/№\s*(\d+)/); return m ? `Аптека №${m[1]}` : (String(b || '').trim() || 'Без аптеки'); };
+  // Аптека и фармпункт с одинаковым номером — разные подразделения: «Аптека №13» и «ФП №13»
+  const pharmGroup = (b) => {
+    const s0 = String(b || '');
+    const m = s0.match(/(аптек[а-яё]*|ф\.?\s*п\.?|фармпункт[а-яё]*|аптечн[а-яё]*\s+пункт[а-яё]*)\s*№?\s*(\d+)/i);
+    if (m) return /^аптек/i.test(m[1]) ? `Аптека №${+m[2]}` : `ФП №${+m[2]}`;
+    return s0.trim() || 'Без аптеки';
+  };
   // Когда сотрудник впервые сдал курс (тест академии или результат до запуска); null — не сдан
   function passTime(u, c) {
     const r = u.quiz[c.id];
