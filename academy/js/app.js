@@ -5275,6 +5275,8 @@
           <p>Сотрудников: <b>${r.people}</b>, найдено в Академии: <b>${r.matched}</b>. Товарных групп: <b>${r.groups}</b>. Аптек в рейтинге: <b>${r.pharmacies}</b>.</p>
           ${r.unmatchedCount ? `<p class="note">Не найдены среди сотрудников: <b>${r.unmatchedCount}</b>. Они есть в рейтинге, но не увидят свои продажи в личном кабинете. Проверьте, совпадают ли ФИО в файле и в Академии.</p>
             <details><summary>Кто не найден</summary><ul class="small">${r.unmatched.map((n) => `<li>${esc(n)}</li>`).join('')}</ul></details>` : '<p class="muted small">Все сотрудники из файла найдены.</p>'}
+          ${(r.excluded || []).length ? `<p class="note">Не участвуют в рейтинге: <b>${r.excluded.length}</b> — заведующие и консультанты пропущены автоматически, их продажи не засчитаны ни им, ни аптеке.</p>
+            <details><summary>Кто пропущен</summary><ul class="small">${r.excluded.map((n) => `<li>${esc(n)}</li>`).join('')}</ul></details>` : ''}
           ${r.noBranch ? `<p class="note">У ${r.noBranch} ${plural(r.noBranch, 'сотрудника', 'сотрудников', 'сотрудников')} не удалось определить аптеку — они есть в рейтинге выполнения плана, но не входят в рейтинг аптек.</p>` : ''}
           <div class="btn-row" style="margin-top:16px"><a class="btn btn--primary" href="#/sales" data-close>Открыть рейтинг</a><button class="btn btn--ghost" data-close>Закрыть</button></div></div>`;
         if (location.hash.startsWith('#/sales')) loadSales(r.id);
