@@ -187,8 +187,10 @@
   const isPassed = (c) => isQuizPassed(c) || !!legacyRes(c);
   const pct = (x) => Math.round(x * 100);
   const isAdmin = () => mode === 'server' && user && user.role === 'admin';
+  // Помощник администратора: сотрудники, рейтинги, материалы, афиша — без настроек сайта и удаления данных
+  const isEditor = () => mode === 'server' && user && (user.role === 'admin' || user.role === 'editor');
   // Руководитель видит кабинет руководителя и выгрузку, но ничего не меняет
-  const canViewAdmin = () => mode === 'server' && user && ['admin', 'owner', 'manager', 'demo'].includes(user.role);
+  const canViewAdmin = () => mode === 'server' && user && ['admin', 'editor', 'owner', 'manager', 'demo'].includes(user.role);
   const isDemo = () => mode === 'server' && user && user.role === 'demo';
   // Заведующая аптекой: фармацевт + «Моя аптека» + обучение для заведующих
   const isHead = () => mode === 'server' && user && user.role === 'head';
@@ -208,7 +210,7 @@
     .concat(canSeeHeads() ? HEAD_COURSES : [])
     .concat(canSeeCons() ? CONS_COURSES : [])
     .concat(canSeeNewb() ? NEWB_COURSES : []);
-  const ROLE_LABEL = { admin: ' · администратор', owner: ' · собственник', manager: ' · руководитель (просмотр)', demo: ' · демо-доступ', head: ' · заведующая', consultant: ' · консультант' };
+  const ROLE_LABEL = { admin: ' · администратор', editor: ' · помощник администратора', owner: ' · собственник', manager: ' · руководитель (просмотр)', demo: ' · демо-доступ', head: ' · заведующая', consultant: ' · консультант' };
 
   function courseProgress(c) {
     if (!isQuizPassed(c) && legacyRes(c)) return 100;
@@ -1135,7 +1137,7 @@
         <div class="crumbs"><a href="#/">Главная</a> / Афиша</div>
         <div class="section__head"><div><h1 style="margin:0">Афиша</h1>
           <p>Лекции, вебинары и встречи для сотрудников Вивафарм. Записывайтесь — бот напомнит в Telegram накануне и за час до начала.</p></div>
-          ${isAdmin() ? '<button class="btn btn--primary btn--sm" data-ev-new>+ Мероприятие</button>' : ''}</div>
+          ${isEditor() ? '<button class="btn btn--primary btn--sm" data-ev-new>+ Мероприятие</button>' : ''}</div>
         <div id="ev-body"><p class="muted">Загружаем афишу…</p></div>
       </div>`;
   }
@@ -1196,7 +1198,7 @@
             ${action}
             <span class="muted small">Записались: ${e.registered}${e.capacity ? ` из ${e.capacity}` : ''}</span>
             ${canViewAdmin() ? `<button class="link-btn" data-ev-list="${e.id}">Список</button>` : ''}
-            ${isAdmin() ? `<button class="link-btn" data-ev-edit="${e.id}">Изменить</button><button class="link-btn" data-ev-delete="${e.id}">Удалить</button>` : ''}
+            ${isEditor() ? `<button class="link-btn" data-ev-edit="${e.id}">Изменить</button><button class="link-btn" data-ev-delete="${e.id}">Удалить</button>` : ''}
           </div>
         </div>
       </article>`;
@@ -1209,7 +1211,7 @@
     box.innerHTML = `
       ${tgBanner(d.telegram, 'events')}
       ${d.upcoming.length ? `<div class="ev-list">${d.upcoming.map((e) => eventCard(e, false)).join('')}</div>`
-        : `<div class="empty">Ближайших мероприятий пока нет.${isAdmin() ? ' Нажмите «+ Мероприятие».' : ' Мы сообщим, когда появятся новые.'}</div>`}
+        : `<div class="empty">Ближайших мероприятий пока нет.${isEditor() ? ' Нажмите «+ Мероприятие».' : ' Мы сообщим, когда появятся новые.'}</div>`}
       ${d.past.length ? `<details class="ev-past"><summary>Прошедшие мероприятия (${d.past.length})</summary><div class="ev-list">${d.past.map((e) => eventCard(e, true)).join('')}</div></details>` : ''}`;
   }
 
@@ -1393,7 +1395,7 @@
         <div class="crumbs"><a href="#/">Главная</a> / Учебные материалы</div>
         <div class="section__head"><div><h1 style="margin:0">Учебные материалы</h1>
           <p>Презентации и обучающие видео брендов и тренингов в исходном виде. Откройте для просмотра на сайте или скачайте; у презентаций PowerPoint можно скачать и оригинал.</p></div>
-          ${isAdmin() ? '<button class="btn btn--primary btn--sm" data-mat-new>+ Загрузить презентацию</button>' : ''}</div>
+          ${isEditor() ? '<button class="btn btn--primary btn--sm" data-mat-new>+ Загрузить презентацию</button>' : ''}</div>
         <input class="search" id="mat-q" type="search" placeholder="Поиск: бренд, тема, продукт…" value="${esc(mats.q)}" aria-label="Поиск материалов">
         <div class="filters" id="mat-cats" role="group" aria-label="Направления"></div>
         <div class="mat-grid" id="mat-grid"><p class="muted">Загружаем материалы…</p></div>
@@ -1429,7 +1431,7 @@
       return words.every((w) => hay.includes(w));
     });
     if (!mats.list.length) {
-      grid.innerHTML = `<div class="empty">Материалов пока нет.${isAdmin() ? ' Нажмите «+ Загрузить презентацию».' : ''}</div>`;
+      grid.innerHTML = `<div class="empty">Материалов пока нет.${isEditor() ? ' Нажмите «+ Загрузить презентацию».' : ''}</div>`;
       return;
     }
     grid.innerHTML = list.length ? list.map(matCard).join('') : '<div class="empty">Ничего не найдено. Попробуйте другой запрос.</div>';
@@ -1456,8 +1458,8 @@
               ${c ? `<a class="btn btn--ghost btn--sm" href="#/course/${c.id}">${isPassed(c) ? 'Курс пройден ✓' : 'Тест по теме'}</a>` : ''}
             </div>
             ${isPpt(m) && m.pdf ? `<p class="mat-orig small"><a href="${matUrl(m, true, true)}">Оригинал PowerPoint (${fileSize(m.size)})</a></p>` : ''}
-            ${pptOnly(m) && m.converting ? `<p class="muted small">Готовим версию для просмотра на сайте — обычно несколько минут.${isAdmin() ? ` <button type="button" class="link-btn" data-conv-kick>Подготовить PDF сейчас</button>` : ''}</p>` : ''}
-            ${isAdmin() && !m.file ? `<div class="mat-admin"><button class="link-btn" data-mat-edit="${m.id}">Изменить</button><button class="link-btn" data-mat-delete="${m.id}">Удалить</button></div>` : ''}
+            ${pptOnly(m) && m.converting ? `<p class="muted small">Готовим версию для просмотра на сайте — обычно несколько минут.${isEditor() ? ` <button type="button" class="link-btn" data-conv-kick>Подготовить PDF сейчас</button>` : ''}</p>` : ''}
+            ${isEditor() && !m.file ? `<div class="mat-admin"><button class="link-btn" data-mat-edit="${m.id}">Изменить</button><button class="link-btn" data-mat-delete="${m.id}">Удалить</button></div>` : ''}
           </div>
         </article>`;
   }
@@ -1533,7 +1535,7 @@
         <div class="crumbs"><a href="#/">Главная</a> / Рейтинги</div>
         <div class="section__head"><div><h1 style="margin:0">Рейтинги</h1>
           <p>Обучение — по результатам тестов. «Рейтинг выполнения плана» и «Аптеки» — по выполнению плана акций, который выставляет руководство; данные обновляются два раза в месяц.</p></div>
-          ${isAdmin() ? '<button class="btn btn--primary btn--sm" data-admin="sales">+ Загрузить продажи</button>' : ''}</div>
+          ${isEditor() ? '<button class="btn btn--primary btn--sm" data-admin="sales">+ Загрузить продажи</button>' : ''}</div>
         <div id="sales-body"><p class="muted">Загружаем рейтинг…</p></div>
       </div>`;
   }
@@ -1766,7 +1768,7 @@
       </section>
       <section class="panel" style="margin-top:18px">
         <div class="section__head"><h2 style="margin:0">Все аптеки</h2>
-          <div class="btn-row">${r.viewer ? '<button class="btn btn--ghost btn--sm" data-sales-csv="pharm">Скачать в Excel</button>' : ''}${isAdmin() ? `<button class="btn btn--ghost btn--sm" data-sales-delete="${r.period.id}">Удалить период</button>` : ''}</div></div>
+          <div class="btn-row">${r.viewer ? '<button class="btn btn--ghost btn--sm" data-sales-csv="pharm">Скачать в Excel</button>' : ''}${isEditor() ? `<button class="btn btn--ghost btn--sm" data-sales-delete="${r.period.id}">Удалить период</button>` : ''}</div></div>
         <div class="table-scroll"><table class="sales-table"><tr><th>Место</th><th>Аптека</th><th>${r.period.kind === 'plan' ? 'Сотрудников' : 'Фарм.'}</th><th>План, уп.</th><th>Факт, уп.</th><th>По количеству</th><th>Итог</th></tr>
           ${ph.map((x) => `<tr class="${x.isMine ? 'is-me' : ''}"><td>${x.place}</td><td>${esc(x.short)}<small class="muted"> ${esc(x.address)}</small></td><td>${fmtNum(x.pharmacists)}</td><td>${fmtNum(x.plan)}</td><td>${fmtNum(x.fact)}</td><td>${pct1(x.pctQty)}</td><td><b>${pct1(x.pctAvg)}</b></td></tr>`).join('')}</table></div>
       </section>`;
@@ -1810,7 +1812,7 @@
       </div>
       ${S.all ? `<section class="panel" style="margin-top:18px">
         <div class="section__head"><h2 style="margin:0">Все сотрудники</h2>
-          <div class="btn-row"><button class="btn btn--ghost btn--sm" data-sales-csv="sellers">Скачать в Excel</button>${isAdmin() ? `<button class="btn btn--ghost btn--sm" data-sales-delete="${r.period.id}">Удалить период</button>` : ''}</div></div>
+          <div class="btn-row"><button class="btn btn--ghost btn--sm" data-sales-csv="sellers">Скачать в Excel</button>${isEditor() ? `<button class="btn btn--ghost btn--sm" data-sales-delete="${r.period.id}">Удалить период</button>` : ''}</div></div>
         <div class="table-scroll"><table class="sales-table"><tr><th>Место</th><th>Сотрудник</th><th>Аптека</th><th>План, уп.</th><th>Факт, уп.</th><th>По количеству</th><th>Итог</th></tr>
         ${S.all.map((x) => `<tr class="${x.isMe ? 'is-me' : ''}"><td>${x.place}</td><td>${esc(x.name)}${x.linked === false ? ' <span class="badge badge--warn" title="Не найден среди сотрудников Академии — не увидит свои продажи в кабинете">не найден</span>' : ''}</td><td>${esc(x.branch)}</td><td>${fmtNum(x.plan)}</td><td>${fmtNum(x.fact)}</td><td>${pct1(x.pctQty)}</td><td><b>${pct1(x.pctAvg)}</b></td></tr>`).join('')}</table></div>
       </section>` : ''}`;
@@ -1844,7 +1846,7 @@
       </div>
       ${S.all ? `<section class="panel" style="margin-top:18px">
         <div class="section__head"><h2 style="margin:0">Все сотрудники</h2>
-          <div class="btn-row"><button class="btn btn--ghost btn--sm" data-sales-csv="sellers">Скачать в Excel</button>${isAdmin() ? `<button class="btn btn--ghost btn--sm" data-sales-delete="${r.period.id}">Удалить период</button>` : ''}</div></div>
+          <div class="btn-row"><button class="btn btn--ghost btn--sm" data-sales-csv="sellers">Скачать в Excel</button>${isEditor() ? `<button class="btn btn--ghost btn--sm" data-sales-delete="${r.period.id}">Удалить период</button>` : ''}</div></div>
         <div class="table-scroll"><table class="sales-table"><tr><th>Место</th><th>Сотрудник</th><th>Аптека</th><th>Выполнение</th></tr>
         ${S.all.map((x) => `<tr class="${x.isMe ? 'is-me' : ''}"><td>${x.place}</td><td>${esc(x.name)}${x.linked === false ? ' <span class="badge badge--warn" title="Не найден среди сотрудников Академии — не увидит своё место в кабинете">не найден</span>' : ''}</td><td>${esc(x.branch)}</td><td><b class="pct-${pctCls(x.pctAvg)}">${pct1(x.pctAvg)}</b></td></tr>`).join('')}</table></div>
       </section>` : ''}`;
@@ -1878,7 +1880,7 @@
       </div>
       <section class="panel" style="margin-top:18px">
         <div class="section__head"><h2 style="margin:0">Все аптеки</h2>
-          <div class="btn-row">${r.viewer ? '<button class="btn btn--ghost btn--sm" data-sales-csv="pharm">Скачать в Excel</button>' : ''}${isAdmin() ? `<button class="btn btn--ghost btn--sm" data-sales-delete="${r.period.id}">Удалить период</button>` : ''}</div></div>
+          <div class="btn-row">${r.viewer ? '<button class="btn btn--ghost btn--sm" data-sales-csv="pharm">Скачать в Excel</button>' : ''}${isEditor() ? `<button class="btn btn--ghost btn--sm" data-sales-delete="${r.period.id}">Удалить период</button>` : ''}</div></div>
         <div class="table-scroll"><table class="sales-table"><tr><th>Место</th><th>Аптека</th><th>Выполнение</th></tr>
           ${ph.map((x) => `<tr class="${x.isMine ? 'is-me' : ''}"><td>${x.place}</td><td>${esc(x.short)}<small class="muted"> ${esc(x.address)}</small></td><td><b class="pct-${pctCls(x.pctAvg)}">${pct1(x.pctAvg)}</b></td></tr>`).join('')}</table></div>
       </section>`;
@@ -1942,7 +1944,7 @@
       </section>` : ''}
       ${r.all ? `<section class="panel" style="margin-top:18px">
         <div class="section__head"><h2 style="margin:0">Все участники</h2>
-          <div class="btn-row"><button class="btn btn--ghost btn--sm" data-sales-csv="people">Скачать в Excel</button>${isAdmin() ? `<button class="btn btn--ghost btn--sm" data-sales-delete="${r.period.id}">Удалить период</button>` : ''}</div></div>
+          <div class="btn-row"><button class="btn btn--ghost btn--sm" data-sales-csv="people">Скачать в Excel</button>${isEditor() ? `<button class="btn btn--ghost btn--sm" data-sales-delete="${r.period.id}">Удалить период</button>` : ''}</div></div>
         <div class="table-scroll"><table class="sales-table"><tr><th>Место</th><th>Сотрудник</th><th>Аптека</th><th>Акций</th><th>Шт.</th><th>Сумма, руб.</th></tr>
         ${r.all.map((x) => `<tr class="${x.isMe ? 'is-me' : ''}"><td>${x.place}</td><td>${esc(x.name)}${x.linked === false ? ' <span class="badge badge--warn" title="Не найден среди сотрудников Академии — не увидит свои продажи в кабинете">не найден</span>' : ''}</td><td>${esc(x.branch)}</td><td>${x.promoCount}</td><td>${fmtNum(x.qty)}</td><td>${fmtNum(x.amount)}</td></tr>`).join('')}</table></div>
       </section>` : ''}`;
@@ -1972,7 +1974,7 @@
       return;
     }
     if (!r.period) {
-      sub.innerHTML = `<div class="empty">Итоги выполнения плана пока не загружены.${isAdmin() ? ' Нажмите «+ Загрузить продажи» и выберите Excel-файл от руководства.' : ' Он появится, когда руководство подведёт итоги акций.'}</div>`;
+      sub.innerHTML = `<div class="empty">Итоги выполнения плана пока не загружены.${isEditor() ? ' Нажмите «+ Загрузить продажи» и выберите Excel-файл от руководства.' : ' Он появится, когда руководство подведёт итоги акций.'}</div>`;
       return;
     }
     if (tab === 'pharm') {
@@ -2246,7 +2248,7 @@
     if (grid && mats.list) {
       const list = mats.list.filter(isOrthoMat);
       grid.innerHTML = list.length ? list.map(matCard).join('')
-        : `<div class="empty">Материалов пока нет.${isAdmin() ? ' Нажмите «+ Добавить материал»: презентацию, PDF или видео.' : ''}</div>`;
+        : `<div class="empty">Материалов пока нет.${isEditor() ? ' Нажмите «+ Добавить материал»: презентацию, PDF или видео.' : ''}</div>`;
     }
   }
   function loadOrthoVideos() {
@@ -2314,8 +2316,8 @@
         </div>
         ${mode === 'server' ? `<section class="ortho-mats">
           <div class="section__head"><div><h2 style="margin:0">Материалы Крейт</h2><p class="muted small" style="margin:4px 0 0">Презентации, PDF и обучающие видео по ортопедии.</p></div>
-            ${isAdmin() ? '<button class="btn btn--primary btn--sm" data-ortho-new>+ Добавить материал</button>' : ''}</div>
-          ${isAdmin() ? '<p class="muted small">Чтобы материал появился внутри блока, при добавлении выберите блок в поле «Курс с тестом по этой теме». Направление «Ортопедия» уже выбрано.</p>' : ''}
+            ${isEditor() ? '<button class="btn btn--primary btn--sm" data-ortho-new>+ Добавить материал</button>' : ''}</div>
+          ${isEditor() ? '<p class="muted small">Чтобы материал появился внутри блока, при добавлении выберите блок в поле «Курс с тестом по этой теме». Направление «Ортопедия» уже выбрано.</p>' : ''}
           ${(ORTHO.notes || []).length ? `<h3 class="ortho-sub">Конспекты обучающих видео</h3>
           <div class="ortho-notes">${ORTHO.notes.map((n) => { const b = findCourse(n.block); return `<a class="ortho-note" href="#/ortho/note/${n.id}"><span class="ortho-note__tag">Конспект</span><b>${esc(n.title)}</b><small>${b ? esc(orthoName(b)) : ''}</small></a>`; }).join('')}</div>
           <h3 class="ortho-sub">Презентации и видео</h3>` : ''}
@@ -4352,12 +4354,12 @@
       <div class="wrap">
         <div class="crumbs"><a href="#/">Главная</a> / Кабинет руководителя</div>
         <div class="section__head"><h1 style="margin:0">Кабинет руководителя</h1>
-          <div class="btn-row">${isAdmin() ? `
+          <div class="btn-row">${isEditor() ? `
             <button class="btn btn--primary btn--sm" data-admin="new">+ Сотрудник</button>
             <button class="btn btn--ghost btn--sm" data-admin="import">Импорт списка</button>
             <button class="btn btn--ghost btn--sm" data-admin="staff">Заведующие и аптеки</button>
             <button class="btn btn--ghost btn--sm" data-admin="sheets">Логины по аптекам</button>
-            <button class="btn btn--ghost btn--sm" data-admin="results">Импорт результатов</button>
+            ${isAdmin() ? '<button class="btn btn--ghost btn--sm" data-admin="results">Импорт результатов</button>' : ''}
             <button class="btn btn--ghost btn--sm" data-admin="sales">Импорт продаж</button>
             <button class="btn btn--ghost btn--sm" data-admin="planheads">Заведующие в рейтинге плана</button>` : ''}
             <a class="btn btn--ghost btn--sm" href="#/sales">Рейтинги</a>
@@ -4365,7 +4367,7 @@
             ${isDemo() ? '' : `<a class="btn btn--ghost btn--sm" href="${API}?action=admin_export">Выгрузить в Excel</a>`}
           </div>
         </div>
-        ${isAdmin() ? '' : isDemo() ? '<p class="note">Демо-доступ: так выглядит кабинет руководителя. Имена и логины сотрудников скрыты, изменить ничего нельзя.</p>' : '<p class="muted small">Режим просмотра: вы видите результаты всех сотрудников и можете выгрузить их в Excel. Изменения вносит администратор.</p>'}
+        ${isEditor() ? '' : isDemo() ? '<p class="note">Демо-доступ: так выглядит кабинет руководителя. Имена и логины сотрудников скрыты, изменить ничего нельзя.</p>' : '<p class="muted small">Режим просмотра: вы видите результаты всех сотрудников и можете выгрузить их в Excel. Изменения вносит администратор.</p>'}
         <div id="admin-body"><p class="muted">Загружаем данные…</p></div>
       </div>`;
   }
@@ -4432,15 +4434,15 @@
         <td class="t-progress"><span>${u.progress}%</span>${progressBar(u.progress)}</td>
         <td class="t-num">${u.certs} / ${u.total}${u.ext ? `<small>в т. ч. до запуска Академии: ${u.ext}</small>` : ''}</td>
         <td class="t-num">${formatDateTime(u.lastLogin)}</td>
-        <td class="t-actions">${isAdmin() ? `<button class="btn btn--ghost btn--sm" data-user-edit="${u.id}">Изменить</button>` : ''}</td>
+        <td class="t-actions">${isAdmin() || (isEditor() && ['user', 'head', 'consultant'].includes(u.role)) ? `<button class="btn btn--ghost btn--sm" data-user-edit="${u.id}">Изменить</button>` : ''}</td>
       </tr>
-      ${admin.open === u.id ? `<tr class="detail-row"><td colspan="6">${userDetail(u, true)}</td></tr>` : ''}`).join('');
+      ${admin.open === u.id ? `<tr class="detail-row"><td colspan="6">${userDetail(u, isAdmin())}</td></tr>` : ''}`).join('');
 
     const hf = /fixed (\d+), same (\d+), not found (\d+)/.exec(admin.headsFix || '');
     const cf = /fixed (\d+), same (\d+), not found (\d+)(?:, dup (\d+))?/.exec(admin.consFix || '');
     body.innerHTML = `
-      ${hf && Date.now() < Date.UTC(2027, 0, 1) ? `<p class="note">Заведующие из штатного списка проверены автоматически: исправлено ${hf[1]}, уже было верно ${hf[2]}${+hf[3] ? `, не найдено в Академии ${hf[3]}${isAdmin() ? ' — загрузите список через «Заведующие и аптеки», там видно, кого именно' : ' — их добавляет администратор через «Заведующие и аптеки»'}` : ''}.</p>` : ''}
-      ${cf && Date.now() < Date.UTC(2027, 0, 1) ? `<p class="note">Консультанты из списка (отмечены зелёным): роль «консультант» поставлена ${cf[1]}, уже было верно ${cf[2]}${+cf[3] ? `, нет в Академии ${cf[3]}${isAdmin() ? ' — загрузите список через «Заведующие и аптеки» и отметьте «Создать учётные записи»' : ' — учётные записи им создаёт администратор через «Заведующие и аптеки»'}` : ''}${+cf[4] ? `; у ${cf[4]} чел. две учётные записи — обе переведены в консультанты, лишнюю можно архивировать` : ''}.</p>` : ''}
+      ${hf && Date.now() < Date.UTC(2027, 0, 1) ? `<p class="note">Заведующие из штатного списка проверены автоматически: исправлено ${hf[1]}, уже было верно ${hf[2]}${+hf[3] ? `, не найдено в Академии ${hf[3]}${isEditor() ? ' — загрузите список через «Заведующие и аптеки», там видно, кого именно' : ' — их добавляет администратор через «Заведующие и аптеки»'}` : ''}.</p>` : ''}
+      ${cf && Date.now() < Date.UTC(2027, 0, 1) ? `<p class="note">Консультанты из списка (отмечены зелёным): роль «консультант» поставлена ${cf[1]}, уже было верно ${cf[2]}${+cf[3] ? `, нет в Академии ${cf[3]}${isEditor() ? ' — загрузите список через «Заведующие и аптеки» и отметьте «Создать учётные записи»' : ' — учётные записи им создаёт администратор через «Заведующие и аптеки»'}` : ''}${+cf[4] ? `; у ${cf[4]} чел. две учётные записи — обе переведены в консультанты, лишнюю можно архивировать` : ''}.</p>` : ''}
       ${isAdmin() && !(admin.telegram && admin.telegram.bot) ? tgAdminPanel(staff, true) : ''}
       <div class="panel admin-events" id="admin-events"${evs.data ? '' : ' hidden'}>${evs.data ? adminEventsHtml() : ''}</div>
       <div class="stats">
@@ -4607,11 +4609,11 @@
             <option value="user" ${u.role === 'user' ? 'selected' : ''}>Сотрудник</option>
             <option value="consultant" ${u.role === 'consultant' ? 'selected' : ''}>Консультант — раздел «Для консультантов»: стажировка, бренды, продажи</option>
             <option value="head" ${u.role === 'head' ? 'selected' : ''}>Заведующая аптекой — видит прогресс своей аптеки и обучение для заведующих</option>
-            <option value="owner" ${u.role === 'owner' ? 'selected' : ''}>Собственник — обзор всей сети и итоги по кварталам, всё только для просмотра</option>
+            ${isAdmin() ? `            <option value="owner" ${u.role === 'owner' ? 'selected' : ''}>Собственник — обзор всей сети и итоги по кварталам, всё только для просмотра</option>
             <option value="manager" ${u.role === 'manager' ? 'selected' : ''}>Руководитель — только просмотр результатов</option>
             <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Администратор — полный доступ</option>
-            <option value="demo" ${u.role === 'demo' ? 'selected' : ''}>Демо — показать сайт: интерфейс руководителя, ФИО скрыты, изменить ничего нельзя</option>
-          </select></div>
+            <option value="editor" ${u.role === 'editor' ? 'selected' : ''}>Помощник администратора — сотрудники, рейтинги, материалы, афиша; без настроек и удаления</option>
+            <option value="demo" ${u.role === 'demo' ? 'selected' : ''}>Демо — показать сайт: интерфейс руководителя, ФИО скрыты, изменить ничего нельзя</option>` : ''}</select></div>
           <label class="check"><input type="checkbox" name="active" ${u.active ? 'checked' : ''}> Доступ разрешён</label>
         </div>
         <div class="form-msg"></div>
@@ -4622,8 +4624,8 @@
         ${isNew ? '' : `<div class="danger-zone">
           ${u.archivedAt ? `<button type="button" class="btn btn--primary btn--sm" data-user-archive="${u.id}" data-on="0">Вернуть из архива</button>`
             : `<button type="button" class="btn btn--ghost btn--sm" data-user-archive="${u.id}" data-on="1" title="Сотрудник уволился: вход закроется, результаты сохранятся">В архив (уволен)</button><button type="button" class="btn btn--ghost btn--sm" data-user-archive="${u.id}" data-on="1" data-reason="декрет" title="Декретный отпуск: вход закроется, результаты сохранятся; вернётся — нажмите «Вернуть из архива»">В архив (декрет)</button>`}
-          <button type="button" class="btn btn--ghost btn--sm" data-user-reset="${u.id}">Сбросить прогресс</button>
-          <button type="button" class="btn btn--danger btn--sm" data-user-delete="${u.id}">Удалить</button>
+          ${isAdmin() ? `<button type="button" class="btn btn--ghost btn--sm" data-user-reset="${u.id}">Сбросить прогресс</button>
+          <button type="button" class="btn btn--danger btn--sm" data-user-delete="${u.id}">Удалить</button>` : ''}
         </div>`}
       </form>`;
     modal.showModal();
