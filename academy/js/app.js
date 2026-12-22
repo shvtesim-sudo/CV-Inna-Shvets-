@@ -13,9 +13,10 @@
   // Консультантам — без курсов о лекарствах: дерматокосметика, ортопедия и реабилитация,
   // гигиена полости рта, сервис, этика и продажи (нормативная база открыта всем)
   const CONS_CATS = ['beauty', 'ortho', 'oral', 'corporate', 'service'];
-  const CONS_EXTRA = ['hair_length', 'retinol', 'hair_consultation', 'solution_selling_vivafarm'];
+  // + оптика (ВиваОптика): очки для чтения и линзы Essilor/Stellest — обязательно для консультантов
+  const CONS_EXTRA = ['hair_length', 'retinol', 'hair_consultation', 'solution_selling_vivafarm', 'reading_glasses', 'essilor_stellest'];
   const consOk = (c) => CONS_CATS.includes(c.category) || CONS_EXTRA.includes(c.id);
-  const consMatOk = (m) => !m.category || CONS_CATS.includes(m.category) || m.category === 'consult';
+  const consMatOk = (m) => !m.category || CONS_CATS.includes(m.category) || m.category === 'consult' || m.id === 's-ochki-pamyatka';
   const FULL_COURSES = COURSES.slice();
   let catalogCons = null;
   // Каталог под роль вошедшего: вызывается в начале каждой отрисовки страницы
