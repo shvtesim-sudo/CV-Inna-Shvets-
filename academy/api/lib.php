@@ -732,6 +732,16 @@ function require_admin(): array
 }
 
 // Администратор или руководитель (руководитель только смотрит результаты)
+// Администратор или помощник администратора (сотрудники, рейтинги, материалы, афиша)
+function require_editor(): array
+{
+    $u = require_user();
+    if ($u['role'] !== 'admin' && $u['role'] !== 'editor') {
+        fail(403, 'forbidden', 'Доступно только администратору.');
+    }
+    return $u;
+}
+
 function require_viewer(): array
 {
     $u = require_user();
@@ -1522,7 +1532,7 @@ function staff_rows(array $userRows, array $viewer): array
 // Роли сотрудников аптек: фармацевт и заведующая (у заведующей ещё «Моя аптека» и обучение для заведующих)
 const STAFF_ROLES = ['user', 'head', 'consultant'];
 // Видят кабинет руководителя и обзор сети: администратор, собственник, руководитель (просмотр), демо-доступ
-const VIEWER_ROLES = ['admin', 'owner', 'manager', 'demo'];
+const VIEWER_ROLES = ['admin', 'editor', 'owner', 'manager', 'demo'];
 function is_staff(array $u): bool
 {
     return in_array($u['role'], STAFF_ROLES, true);

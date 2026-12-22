@@ -246,7 +246,7 @@ if ($action === 'events') {
     $up = q('SELECT * FROM events WHERE starts_at > ? ORDER BY starts_at', [gmdate('Y-m-d H:i:s', time() - 3 * 3600)])->fetchAll();
     $past = q('SELECT * FROM events WHERE starts_at <= ? ORDER BY starts_at DESC LIMIT 10', [gmdate('Y-m-d H:i:s', time() - 3 * 3600)])->fetchAll();
     $row = function ($e) use ($u) {
-        return event_row($e, (int)$u['id'], $u['role'] === 'admin');
+        return event_row($e, (int)$u['id'], in_array($u['role'], ['admin', 'editor'], true));
     };
     json_out(['upcoming' => array_map($row, $up), 'past' => array_map($row, $past),
               'telegram' => ['bot' => setting('tg_bot'), 'linked' => tg_chat_of((int)$u['id']) !== null]]);
@@ -683,11 +683,19 @@ switch ($action) {
                   'consFix' => $viewer['role'] !== 'demo' ? (setting('cons_fix_2026_12b') ?: setting('cons_fix_2026_12')) : '']);
 
     case 'admin_user_save':
-        $me = require_admin();
+        $me = require_editor();
+        // Помощник администратора ведёт только сотрудников аптек: руководство и администраторов не трогает
+        $staffOnly = $me['role'] !== 'admin';
         $id = (int)(input()['id'] ?? 0);
         $login = mb_strtolower(str_in('login'));
         $name = str_in('name');
-        $role = in_array(str_in('role'), ['admin', 'owner', 'manager', 'demo', 'head', 'consultant'], true) ? str_in('role') : 'user';
+        $role = in_array(str_in('role'), ['admin', 'editor', 'owner', 'manager', 'demo', 'head', 'consultant'], true) ? str_in('role') : 'user';
+        if ($staffOnly && !in_array($role, STAFF_ROLES, true)) {
+            fail(403, 'forbidden', 'Эту роль может назначить только администратор.');
+        }
+        if ($staffOnly && $id && !in_array((string)q('SELECT role FROM users WHERE id = ?', [$id])->fetchColumn(), STAFF_ROLES, true)) {
+            fail(403, 'forbidden', 'Эту учётную запись может изменить только администратор.');
+        }
         $active = !empty(input()['active']) ? 1 : 0;
         $password = (string)(input()['password'] ?? '');
         if (!valid_login($login) || $name === '') {
@@ -730,7 +738,7 @@ switch ($action) {
     // Сверка со штатным списком (Excel: аптека; должность; ФИО): аптека, должность и роль заведующей.
     // dry — только показать, что изменится. Руководителей и администраторов не трогаем.
     case 'admin_staff_sync':
-        require_admin();
+        require_editor();
         @set_time_limit(300);
         $rows = input()['rows'] ?? [];
         $dry = !empty(input()['dry']);
@@ -891,7 +899,7 @@ switch ($action) {
         json_out($out);
 
     case 'admin_import':
-        require_admin();
+        require_editor();
         // Хеширование паролей для сотен сотрудников занимает время
         @set_time_limit(300);
         $rows = input()['rows'] ?? [];
@@ -1023,7 +1031,7 @@ switch ($action) {
     // Архив: уволенный сотрудник не может войти и не попадает в рейтинги и отчёты, но все его результаты сохраняются
     // Заведующие, которые участвуют в рейтинге выполнения плана (остальные заведующие пропускаются)
     case 'admin_plan_heads':
-        require_admin();
+        require_editor();
         $ids = array_map('intval', (array)(input()['ids'] ?? []));
         q("UPDATE users SET plan_rating = 0 WHERE role = 'head'");
         foreach ($ids as $id) {
@@ -1032,13 +1040,17 @@ switch ($action) {
         json_out(['ok' => true, 'count' => count($ids)]);
 
     case 'admin_user_archive':
-        $me = require_admin();
+        $me = require_editor();
         $id = (int)(input()['id'] ?? 0);
         if ($id === (int)$me['id']) {
             fail(422, 'self', 'Нельзя отправить в архив самого себя.');
         }
-        if (!q('SELECT 1 FROM users WHERE id = ?', [$id])->fetchColumn()) {
+        $role = q('SELECT role FROM users WHERE id = ?', [$id])->fetchColumn();
+        if ($role === false) {
             fail(404, 'not_found', 'Сотрудник не найден.');
+        }
+        if ($me['role'] !== 'admin' && !in_array($role, STAFF_ROLES, true)) {
+            fail(403, 'forbidden', 'Эту учётную запись может изменить только администратор.');
         }
         if (!empty(input()['on'])) {
             $reason = (input()['reason'] ?? '') === 'декрет' ? 'декрет' : 'уволен';
@@ -1140,7 +1152,7 @@ switch ($action) {
 
     // Загрузка PDF, PowerPoint или видео частями (обходит ограничение хостинга на размер одного запроса)
     case 'admin_material_chunk':
-        require_admin();
+        require_editor();
         $token = preg_replace('/[^a-f0-9]/', '', str_in('upload', 64));
         $index = (int)(input()['index'] ?? -1);
         $data = base64_decode((string)(input()['data'] ?? ''), true);
@@ -1160,7 +1172,7 @@ switch ($action) {
         json_out(['ok' => true]);
 
     case 'admin_material_save':
-        require_admin();
+        require_editor();
         $id = (int)(input()['id'] ?? 0);
         $title = str_in('title', 200);
         if ($title === '') {
@@ -1213,7 +1225,7 @@ switch ($action) {
         json_out(['ok' => true]);
 
     case 'admin_material_delete':
-        require_admin();
+        require_editor();
         $m = q('SELECT file, pdf FROM materials WHERE id = ?', [(int)(input()['id'] ?? 0)])->fetch();
         if ($m) {
             q('DELETE FROM material_chunks WHERE upload = ? OR upload = ?', [$m['file'], (string)$m['pdf']]);
@@ -1265,7 +1277,7 @@ switch ($action) {
         json_out(['ok' => true, 'telegram' => tg_chat_of((int)$u['id']) !== null]);
 
     case 'admin_event_save':
-        require_admin();
+        require_editor();
         $id = (int)(input()['id'] ?? 0);
         $title = str_in('title', 200);
         $local = str_in('local', 20);
@@ -1323,7 +1335,7 @@ switch ($action) {
         json_out(['ok' => true, 'sent' => $sent, 'noLink' => $noLink]);
 
     case 'admin_event_delete':
-        require_admin();
+        require_editor();
         q('DELETE FROM event_regs WHERE event_id = ?', [(int)(input()['id'] ?? 0)]);
         q('DELETE FROM events WHERE id = ?', [(int)(input()['id'] ?? 0)]);
         json_out(['ok' => true]);
@@ -1349,7 +1361,7 @@ switch ($action) {
         json_out(['ok' => true, 'converter' => true]);
 
     case 'admin_conv_kick':
-        require_admin();
+        require_editor();
         if (setting('gh_token') === '') {
             fail(409, 'no_token', 'Конвертер не подключён: добавьте токен GitHub в кабинете руководителя.');
         }
@@ -1361,7 +1373,7 @@ switch ($action) {
 
     // Загрузка рейтинга продаж из Excel (файл разбирается в браузере, сюда приходят готовые строки)
     case 'admin_sales_import':
-        require_admin();
+        require_editor();
         $title = str_in('title', 120);
         $rows = input()['rows'] ?? null;
         if ($title === '') {
@@ -1604,7 +1616,7 @@ switch ($action) {
                   'matched' => count($matched), 'unmatched' => array_slice(array_keys($unmatched), 0, 200), 'unmatchedCount' => count($unmatched)]);
 
     case 'admin_sales_delete':
-        require_admin();
+        require_editor();
         $id = (int)(input()['id'] ?? 0);
         q('DELETE FROM sales_rows WHERE period_id = ?', [$id]);
         q('DELETE FROM sales_reports WHERE period_id = ?', [$id]);
