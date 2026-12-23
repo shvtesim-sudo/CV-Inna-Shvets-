@@ -1733,3 +1733,23 @@ a.stat:hover { border-color: var(--primary); }
 .top-list .top-tip__box li:last-child { border-bottom: 0; }
 .top-tip__box li.ok span { color: var(--heading); } .top-tip__box li.no span, .top-tip__box li.no b { color: #c0392b; }
 .top-tip__box li small { color: var(--muted); white-space: nowrap; }
+/* Витрина 8.1.8 Beauty Formula — пудрово-розовая гамма бренда */
+.rv--b818 .rv-hero { background: radial-gradient(120% 150% at 100% 0%, #f6c9cf 0%, #d88b98 36%, #a2566a 70%, #5e2a3c 100%); }
+.rv--b818 .rv-test:hover { border-color: #b8687b; }
+.rv--b818 .rv-card--star { border-color: #efc4cc; }
+.rv--b818 .rv-card__star { background: #a2566a; }
+.rv--b818 .rv-tags span { background: #fbedf0; color: #8a3a50; }
+.rv--b818 .rv-card__foot a, .rv--b818 .rv-skus summary { color: #a2475f; }
+.rv--b818 .rvs-go { background: #a2566a; }
+.rv--b818 .rvs-go:hover { background: #7a3a4d; }
+.rv--b818 .rvs-why p + p { margin-top: 6px; }
+.rv--b818 .rv-filters-go { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; }
+.rv--b818 .rv-video { margin: 0 0 26px; max-width: 560px; }
+.rv--b818 .rv-video .rv-test__n { background: #a2566a; color: #fff; }
+:root[data-theme="dark"] .rv--b818 .rv-tags span { background: rgba(216,139,152,.2); color: #f5c3cd; }
+:root[data-theme="dark"] .rv--b818 .rv-card__foot a, :root[data-theme="dark"] .rv--b818 .rv-skus summary { color: #f0a9b8; }
+.rv-promo--b818 { background: radial-gradient(120% 160% at 100% 0%, #f6c9cf 0%, #d88b98 45%, #5e2a3c 100%); }
+.rv-skus { margin-top: 8px; font-size: .82rem; }
+.rv-skus summary { cursor: pointer; font-weight: 600; color: var(--accent, #1677c7); }
+.rv-skus ul { margin: 6px 0 0; padding-left: 18px; }
+.rv-skus li { margin: 2px 0; }
