@@ -1388,6 +1388,11 @@
     e.preventDefault();
     openVideo(Number(a.dataset.play));
   });
+  // Ссылка «в Материалах» с готовым поиском: <a href="#/materials" data-mat-q="…">
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-mat-q]');
+    if (a) { mats.q = a.dataset.matQ; mats.cat = 'all'; }
+  });
   const fileSize = (b) => b >= 1048576 ? `${(b / 1048576).toFixed(1).replace('.', ',')} МБ` : `${Math.max(1, Math.round(b / 1024))} КБ`;
 
   function viewMaterials() {
@@ -2388,6 +2393,23 @@
       star: 'Ходовая',
       foot: '★ Ходовая — модели, с которых удобно начинать подбор. Размер подбирается только по меркам из таблицы производителя; наличие в аптеке сверяйте по остаткам.'
     },
+    b818: {
+      data: window.B818 || { groups: [], items: [] }, name: '8.1.8 Beauty Formula', host: 'презентация', img: 'brands/818/', theme: ' rv--b818',
+      hostTitle: 'Открыть слайд презентации бренда', unit: ['линия', 'линии', 'линий'],
+      source: 'Фото и состав линий — из презентации бренда «Все линии»',
+      kicker: 'Бренд-витрина · косметика для чувствительной кожи',
+      intro: '14 линий для лица, волос и тела с защитой кожи от стресса (Stress Block Complex) и процентом активного компонента на упаковке. Подбор по двум вопросам — возраст и задача кожи; в карточке — кому подходит, ключевые активы и весь состав линии.',
+      hero: ['hyaluronic', 'pure', 'panthenol', 'collagen'], promo: ['hyaluronic', 'pure', 'panthenol'],
+      tests: [['brand_818', '8.1.8 Beauty Formula: все линии бренда']],
+      pdfs: [['catalogs/818-beauty-formula-vse-linii.pdf', 'Презентация «Все линии»', '38 слайдов: бренд, Stress Block Complex, состав и активы каждой линии · PDF'],
+        ['catalogs/818-beauty-formula-kratko.pdf', 'Все линии кратко — таблица', 'шпаргалка на 2 страницы: возраст, тип кожи, компоненты · PDF'],
+        ['catalogs/818-rukovodstvo-po-prodazham.pdf', 'Руководство по аптечным продажам', 'алгоритм консультации, скрипты и возражения по линиям · PDF']],
+      sell: b818Guide,
+      shopTitle: 'Витрина 8.1.8: все линии с фото и составом',
+      promoText: 'возрастные линии, задачи кожи, SPF, пантенол, волосы',
+      star: 'Хит',
+      foot: '★ Хит — линии, с которых удобно начинать знакомство покупателя с брендом. Состав линий — по презентации бренда; наличие в аптеке сверяйте по остаткам.'
+    },
     bioderma: {
       data: window.BIODERMA || { groups: [], items: [] }, name: 'Bioderma', host: 'naos.ru', img: 'brands/bioderma/', theme: ' rv--bioderma',
       kicker: 'Бренд-раздел · аптечная дерматологическая косметика',
@@ -2402,6 +2424,25 @@
       foot: '★ Хит — бестселлеры и хиты по отметкам сайта naos.ru и базовые продукты гамм по презентации. Объёмы, оттенки и наличие в аптеке сверяйте по остаткам.'
     }
   };
+  /* Навигатор 8.1.8 «покупатель говорит → какая линия» — над витриной */
+  function b818Guide() {
+    const go = (g, t) => `<button class="rvs-go" data-rv="b818:${g}">${esc(t)} →</button>`;
+    const g = [
+      ['🌱', '25+ · B. Vitamin', '«Хочу начать ухаживать, кожа устаёт к вечеру»', 'Сколько лет, много ли времени у экрана?', 'brand_818/2'],
+      ['💧', '35+ · B. Hyaluronic', '«Кожа сухая, появились первые морщинки»', 'Чем сейчас ухаживает, нужен ли SPF днём?', 'brand_818/2'],
+      ['🌸', '45+ · B. Collagen', '«Кожа потеряла упругость»', 'Какой уход уже есть: крем, сыворотка, глаза?', 'brand_818/2'],
+      ['✨', 'B. Pure', '«Блестит, поры, высыпания»', 'Есть ли лечение у дерматолога? Не пересушивает ли кожу?', 'brand_818/3'],
+      ['🫧', 'B. Moisture', '«Стягивает, шелушится, реагирует на всё»', 'Что вызывает реакцию? Нет ли мокнутия и сильного зуда?', 'brand_818/3'],
+      ['🎯', 'B. Anti Pigment', '«Пятна после лета или после прыщиков»', 'Пользуется ли SPF каждый день?', 'brand_818/3'],
+      ['🩹', 'B. Panthenol', '«Обгорела, обветрилась, кожа раздражена»', 'Нет ли пузырей и большой площади ожога? Для ребёнка?', 'brand_818/4'],
+      ['☀️', 'B. Sun', '«Нужна защита от солнца, в том числе ребёнку»', 'Кому и на какую зону? Ребёнку есть 3 года?', 'brand_818/4']
+    ].map(([i, t, say, ask, l]) => `<article class="rvs-why"><span class="rvs-why__i" aria-hidden="true">${i}</span><h3>${t}</h3><p>${say}<br><b>Спросите:</b> ${ask}</p><p><a href="#/lesson/${l}">Открыть урок →</a></p></article>`).join('');
+    return `<h2 class="rv-h2">Покупатель говорит → какая линия</h2>
+      <p class="muted">Два фильтра подбора: <b>возраст</b> (25+, 35+, 45+) и <b>задача кожи</b>. Все линии — для чувствительной кожи; на упаковке указан процент главного активного компонента — его удобно показать покупателю. При воспалении, мокнутии, ожоге с пузырями и ухудшении — к врачу.</p>
+      <div class="rvs-whys">${g}</div>
+      <div class="rvs rv-filters-go">${go('age', 'Возрастные линии')}${go('skin', 'Задачи кожи')}${go('care', 'Защита и восстановление')}${go('more', 'Волосы, тело, БАД')}</div>
+      <a class="rv-test rv-video" href="#/materials" data-mat-q="8.1.8"><span class="rv-test__n">▶</span><span><b>Видеообучение по ТМ 8.1.8 Beauty Formula</b><small>запись обучения бренда, 39 минут · в разделе «Учебные материалы»</small></span></a>`;
+  }
   /* Навигатор Bioderma «что говорит покупатель → какая гамма» — над витриной */
   function biodermaGuide() {
     const g = [
@@ -2610,14 +2651,14 @@
         <p class="muted small no-print">Перечень типового брака и контакты сервиса — из письма компании Revyline (декабрь 2026). Срок и условия талона — внутренние правила Вивафарм.</p>
       </div>`;
   }
-  const showState = { revyline: 'all', mixit: 'all', vois: 'all', kreit: 'all', bioderma: 'all' };
+  const showState = { revyline: 'all', mixit: 'all', vois: 'all', kreit: 'all', bioderma: 'all', b818: 'all' };
   function rvCourses(sc) {
     return Array.from(new Set((sc || SHOWCASES.revyline).data.groups.map((g) => g.course).filter(Boolean))).map(findCourse).filter(Boolean);
   }
   function rvCard(sc, it) {
     const [cid, ln] = (it.lesson || '').split('/');
     return `<article class="rv-card${it.star ? ' rv-card--star' : ''}">
-      <a class="rv-card__img" href="${esc(it.url)}" target="_blank" rel="noopener" title="Открыть на ${esc(sc.host)}">
+      <a class="rv-card__img" href="${esc(it.url)}" target="_blank" rel="noopener" title="${esc(sc.hostTitle || 'Открыть на ' + sc.host)}">
         <img src="${sc.img}${esc(it.id)}.webp" alt="${esc(it.name)}" width="440" height="440" loading="lazy">
         ${it.star ? `<span class="rv-card__star">★ ${esc(sc.star)}</span>` : ''}
       </a>
@@ -2625,6 +2666,7 @@
         <h3>${esc(it.name)}</h3>
         <p>${esc(it.note)}</p>
         <div class="rv-tags">${it.tags.map((t) => `<span>${esc(t)}</span>`).join('')}</div>
+        ${it.skus ? `<details class="rv-skus"><summary>Состав линии · ${it.skus.length} ${plural(it.skus.length, 'средство', 'средства', 'средств')}</summary><ul>${it.skus.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}
         <div class="rv-card__foot">${cid ? `<a href="#/lesson/${esc(cid)}/${esc(ln)}">В уроке →</a>` : '<span></span>'}<a href="${esc(it.url)}" target="_blank" rel="noopener">${esc(sc.host)} ↗</a></div>
       </div>
     </article>`;
@@ -2638,7 +2680,7 @@
       const list = D.items.filter((it) => it.sub === sub.id);
       return list.length ? `<section class="rv-group" id="rv-${esc(sub.id)}">
         <h2><span aria-hidden="true">${g.icon}</span> ${esc(g.subs.length > 1 ? g.title + ': ' + sub.title.split(' — ')[0].toLowerCase() : g.title)}</h2>
-        <p class="muted">${esc(sub.title)} · ${list.length} ${plural(list.length, 'позиция', 'позиции', 'позиций')}</p>
+        <p class="muted">${esc(sub.title)} · ${list.length} ${plural(list.length, ...(sc.unit ? sc.unit : ['позиция', 'позиции', 'позиций']))}</p>
         <div class="rv-grid">${list.map((it) => rvCard(sc, it)).join('')}</div></section>` : '';
     }).join('')).join('');
     document.querySelectorAll('[data-rv]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.rv === key + ':' + showState[key]));
@@ -2650,12 +2692,12 @@
     const passed = courses.filter(isPassed).length;
     const hero = sc.hero.filter((id) => D.items.some((it) => it.id === id));
     if (!hero.length && sc.cover) hero.push(...sc.cover);
-    const chips = [['all', 'Все товары', D.items.length]].concat(D.groups.map((g) => [g.id, g.icon + ' ' + g.title, D.items.filter((it) => g.subs.some((s) => s.id === it.sub)).length]))
+    const chips = [['all', sc.unit ? 'Все линии' : 'Все товары', D.items.length]].concat(D.groups.map((g) => [g.id, g.icon + ' ' + g.title, D.items.filter((it) => g.subs.some((s) => s.id === it.sub)).length]))
       .map(([k, t, n]) => `<button class="chip" data-rv="${key}:${k}" aria-pressed="${showState[key] === k}">${esc(t)} <span class="muted">${n}</span></button>`).join('');
     const tests = sc.tests.map(([id, t], i) => { const c = findCourse(id); if (!c) return ''; const r = quizResult(c); return `<a class="rv-test${isPassed(c) ? ' done' : ''}" href="#/course/${id}">
         <span class="rv-test__n">${isPassed(c) ? '✓' : i + 1}</span><span><b>${esc(t)}</b><small>${c.lessons.length} ${plural(c.lessons.length, 'урок', 'урока', 'уроков')} · тест 20 вопросов${r ? ' · ' + pct(r.best) + '%' : ''}</small></span></a>`; }).join('');
     const pdfs = (sc.pdfs || []).map(([f, t, sub]) => `<a class="rv-test" href="${esc(f)}" target="_blank" rel="noopener"><span class="rv-test__n">PDF</span><span><b>${esc(t)}</b><small>${esc(sub)}</small></span></a>`).join('');
-    const stats = [D.items.length ? `<span><b>${D.items.length}</b> ${plural(D.items.length, 'товар', 'товара', 'товаров')}</span>` : `<span><b>${D.groups.length}</b> ${plural(D.groups.length, 'гамма', 'гаммы', 'гамм')}</span>`]
+    const stats = [D.items.length ? `<span><b>${D.items.length}</b> ${plural(D.items.length, ...(sc.unit || ['товар', 'товара', 'товаров']))}</span>` : `<span><b>${D.groups.length}</b> ${plural(D.groups.length, 'гамма', 'гаммы', 'гамм')}</span>`]
       .concat(courses.length ? [`<span><b>${courses.length}</b> ${plural(courses.length, 'курс', 'курса', 'курсов')}</span>`, `<span><b>${passed} из ${courses.length}</b> тестов сдано</span>`] : [`<span><b>${D.groups.length}</b> ${plural(D.groups.length, 'группа', 'группы', 'групп')}</span>`]).join('');
     return `
       <div class="wrap${sc.theme}">
@@ -2676,7 +2718,7 @@
         ${D.items.length ? `${sc.sell ? `<h2 class="rv-h2" id="rv-shop">${esc(sc.shopTitle || 'Витрина: все товары с фото')}</h2>` : ''}
         <div class="filters rv-filters" role="group" aria-label="Группы товаров">${chips}</div>
         <div id="rv-shelf"></div>
-        <p class="muted small">Фото и описания — с сайта производителя <a href="${esc(D.site || '#')}" target="_blank" rel="noopener">${esc(sc.host)} ↗</a>. Цвета и комплектации меняются: перед продажей сверяйте упаковку. ${esc(sc.foot)}</p>` : `<p class="muted small">Витрина товаров с фото ${esc(sc.name)} скоро появится в этом разделе.</p>`}
+        <p class="muted small">${esc(sc.source || 'Фото и описания — с сайта производителя')} <a href="${esc(D.site || '#')}" target="_blank" rel="noopener">${esc(sc.host)} ↗</a>. Цвета и комплектации меняются: перед продажей сверяйте упаковку. ${esc(sc.foot)}</p>` : `<p class="muted small">Витрина товаров с фото ${esc(sc.name)} скоро появится в этом разделе.</p>`}
       </div>`;
   }
   function showcasePromo(key) {
@@ -2688,7 +2730,7 @@
     return `<a class="today-card today-full rv-promo${sc.theme ? ' rv-promo--' + key : ''}" href="#/${key}">
       <span class="rv-promo__pics" aria-hidden="true">${sc.promo.map((id) => `<img src="${sc.img}${id}.webp" alt="" width="440" height="440">`).join('')}</span>
       <span><b>${D.items.length ? 'Витрина ' : ''}${esc(sc.name)} ${NEW_BADGE}</b>
-      <small>${D.items.length ? `${D.items.length} ${plural(D.items.length, 'товар', 'товара', 'товаров')} с фото: ` : ''}${esc(sc.promoText)}${courses.length ? ` · ${courses.length} ${plural(courses.length, 'курс', 'курса', 'курсов')} с тестами · сдано ${passed} из ${courses.length}` : ''}</small></span>
+      <small>${D.items.length ? `${D.items.length} ${plural(D.items.length, ...(sc.unit || ['товар', 'товара', 'товаров']))} с фото: ` : ''}${esc(sc.promoText)}${courses.length ? ` · ${courses.length} ${plural(courses.length, 'курс', 'курса', 'курсов')} с тестами · сдано ${passed} из ${courses.length}` : ''}</small></span>
       <span class="ortho-promo__go" aria-hidden="true">→</span></a>`;
   }
   /* ───────────── Оптика · ВиваОптика: линзы Essilor, Stellest, очки для чтения ───────────── */
@@ -2787,7 +2829,7 @@
       <small>линзы Essilor, Stellest для детей с близорукостью, готовые очки для чтения · 2 курса</small></span>
       <span class="ortho-promo__go" aria-hidden="true">→</span></a>`;
   }
-  const RV_HOME = () => opticsPromo() + showcasePromo('bioderma') + showcasePromo('revyline') + showcasePromo('mixit') + showcasePromo('vois') + showcasePromo('kreit');
+  const RV_HOME = () => opticsPromo() + showcasePromo('bioderma') + showcasePromo('b818') + showcasePromo('revyline') + showcasePromo('mixit') + showcasePromo('vois') + showcasePromo('kreit');
 
   function viewCourses() {
     const chips = [['all', 'Все']].concat(Object.entries(CATEGORIES).filter(([k]) => k !== 'heads' && k !== 'consult' && k !== 'newbie' && COURSES.some((c) => c.category === k)))
