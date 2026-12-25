@@ -5112,6 +5112,8 @@
     if (page === 'law') renderLaw();
     if (page === 'courses') renderCourseGrid();
     if (isShowcase(page)) renderShowcase(page);
+    // Новогоднее: Дед Мороз выглядывает в «Личном кабинете» (js/winter.js, 15.12–15.01)
+    if (window.Winter) { if (page === 'profile') window.Winter.peek(); else window.Winter.hide && window.Winter.hide(); }
     if (page === 'ortho' || (page === 'course' && c)) loadOrthoVideos();
     if (page === 'lesson' || (page === 'ortho' && id === 'note')) labelLessonTables();
     if (page === 'materials' && mode === 'server') { if (mats.list) renderMaterials(); loadMaterials(); }
