@@ -1,4 +1,4 @@
-// Новогоднее оформление: снег на всём сайте и Дед Мороз, который выглядывает в «Личном кабинете».
+// Новогоднее оформление: снег и гирлянда на всём сайте и Дед Мороз, который выглядывает в «Личном кабинете».
 // Работает сам с 15 декабря по 15 января; на следующий год ничего менять не нужно.
 // Не запускается, если в системе включено «Уменьшить движение» (prefers-reduced-motion).
 (function () {
@@ -42,6 +42,28 @@
       requestAnimationFrame(tick);
     };
     tick();
+  }
+
+  /* ── Гирлянда: провисающий провод с мигающими лампочками вдоль верхнего края экрана ── */
+  function garland() {
+    const el = document.createElement('div');
+    el.className = 'winter-garland';
+    el.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(el);
+    const STEP = 46, COLORS = ['r', 'y', 'g', 'b'];
+    const draw = () => {
+      const n = Math.ceil(innerWidth / STEP) + 1, w = n * STEP;
+      let wire = '', bulbs = '';
+      for (let i = 0; i < n; i++) {
+        const x = i * STEP, cx = x + STEP / 2, cy = 9, c = COLORS[i % 4];
+        wire += `${i ? '' : 'M0 2'} Q${cx} 16 ${x + STEP} 2 `;
+        bulbs += `<g class="winter-bulb winter-bulb--${c}" style="animation-delay:${(i % 4) * 0.45}s"><rect x="${cx - 2.5}" y="${cy - 1}" width="5" height="4" rx="1" fill="#4b5563"/><ellipse cx="${cx}" cy="${cy + 8}" rx="4" ry="5.5"/></g>`;
+      }
+      el.innerHTML = `<svg width="${w}" height="26" viewBox="0 0 ${w} 26"><path d="${wire}" fill="none" stroke="#2f4f3a" stroke-width="2"/>${bulbs}</svg>`;
+    };
+    draw();
+    let t = 0;
+    addEventListener('resize', () => { clearTimeout(t); t = setTimeout(draw, 150); });
   }
 
   /* ── Дед Мороз: выглядывает из-за правого края экрана ── */
@@ -93,5 +115,6 @@
     hideT = setTimeout(hide, 6500);
   }
   window.Winter = { peek, hide };
-  if (document.body) snow(); else document.addEventListener('DOMContentLoaded', snow);
+  const start = () => { snow(); garland(); };
+  if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 })();

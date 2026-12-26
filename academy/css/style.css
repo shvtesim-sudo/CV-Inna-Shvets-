@@ -1767,9 +1767,17 @@ a.stat:hover { border-color: var(--primary); }
 .winter-santa__say::after { content: ""; position: absolute; right: -8px; bottom: 14px; border: 8px solid transparent; border-left-color: #fff; border-right: 0; }
 :root[data-theme="dark"] .winter-santa__say { background: #1f2a37; color: #ffd7d7; }
 :root[data-theme="dark"] .winter-santa__say::after { border-left-color: #1f2a37; }
+.winter-garland { position: fixed; top: 0; left: 0; right: 0; height: 26px; overflow: hidden; pointer-events: none; z-index: 44; }
+.winter-garland svg { display: block; }
+.winter-bulb { animation: winter-blink 1.8s ease-in-out infinite; }
+.winter-bulb--r ellipse { fill: #ef4444; } .winter-bulb--r { color: #ef4444; }
+.winter-bulb--y ellipse { fill: #facc15; } .winter-bulb--y { color: #facc15; }
+.winter-bulb--g ellipse { fill: #22c55e; } .winter-bulb--g { color: #22c55e; }
+.winter-bulb--b ellipse { fill: #3b82f6; } .winter-bulb--b { color: #3b82f6; }
+@keyframes winter-blink { 0%, 100% { opacity: 1; filter: drop-shadow(0 0 5px currentColor); } 50% { opacity: .35; filter: none; } }
 @keyframes winter-wave { from { transform: rotate(-14deg); } to { transform: rotate(16deg); } }
 @media (max-width: 899px) { .winter-santa { bottom: 150px; } .winter-santa__pic svg { width: 104px; } .winter-santa__say { margin-bottom: 70px; max-width: 180px; font-size: .88rem; } }
-@media print { .winter-snow, .winter-santa { display: none; } }
+@media print { .winter-snow, .winter-santa, .winter-garland { display: none; } }
 /* Витрина Belor Design: палитра оттенков, шпаргалки по цвету и текстурам */
 .rv--belor .rv-hero { background: radial-gradient(120% 150% at 100% 0%, #f3cdd6 0%, #c97c93 34%, #7d3a58 66%, #2a1622 100%); }
 .rv--belor .rv-test:hover { border-color: #a3557a; }
