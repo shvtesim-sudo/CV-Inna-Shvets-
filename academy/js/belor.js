@@ -1,6 +1,7 @@
 // Витрина Belor Design: декоративная косметика. Источник — каталог belordesign.by (декабрь 2026).
 // Карточка = линия товара; фото — с сайта бренда (academy/brands/belor/<id>.webp, 440×440).
 // shades — оттенки: [название, цвет образца с сайта бренда]; tips — комментарии по подбору цвета и текстуры.
+// lesson — урок курса brand_belor (tools/extra/brand-belor.js).
 // Сгенерировано из каталога; правьте тексты прямо здесь.
 window.BELOR = {
  "site": "https://belordesign.by/",
@@ -26,7 +27,8 @@ window.BELOR = {
      "id": "fsculpt",
      "title": "Скульптор, румяна, хайлайтер — объём и свечение"
     }
-   ]
+   ],
+   "course": "brand_belor"
   },
   {
    "id": "eyes",
@@ -45,7 +47,8 @@ window.BELOR = {
      "id": "eshadow",
      "title": "Тени — матовые, кремовые, жидкие, спарклы"
     }
-   ]
+   ],
+   "course": "brand_belor"
   },
   {
    "id": "brows",
@@ -56,7 +59,8 @@ window.BELOR = {
      "id": "bbrow",
      "title": "Брови — карандаш, гели и стайлеры"
     }
-   ]
+   ],
+   "course": "brand_belor"
   },
   {
    "id": "lips",
@@ -79,7 +83,8 @@ window.BELOR = {
      "id": "lcare",
      "title": "Уход за губами — бальзамы и гигиенические помады"
     }
-   ]
+   ],
+   "course": "brand_belor"
   }
  ],
  "items": [
@@ -99,7 +104,8 @@ window.BELOR = {
    ],
    "shades": [],
    "url": "https://belordesign.by/osnovyi-pod-makiyazh/baza-pod-makiyazh-glass-molecule",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/3"
   },
   {
    "id": "prefix",
@@ -117,7 +123,8 @@ window.BELOR = {
    ],
    "shades": [],
    "url": "https://belordesign.by/osnovyi-pod-makiyazh/baza-pod-makiyazh-prefix",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/3"
   },
   {
    "id": "mist-fix",
@@ -135,7 +142,8 @@ window.BELOR = {
    ],
    "shades": [],
    "url": "https://belordesign.by/osnovyi-pod-makiyazh/sprej-fiksator-mist-fix",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/3"
   },
   {
    "id": "matcha",
@@ -153,7 +161,8 @@ window.BELOR = {
    ],
    "shades": [],
    "url": "https://belordesign.by/osnovyi-pod-makiyazh/sprej-fiksator-uvlazhnyayushhij-matcha",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/3"
   },
   {
    "id": "final-touch",
@@ -171,7 +180,8 @@ window.BELOR = {
    ],
    "shades": [],
    "url": "https://belordesign.by/osnovyi-pod-makiyazh/risovaya-pudra-fiksator-final-touch",
-   "star": true
+   "star": true,
+   "lesson": "brand_belor/3"
   },
   {
    "id": "intellect-tint",
@@ -212,7 +222,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/tonalnaya-osnova/tonalnyij-krem-tint-ustojchivyij-intellect",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/2"
   },
   {
    "id": "nude-foundation",
@@ -258,7 +269,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/tonalnaya-osnova/tonalnyij-krem-nude-harmony",
-   "star": true
+   "star": true,
+   "lesson": "brand_belor/2"
   },
   {
    "id": "fitfinity",
@@ -289,7 +301,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/tonalnaya-osnova/tonalnyij-krem-show-glow-fitfinity",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/2"
   },
   {
    "id": "skin-teen",
@@ -320,7 +333,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/tonalnaya-osnova/tonalnyij-bb-krem-funhouse-skin-teen",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/2"
   },
   {
    "id": "sg-concealer",
@@ -350,7 +364,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/korrektor/kamufliruyushhij-konsiler-show-glow",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/2"
   },
   {
    "id": "soft-focus",
@@ -386,7 +401,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/korrektor/zhidkij-konsiler-soft-focus",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/2"
   },
   {
    "id": "miss-perfect",
@@ -428,7 +444,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/korrektor/korrektor-miss-perfect",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/2"
   },
   {
    "id": "nude-powder",
@@ -462,7 +479,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/pudra/pudra-dlya-licza-nude-harmony",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/3"
   },
   {
    "id": "loose-hd",
@@ -485,7 +503,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/pudra/pudra-rassyipchataya-dlya-licza",
-   "star": true
+   "star": true,
+   "lesson": "brand_belor/3"
   },
   {
    "id": "loose-glow",
@@ -503,7 +522,8 @@ window.BELOR = {
    ],
    "shades": [],
    "url": "https://belordesign.by/pudra/pudra-rassyipchataya-siyayushhaya-dlya-licza",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/3"
   },
   {
    "id": "corr-powder",
@@ -521,7 +541,8 @@ window.BELOR = {
    ],
    "shades": [],
    "url": "https://belordesign.by/pudra/pudra-dlya-licza-korrektiruyushhaya",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/3"
   },
   {
    "id": "sg-finish",
@@ -547,7 +568,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/pudra/finishnaya-pudra-show-glow-flashlight",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/3"
   },
   {
    "id": "sg-sparkling",
@@ -570,7 +592,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/pudra/merczayushhaya-pudra-show-glow-flashlight",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/3"
   },
   {
    "id": "trio",
@@ -598,7 +621,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/konturing-i-skulpturing/sculpting-trio-(skulptor,-xajlajter,-rumyana)",
-   "star": true
+   "star": true,
+   "lesson": "brand_belor/3"
   },
   {
    "id": "relief-touch",
@@ -630,7 +654,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/konturing-i-skulpturing/skulptor-relief-touch",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/3"
   },
   {
    "id": "multitalent-sculpt",
@@ -655,7 +680,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/konturing-i-skulpturing/multifunkczionalnyij-skulptor-stik-multitalent",
-   "star": true
+   "star": true,
+   "lesson": "brand_belor/3"
   },
   {
    "id": "bronzer-hollywood",
@@ -673,7 +699,8 @@ window.BELOR = {
    ],
    "shades": [],
    "url": "https://belordesign.by/konturing-i-skulpturing/bronzer-incredible-hollywood",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/3"
   },
   {
    "id": "sg-bronzer",
@@ -695,7 +722,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/konturing-i-skulpturing/bronzer-mramornyij-show-glow",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/3"
   },
   {
    "id": "velvet-blush",
@@ -735,7 +763,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/blush/rumyana-velvet-touch",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/3"
   },
   {
    "id": "matt-blush",
@@ -767,7 +796,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/blush/rumyana-matt-touch",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/3"
   },
   {
    "id": "sg-marble-blush",
@@ -793,7 +823,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/blush/rumyana-mramornyie-show-glow",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/3"
   },
   {
    "id": "multitalent-blush",
@@ -814,7 +845,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/blush/multifunkczionalnyie-rumyana-stik-multitalent",
-   "star": true
+   "star": true,
+   "lesson": "brand_belor/3"
   },
   {
    "id": "cheek-trick",
@@ -846,7 +878,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/teni-dlya-vek/rumyana-teni-kremovyie-funhouse-cheek-trick",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/3"
   },
   {
    "id": "lumi-touch",
@@ -878,7 +911,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/belorusskie-xajlajteryi/xajlajter-lumi-touch",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/3"
   },
   {
    "id": "multitalent-hl",
@@ -899,7 +933,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/belorusskie-xajlajteryi/multifunkczionalnyij-xajlajter-stik-multitalent",
-   "star": true
+   "star": true,
+   "lesson": "brand_belor/3"
   },
   {
    "id": "carat",
@@ -930,7 +965,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/belorusskie-xajlajteryi/tintlajter-show-glow-carat",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/3"
   },
   {
    "id": "body-award",
@@ -955,7 +991,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/belorusskie-xajlajteryi/shimmer-show-glow-body-award",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/3"
   },
   {
    "id": "intellect-mascara",
@@ -972,7 +1009,8 @@ window.BELOR = {
    ],
    "shades": [],
    "url": "https://belordesign.by/tush-dlya-resnicz/tush-dlya-resnicz-intellect-zoom-volume-length",
-   "star": true
+   "star": true,
+   "lesson": "brand_belor/4"
   },
   {
    "id": "five-stars",
@@ -990,7 +1028,8 @@ window.BELOR = {
    ],
    "shades": [],
    "url": "https://belordesign.by/tush-dlya-resnicz/tush-dlya-resnicz-s-termoeffektom-5-zvezd",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/4"
   },
   {
    "id": "levioso",
@@ -1007,7 +1046,8 @@ window.BELOR = {
    ],
    "shades": [],
    "url": "https://belordesign.by/tush-dlya-resnicz/tush-dlya-resnicz-funhouse-levioso-fenomenalnyij-obem",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/4"
   },
   {
    "id": "revolution",
@@ -1024,7 +1064,8 @@ window.BELOR = {
    ],
    "shades": [],
    "url": "https://belordesign.by/tush-dlya-resnicz/tush-dlya-resnicz-obemnaya-bad-doll-revolution",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/4"
   },
   {
    "id": "maximission",
@@ -1041,7 +1082,8 @@ window.BELOR = {
    ],
    "shades": [],
    "url": "https://belordesign.by/tush-dlya-resnicz/tush-dlya-resnicz-maximission-grand-volume-mascara",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/4"
   },
   {
    "id": "black-corset",
@@ -1058,7 +1100,8 @@ window.BELOR = {
    ],
    "shades": [],
    "url": "https://belordesign.by/tush-dlya-resnicz/tush-dlya-resnicz-modeliruyushhaya-black-corset",
-   "star": true
+   "star": true,
+   "lesson": "brand_belor/4"
   },
   {
    "id": "overeyes",
@@ -1075,7 +1118,8 @@ window.BELOR = {
    ],
    "shades": [],
    "url": "https://belordesign.by/tush-dlya-resnicz/tush-dlya-resnicz-obemnaya-overeyes-volume-and-lift-mascara",
-   "star": true
+   "star": true,
+   "lesson": "brand_belor/4"
   },
   {
    "id": "podium",
@@ -1092,7 +1136,8 @@ window.BELOR = {
    ],
    "shades": [],
    "url": "https://belordesign.by/tush-dlya-resnicz/tush-dlya-resnicz-podium-extreme",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/4"
   },
   {
    "id": "show-glow-mascara",
@@ -1108,7 +1153,8 @@ window.BELOR = {
    ],
    "shades": [],
    "url": "https://belordesign.by/tush-dlya-resnicz/tush-dlya-resnicz-show-glow-glambassador",
-   "star": true
+   "star": true,
+   "lesson": "brand_belor/4"
   },
   {
    "id": "nude-brown-mascara",
@@ -1130,7 +1176,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/tush-dlya-resnicz/tush-nude-harmony-korichnevaya",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/4"
   },
   {
    "id": "thermo-color",
@@ -1168,7 +1215,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/tush-dlya-resnicz/termotush-dlya-resnicz-xaki",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/4"
   },
   {
    "id": "bad-doll-color",
@@ -1200,7 +1248,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/tush-dlya-resnicz/bad-doll-tush-dlya-resnicz-czvetnaya-obemnaya-yellow",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/4"
   },
   {
    "id": "contrast",
@@ -1217,7 +1266,8 @@ window.BELOR = {
    ],
    "shades": [],
    "url": "https://belordesign.by/podvodka-dlya-glaz/lajner-vodostojkij-dlya-glaz-contrast",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/4"
   },
   {
    "id": "constanta",
@@ -1234,7 +1284,8 @@ window.BELOR = {
    ],
    "shades": [],
    "url": "https://belordesign.by/podvodka-dlya-glaz/lajner-stojkij-dlya-glaz-show-glow-constanta",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/4"
   },
   {
    "id": "line-style",
@@ -1251,7 +1302,8 @@ window.BELOR = {
    ],
    "shades": [],
    "url": "https://belordesign.by/podvodka-dlya-glaz/podvodka-dlya-glaz-line-style",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/4"
   },
   {
    "id": "pro-ink",
@@ -1297,7 +1349,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/podvodka-dlya-glaz/podvodka-dlya-glaz-pro-ink",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/4"
   },
   {
    "id": "kajal-vector",
@@ -1330,7 +1383,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/karandash-dlya-glaz/kajal-gelevyij-ctojkij-karandash-dlya-glaz-lashline-vector",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/4"
   },
   {
    "id": "meh-eye",
@@ -1380,7 +1434,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/karandash-dlya-glaz/karandash-dlya-glaz-mexanicheskij",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/4"
   },
   {
    "id": "bad-doll-pencil",
@@ -1424,7 +1479,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/karandash-dlya-glaz/mexanicheskij-karandash-dlya-glaz-bad-doll",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/4"
   },
   {
    "id": "mono-matte",
@@ -1494,7 +1550,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/teni-dlya-vek/teni-dlya-vek-matovyie",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/4"
   },
   {
    "id": "nude-liquid",
@@ -1572,7 +1629,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/teni-dlya-vek/zhidkie-matovyie-teni-nude-harmony",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/4"
   },
   {
    "id": "color-drops",
@@ -1626,7 +1684,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/teni-dlya-vek/kremovyie-teni-color-drops",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/4"
   },
   {
    "id": "sg-sparkles",
@@ -1704,7 +1763,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/teni-dlya-vek/sparklyi-dlya-vek-show-glow",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/4"
   },
   {
    "id": "color-mania",
@@ -1743,7 +1803,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/teni-dlya-vek/teni-dlya-vek-color-mania",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/4"
   },
   {
    "id": "delicate",
@@ -1800,7 +1861,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/teni-dlya-vek/teni-4-x-czvetnyie-delicate",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/4"
   },
   {
    "id": "intellect-stick",
@@ -1845,7 +1907,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/teni-dlya-vek/teni-stik-dlya-vek-intellect",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/4"
   },
   {
    "id": "browista",
@@ -1888,7 +1951,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/karandash-dlya-brovej-ultratonkij-browista",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/4"
   },
   {
    "id": "fixtop",
@@ -1905,7 +1969,8 @@ window.BELOR = {
    ],
    "shades": [],
    "url": "https://belordesign.by/fiksator-dlya-brovej-fixtop",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/4"
   },
   {
    "id": "fixcellent",
@@ -1922,7 +1987,8 @@ window.BELOR = {
    ],
    "shades": [],
    "url": "https://belordesign.by/fiksacziya-brovej/stajler-dlya-brovej-fixsellent",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/4"
   },
   {
    "id": "lash-balm",
@@ -1939,7 +2005,8 @@ window.BELOR = {
    ],
    "shades": [],
    "url": "https://belordesign.by/fiksacziya-brovej/balzam-osnova-dlya-resnicz-i-brovej",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/4"
   },
   {
    "id": "be-color",
@@ -2073,7 +2140,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/pomada/be-color",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/5"
   },
   {
    "id": "party-lipstick",
@@ -2216,7 +2284,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/pomada/gubnaya-pomada-party-new",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/5"
   },
   {
    "id": "satin-colors",
@@ -2277,7 +2346,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/pomada/pomada-karandash-satin-colors",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/5"
   },
   {
    "id": "intellect-paint",
@@ -2343,7 +2413,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/blesk/kraska-dlya-gub-intellect-matovaya",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/5"
   },
   {
    "id": "million-kisses",
@@ -2388,7 +2459,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/blesk/superstojkij-blesk-dlya-gub-super-stay-million-kisses",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/5"
   },
   {
    "id": "outfit-lip",
@@ -2449,7 +2521,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/blesk/lakovyij-blesk-dlya-gub-nude-harmony-outfit-lip",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/5"
   },
   {
    "id": "glimmer",
@@ -2489,7 +2562,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/blesk/blesk-glimmer-dlya-gub-intellect",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/5"
   },
   {
    "id": "prizma",
@@ -2528,7 +2602,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/blesk/muss–sparkl-dlya-gub-show-glow-prizma",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/5"
   },
   {
    "id": "shine-bright",
@@ -2593,7 +2668,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/blesk/blesk-dlya-gub-shine-bright",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/5"
   },
   {
    "id": "balagumm",
@@ -2637,7 +2713,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/blesk/blesk-dlya-gub-funhouse-balagumm",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/5"
   },
   {
    "id": "party-gloss",
@@ -2682,7 +2759,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/blesk/blesk-dlya-gub-party-new",
-   "star": true
+   "star": true,
+   "lesson": "brand_belor/5"
   },
   {
    "id": "jump-to",
@@ -2708,7 +2786,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/blesk/blesk-dlya-gub-jump-to-pink",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/5"
   },
   {
    "id": "wunsh-punsh",
@@ -2739,7 +2818,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/blesk/plamper-tint-dlya-gub-funhouse-wunsh-punsh",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/5"
   },
   {
    "id": "bad-doll-balm",
@@ -2769,7 +2849,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/blesk/balzam-tint-dlya-gub-bad-doll-ezhevika",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/5"
   },
   {
    "id": "nude-balm",
@@ -2817,7 +2898,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/blesk/balzam-stik-dlya-gub-tayushhij-nude-harmony",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/5"
   },
   {
    "id": "lip-pencil",
@@ -2920,7 +3002,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/karandash/karandash-dlya-gub",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/5"
   },
   {
    "id": "intellect-lip-pencil",
@@ -2993,7 +3076,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/karandash/gelevyij-ctojkij-karandash-dlya-gub-intellect",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/5"
   },
   {
    "id": "meh-lip",
@@ -3044,7 +3128,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/karandash/r",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/5"
   },
   {
    "id": "yummy-oasis",
@@ -3061,7 +3146,8 @@ window.BELOR = {
    ],
    "shades": [],
    "url": "https://belordesign.by/balzamyi-dlya-gub/balzam-dlya-gub-yummy-oasis-berry",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/5"
   },
   {
    "id": "ambulance",
@@ -3078,7 +3164,8 @@ window.BELOR = {
    ],
    "shades": [],
    "url": "https://belordesign.by/balzamyi-dlya-gub/balzam-dlya-gub-skoraya-pomoshh",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/5"
   },
   {
    "id": "alaska",
@@ -3095,7 +3182,8 @@ window.BELOR = {
    ],
    "shades": [],
    "url": "https://belordesign.by/balzamyi-dlya-gub/balzam-dlya-gub-alyaska-sport-spf-15",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/5"
   },
   {
    "id": "hygiene",
@@ -3111,7 +3199,8 @@ window.BELOR = {
    ],
    "shades": [],
    "url": "https://belordesign.by/gigienicheskie-pomadyi/gigienicheskaya-pomada-barxatnaya",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/5"
   },
   {
    "id": "little-lady",
@@ -3133,7 +3222,8 @@ window.BELOR = {
     ]
    ],
    "url": "https://belordesign.by/balzamyi-dlya-gub/balzam-dlya-gub-malenkaya-ledi",
-   "star": false
+   "star": false,
+   "lesson": "brand_belor/5"
   }
  ]
 };
