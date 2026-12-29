@@ -2083,6 +2083,7 @@
           <div class="field"><label for="sales-file">Файл</label><input id="sales-file" type="file" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" required></div>
         </div>
         <div id="sales-map"></div>
+        <label class="check"><input type="checkbox" name="all" checked> Все сотрудники из файла участвуют в рейтинге — список проверен руководством (заведующие и консультанты из файла не пропускаются)</label>
         <label class="check"><input type="checkbox" name="replace" checked> Если период с таким названием уже загружен — заменить</label>
         <label class="check"><input type="checkbox" name="announce"> Сообщить всем в Telegram</label>
         <div class="form-msg"></div>
@@ -5812,7 +5813,7 @@
       }
       if (formId === 'sales-form' && modal.sales && (modal.sales.pct || (modal.sales.pharm && modal.sales.pharm.people))) {
         const report = modal.sales.pct ? { pct: true, pharmacies: modal.sales.pct.pharmacies, people: modal.sales.pct.people } : { people: modal.sales.pharm.people, groups: modal.sales.pharm.groups };
-        const r = await call('admin_sales_import', { title: f.title.value.trim(), report, replace: !!f.replace.checked, announce: !!f.announce.checked });
+        const r = await call('admin_sales_import', { title: f.title.value.trim(), report, all: !!(f.all && f.all.checked), replace: !!f.replace.checked, announce: !!f.announce.checked });
         modal.innerHTML = `<div class="modal__body"><h2>Итоги выполнения плана загружены</h2>
           <p>Сотрудников: <b>${r.people}</b>, найдено в Академии: <b>${r.matched}</b>.${r.groups ? ` Товарных групп: <b>${r.groups}</b>.` : ''} Аптек в рейтинге: <b>${r.pharmacies}</b>.</p>
           ${r.unmatchedCount ? `<p class="note">Не найдены среди сотрудников: <b>${r.unmatchedCount}</b>. Они есть в рейтинге, но не увидят свои продажи в личном кабинете. Проверьте, совпадают ли ФИО в файле и в Академии.</p>

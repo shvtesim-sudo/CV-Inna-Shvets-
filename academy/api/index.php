@@ -1401,7 +1401,8 @@ switch ($action) {
             if (!$ph && !$pp) {
                 fail(422, 'invalid', 'В файле не найдены проценты выполнения по аптекам или сотрудникам.');
             }
-            $data = ['pct' => true, 'pharmacies' => $ph, 'people' => $pp];
+            // «Все из файла участвуют»: список уже проверен руководством — заведующих и консультантов не пропускаем
+            $data = ['pct' => true, 'pharmacies' => $ph, 'people' => $pp] + (!empty(input()['all']) ? ['all' => true] : []);
             $db = db();
             $db->beginTransaction();
             try {
@@ -1469,13 +1470,13 @@ switch ($action) {
                 }
                 q("INSERT INTO sales_periods (title, metric, created_at) VALUES (?, 'plan', ?)", [$title, now()]);
                 $pid = (int)$db->lastInsertId();
-                q('INSERT INTO sales_reports (period_id, data) VALUES (?, ?)', [$pid, json_encode(['people' => $pp, 'groups' => $gs], JSON_UNESCAPED_UNICODE)]);
+                q('INSERT INTO sales_reports (period_id, data) VALUES (?, ?)', [$pid, json_encode(['people' => $pp, 'groups' => $gs] + (!empty(input()['all']) ? ['all' => true] : []), JSON_UNESCAPED_UNICODE)]);
                 $db->commit();
             } catch (Throwable $e) {
                 $db->rollBack();
                 throw $e;
             }
-            $calc = sales_plan_people(['people' => $pp, 'groups' => $gs]);
+            $calc = sales_plan_people(['people' => $pp, 'groups' => $gs, 'all' => !empty(input()['all'])]);
             $unmatched = [];
             foreach ($calc['sellers'] as $x) {
                 if ($x['userId'] === null) {

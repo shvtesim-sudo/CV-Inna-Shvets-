@@ -1062,6 +1062,14 @@ function sales_matcher(): callable
                 return (int)$u['id'];
             }
         }
+        // Адрес в файле записан иначе («Аптека № 2, г. Тирасполь, …» и «Аптека №2») — сверяем номер аптеки
+        $want = $b !== '' ? pharm_group_keys($branch) : [];
+        $hit = array_values(array_filter($list, function ($u) use ($want) {
+            return $want && array_intersect(pharm_group_keys((string)$u['branch']), $want);
+        }));
+        if (count($hit) === 1) {
+            return (int)$hit[0]['id'];
+        }
         return null; // однофамильцы без аптеки — не угадываем
     };
     return function (string $login, string $name, string $branch) use ($byLogin, $byName, $byShort, $pick) {
@@ -1331,7 +1339,7 @@ function sales_pct_report(array $d): array
         $name = trim((string)($p['name'] ?? ''));
         $branch = trim((string)($p['branch'] ?? ''));
         $uid = $match('', $name, $branch);
-        if ($uid !== null && isset($users[$uid]) && plan_excluded($users[$uid])) {
+        if (empty($d['all']) && $uid !== null && isset($users[$uid]) && plan_excluded($users[$uid])) {
             $excluded[] = ['name' => $name, 'branch' => $branch, 'role' => $users[$uid]['role']];
             continue;
         }
@@ -1377,7 +1385,7 @@ function sales_plan_people(array $d): array
         $name = trim((string)($p['name'] ?? ''));
         $branch = trim((string)($p['branch'] ?? ''));
         $uid = $match('', $name, $branch);
-        if ($uid !== null && isset($users[$uid]) && plan_excluded($users[$uid])) {
+        if (empty($d['all']) && $uid !== null && isset($users[$uid]) && plan_excluded($users[$uid])) {
             $excluded[] = ['name' => $name, 'branch' => $branch, 'role' => $users[$uid]['role']];
             continue;
         }
