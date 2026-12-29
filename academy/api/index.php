@@ -427,7 +427,7 @@ if (!$readOnly) {
 }
 // Демо-доступ: только смотреть. Уроки и тесты можно пройти, но результат не сохраняется
 $demoUser = current_user();
-if (!$readOnly && $demoUser && $demoUser['role'] === 'demo' && !in_array($action, ['login', 'logout', 'lesson', 'quiz', 'visit'], true)) {
+if (!$readOnly && $demoUser && is_demo($demoUser) && !in_array($action, ['login', 'logout', 'lesson', 'quiz', 'visit'], true)) {
     fail(403, 'demo', 'Это демо-доступ: смотреть можно всё, а изменять — нельзя.');
 }
 
@@ -511,7 +511,7 @@ switch ($action) {
         if (!$course || $idx < 0 || $idx >= $course['lessons']) {
             fail(422, 'invalid', 'Неизвестный урок.');
         }
-        if ($u['role'] === 'demo') {
+        if (is_demo($u)) {
             json_out(['progress' => user_progress((int)$u['id'])]);
         }
         $exists = q('SELECT 1 FROM lesson_progress WHERE user_id = ? AND course_id = ? AND lesson_idx = ?',
@@ -540,7 +540,7 @@ switch ($action) {
         $score = $correct / $total;
         $passed = $score >= (float)config()['pass_score'];
 
-        if ($u['role'] === 'demo') {
+        if (is_demo($u)) {
             json_out(['correct' => $correct, 'total' => $total, 'passed' => $passed, 'demo' => true, 'progress' => user_progress((int)$u['id'])]);
         }
         $prev = q('SELECT * FROM quiz_results WHERE user_id = ? AND course_id = ?', [$u['id'], $cid])->fetch();
@@ -589,7 +589,7 @@ switch ($action) {
     // «Моя аптека» для заведующей: она и сотрудники её аптеки (по номеру аптеки в поле «Аптека»)
     case 'head_team':
         $me = require_user();
-        if ($me['role'] !== 'head') {
+        if ($me['role'] !== 'head' && $me['role'] !== 'demo_head') {
             fail(403, 'forbidden', 'Раздел доступен заведующим аптеками.');
         }
         $keys = pharm_group_keys((string)$me['branch']);
@@ -689,7 +689,7 @@ switch ($action) {
         $id = (int)(input()['id'] ?? 0);
         $login = mb_strtolower(str_in('login'));
         $name = str_in('name');
-        $role = in_array(str_in('role'), ['admin', 'editor', 'owner', 'manager', 'demo', 'head', 'consultant'], true) ? str_in('role') : 'user';
+        $role = in_array(str_in('role'), ['admin', 'editor', 'owner', 'manager', 'demo', 'demo_head', 'head', 'consultant'], true) ? str_in('role') : 'user';
         if ($staffOnly && !in_array($role, STAFF_ROLES, true)) {
             fail(403, 'forbidden', 'Эту роль может назначить только администратор.');
         }

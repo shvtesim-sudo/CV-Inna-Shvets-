@@ -541,7 +541,7 @@ function device_kind(): string
 // $views — сколько страниц открыто с прошлой отметки. Сбой журнала не должен мешать работе сайта.
 function touch_visit(array $u, int $views = 0): void
 {
-    if ($u['role'] === 'demo') {
+    if (is_demo($u)) {
         return;
     }
     try {
@@ -757,9 +757,15 @@ function demo_viewer(): bool
     static $d = null;
     if ($d === null) {
         $u = current_user();
-        $d = $u !== null && $u['role'] === 'demo';
+        $d = $u !== null && is_demo($u);
     }
     return $d;
+}
+
+// Демо-доступы: «руководитель» (кабинет руководителя) и «заведующая» (сайт глазами заведующей) — только просмотр
+function is_demo(array $u): bool
+{
+    return $u['role'] === 'demo' || $u['role'] === 'demo_head';
 }
 
 function demo_name($id): string
@@ -1516,7 +1522,7 @@ function staff_rows(array $userRows, array $viewer): array
     }
     $users = [];
     foreach ($userRows as $r) {
-        if ($viewer['role'] === 'demo' && (int)$r['id'] !== (int)$viewer['id']) {
+        if (is_demo($viewer) && (int)$r['id'] !== (int)$viewer['id']) {
             $r['name'] = demo_name((int)$r['id']);
             $r['login'] = '—';
         }

@@ -192,15 +192,15 @@
   const isEditor = () => mode === 'server' && user && (user.role === 'admin' || user.role === 'editor');
   // Руководитель видит кабинет руководителя и выгрузку, но ничего не меняет
   const canViewAdmin = () => mode === 'server' && user && ['admin', 'editor', 'owner', 'manager', 'demo'].includes(user.role);
-  const isDemo = () => mode === 'server' && user && user.role === 'demo';
+  const isDemo = () => mode === 'server' && user && (user.role === 'demo' || user.role === 'demo_head');
   // Заведующая аптекой: фармацевт + «Моя аптека» + обучение для заведующих
-  const isHead = () => mode === 'server' && user && user.role === 'head';
+  const isHead = () => mode === 'server' && user && (user.role === 'head' || user.role === 'demo_head');
   const isConsultant = () => mode === 'server' && user && user.role === 'consultant';
   const isStaffRole = (r) => r === 'user' || r === 'head' || r === 'consultant';
   const canSeeHeads = () => isHead() || canViewAdmin();
   const canSeeCons = () => isConsultant() || isHead() || canViewAdmin();
-  const canSeeNewb = () => (mode === 'server' && user && (user.role === 'user' || user.role === 'head')) || canViewAdmin();
-  const coursesFor = (u) => (u.role === 'head' ? COURSES.concat(HEAD_COURSES) : u.role === 'consultant' ? CONS_COURSES : COURSES);
+  const canSeeNewb = () => (mode === 'server' && user && (user.role === 'user' || user.role === 'head' || user.role === 'demo_head')) || canViewAdmin();
+  const coursesFor = (u) => (u.role === 'head' || u.role === 'demo_head' ? COURSES.concat(HEAD_COURSES) : u.role === 'consultant' ? CONS_COURSES : COURSES);
   // «Новинка»: курсы (поле added в исходнике курса) и материалы, появившиеся за последние NEW_DAYS дней
   const NEW_DAYS = 30;
   const courseAdded = (c) => (c.added ? Date.parse(c.added) : 0);
@@ -211,7 +211,7 @@
     .concat(canSeeHeads() ? HEAD_COURSES : [])
     .concat(canSeeCons() ? CONS_COURSES : [])
     .concat(canSeeNewb() ? NEWB_COURSES : []);
-  const ROLE_LABEL = { admin: ' · администратор', editor: ' · помощник администратора', owner: ' · собственник', manager: ' · руководитель (просмотр)', demo: ' · демо-доступ', head: ' · заведующая', consultant: ' · консультант' };
+  const ROLE_LABEL = { admin: ' · администратор', editor: ' · помощник администратора', owner: ' · собственник', manager: ' · руководитель (просмотр)', demo: ' · демо-доступ', demo_head: ' · демо: заведующая', head: ' · заведующая', consultant: ' · консультант' };
 
   function courseProgress(c) {
     if (!isQuizPassed(c) && legacyRes(c)) return 100;
@@ -4289,6 +4289,7 @@
         <div class="section__head"><div><h1 style="margin:0">${ph.length > 1 ? 'Мои аптеки' : 'Моя аптека'}${ph.length ? ': ' + esc(andList(ph)) : ''}</h1>
           <p>Результаты обучения ваших фармацевтов и провизоров: прогресс, сданные и несданные тесты, когда заходили. Нажмите на имя — откроются все курсы и тесты сотрудника.</p></div>
           <div class="btn-row"><button class="btn btn--ghost btn--sm" data-team-xlsx>Скачать в Excel</button><a class="btn btn--ghost btn--sm" href="#/heads">Информация для заведующих</a><a class="btn btn--ghost btn--sm" href="#/sales">Рейтинги и продажи</a></div></div>
+        ${isDemo() ? '<p class="note">Демо-доступ: так этот раздел видит заведующая. Имена сотрудников скрыты, изменить ничего нельзя.</p>' : ''}
         <div id="team-body"><p class="muted">Загружаем данные…</p></div>
       </div>`;
   }
@@ -4344,7 +4345,7 @@
     box.innerHTML = `
       ${chips}
       <div class="stats">
-        <div class="stat"><b>${list.length}</b><span>сотрудников, включая вас</span></div>
+        <div class="stat"><b>${list.length}</b><span>${isDemo() ? 'сотрудников в аптеке' : 'сотрудников, включая вас'}</span></div>
         <div class="stat"><b>${allDone}</b><span>сдали все тесты</span></div>
         <div class="stat"><b>${avg}%</b><span>средний прогресс</span></div>
         <div class="stat"><b>${active}</b><span>заходили за 7 дней</span></div>
@@ -4847,7 +4848,8 @@
             <option value="manager" ${u.role === 'manager' ? 'selected' : ''}>Руководитель — только просмотр результатов</option>
             <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Администратор — полный доступ</option>
             <option value="editor" ${u.role === 'editor' ? 'selected' : ''}>Помощник администратора — сотрудники, рейтинги, материалы, афиша; без настроек и удаления</option>
-            <option value="demo" ${u.role === 'demo' ? 'selected' : ''}>Демо — показать сайт: интерфейс руководителя, ФИО скрыты, изменить ничего нельзя</option>` : ''}</select></div>
+            <option value="demo" ${u.role === 'demo' ? 'selected' : ''}>Демо — показать сайт: интерфейс руководителя, ФИО скрыты, изменить ничего нельзя</option>
+            <option value="demo_head" ${u.role === 'demo_head' ? 'selected' : ''}>Демо — заведующая: сайт глазами заведующей указанной аптеки, ФИО сотрудников скрыты, изменить ничего нельзя</option>` : ''}</select></div>
           <label class="check"><input type="checkbox" name="active" ${u.active ? 'checked' : ''}> Доступ разрешён</label>
         </div>
         <div class="form-msg"></div>
