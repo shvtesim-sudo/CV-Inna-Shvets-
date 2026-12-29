@@ -1359,7 +1359,7 @@ function sales_pct_report(array $d): array
         $parts = explode(',', $name, 2);
         $key = pharm_group_key($name);
         $ph[] = ['name' => $name, 'short' => trim($parts[0]), 'address' => trim($parts[1] ?? ''), 'key' => $key, 'idx' => 0,
-                 'pharmacists' => $perPharm[$key] ?? 0, 'plan' => null, 'fact' => null, 'pctQty' => null, 'pctAvg' => (float)($p['pct'] ?? 0), 'groups' => []];
+                 'pharmacists' => !empty($p['n']) ? (int)$p['n'] : ($perPharm[$key] ?? 0), 'plan' => null, 'fact' => null, 'pctQty' => null, 'pctAvg' => (float)($p['pct'] ?? 0), 'groups' => []];
     }
     return [
         'sellers' => $rank($sellers), 'pharmacies' => $rank($ph), 'excluded' => $excluded,

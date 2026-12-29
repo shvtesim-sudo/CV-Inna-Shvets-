@@ -1698,6 +1698,36 @@
     }
     return out.people.length || out.pharmacies.length ? out : null;
   }
+  // Итоговый файл маркетинга: лист «Итог по аптекам на дату…» с готовым % каждой аптеки — берём проценты как есть, без пересчёта
+  function parseFinal(wb) {
+    const MON = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+    const names = wb.SheetNames.filter((n) => /итог\s+по\s+(аптекам|подразделениям)/i.test(n));
+    names.sort((a, b) => (/на\s+дату/i.test(b) ? 1 : 0) - (/на\s+дату/i.test(a) ? 1 : 0)); // «на дату» — главный
+    for (const sn of names) {
+      const rows = sheetRows(wb, sn);
+      const hi = rows.slice(0, 15).findIndex((r) => r.some((c) => /подраздел|аптек/i.test(cellTxt(c))) && r.some((c) => /процент|%|зач[её]т/i.test(cellTxt(c))));
+      if (hi < 0) continue;
+      const h = rows[hi].map((c) => cellTxt(c).toLowerCase());
+      const nc = h.findIndex((c) => /подраздел|аптек/.test(c));
+      let pc = h.findIndex((c) => /зач[её]т.*процент/.test(c));
+      if (pc < 0) pc = h.findIndex((c) => /по процентам|% по|процент/.test(c));
+      if (nc < 0 || pc < 0) continue;
+      const fc = h.findIndex((c) => /фармацевт/.test(c));
+      const pharmacies = rows.slice(hi + 1).filter((r) => cellTxt(r[nc]) && !/^(итог|всего)/i.test(cellTxt(r[nc])) && cellTxt(r[pc]) !== '')
+        .map((r) => { const v = toNum(r[pc]); return { name: cellTxt(r[nc]).replace(/\s+/g, ' '), pct: Math.round((v > 3 || /%/.test(String(r[pc])) ? v / 100 : v) * 1e6) / 1e6, n: fc >= 0 ? toNum(r[fc]) : 0 }; });
+      if (!pharmacies.length) continue;
+      let title = '';
+      for (const s2 of wb.SheetNames) {
+        for (const r of sheetRows(wb, s2).slice(0, 3)) {
+          const z = cellTxt(r[0]).match(/за\s+(\d{1,2})\s*[–—-]\s*(\d{1,2})\s+([а-я]+)\s+(\d{4})/i);
+          if (z && MON.includes(z[3].toLowerCase())) { title = `${+z[1]}–${+z[2]} ${z[3].toLowerCase()} ${z[4]}`; break; }
+        }
+        if (title) break;
+      }
+      return { pct: true, final: true, pharmacies, people: [], sheets: [sn], title };
+    }
+    return null;
+  }
   // Итоговый отчёт (листы «Зачёт по позициям» и «Итог по аптекам») — те же данные в готовом виде
   function parseReport(wb) {
     if (!wb.SheetNames.includes('Зачёт по позициям') || !wb.SheetNames.includes('Итог по аптекам')) return null;
@@ -2098,7 +2128,8 @@
       try {
         await loadXlsx();
         const wb = window.XLSX.read(await file.arrayBuffer(), { type: 'array' });
-        const blank = parseBlank(wb);
+        const fin = parseFinal(wb);
+        const blank = fin ? null : parseBlank(wb);
         if (blank && blank.noPlan) {
           modal.sales = null;
           box.innerHTML = formError('Это выгрузка продаж без плана (аптеки по колонкам, но нет колонки «План на 1 фарм»). Загрузите бланк с планом на 1 фармацевта — например, «Бланк с 01-15.11.26».');
@@ -2125,14 +2156,14 @@
             <details class="small"><summary>Товарные группы и план на 1 фармацевта</summary><ul>${pharm.groups.map((g) => `<li>${esc(g.brand)} · ${esc(g.name)} — ${fmtNum(g.plan1)} уп.</li>`).join('')}</ul></details>`;
           return;
         }
-        const pc = parsePct(wb);
+        const pc = fin || parsePct(wb);
         if (pc) {
           modal.sales = { wb, pct: pc };
           if (pc.title) modal.querySelector('#sales-title').value = pc.title;
           box.innerHTML = `<div class="note"><b>Распознаны готовые проценты выполнения плана</b> (${esc(pc.sheets.join(', '))}): аптек — <b>${pc.pharmacies.length}</b>, сотрудников — <b>${pc.people.length}</b>.
-            Сайт ничего не пересчитывает: показывает проценты из файла и расставляет места. Консультанты и заведующие (кроме отмеченных в «Заведующие в рейтинге плана») пропускаются автоматически.</div>
-            ${pc.pharmacies.length ? `<details class="small"><summary>Аптеки из файла</summary><ul>${pc.pharmacies.map((p) => `<li>${esc(p.name)} — ${pct1(p.pct)}</li>`).join('')}</ul></details>` : '<p class="note">В файле нет таблицы по аптекам — вкладка «Аптеки» будет пустой.</p>'}
-            ${pc.people.length ? `<details class="small"><summary>Сотрудники из файла</summary><ul>${pc.people.map((p) => `<li>${esc(p.name)}${p.branch ? ' — ' + esc(p.branch) : ''} — ${pct1(p.pct)}</li>`).join('')}</ul></details>` : '<p class="note">В файле нет таблицы по сотрудникам — рейтинг сотрудников будет пустым.</p>'}`;
+            Сайт ничего не пересчитывает: показывает только итоговые проценты из файла и расставляет места — без разбивки по брендам и позициям.</div>
+            ${pc.pharmacies.length ? `<details class="small"><summary>Аптеки из файла</summary><ul>${pc.pharmacies.map((p) => `<li>${esc(p.name)} — ${pct1(p.pct)}</li>`).join('')}</ul></details>` : '<p class="note">В файле нет таблицы по аптекам. Если этот период уже загружен с процентами аптек, они сохранятся.</p>'}
+            ${pc.people.length ? `<details class="small"><summary>Сотрудники из файла</summary><ul>${pc.people.map((p) => `<li>${esc(p.name)}${p.branch ? ' — ' + esc(p.branch) : ''} — ${pct1(p.pct)}</li>`).join('')}</ul></details>` : '<p class="note">В файле нет таблицы по сотрудникам. Если этот период уже загружен с рейтингом сотрудников, он сохранится.</p>'}`;
           return;
         }
         modal.sales = { wb, sheet: wb.SheetNames[0] };

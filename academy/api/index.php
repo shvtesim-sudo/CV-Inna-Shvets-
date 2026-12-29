@@ -1388,7 +1388,7 @@ switch ($action) {
             foreach (array_slice((array)($report['pharmacies'] ?? []), 0, 500) as $p) {
                 $name = mb_substr(trim((string)($p['name'] ?? '')), 0, 200);
                 if ($name !== '') {
-                    $ph[] = ['name' => $name, 'pct' => $pctIn($p['pct'] ?? 0)];
+                    $ph[] = ['name' => $name, 'pct' => $pctIn($p['pct'] ?? 0), 'n' => max(0, min(99, (int)($p['n'] ?? 0)))];
                 }
             }
             $pp = [];
@@ -1408,6 +1408,19 @@ switch ($action) {
             try {
                 if (!empty(input()['replace'])) {
                     foreach (q('SELECT id FROM sales_periods WHERE title = ?', [$title])->fetchAll() as $old) {
+                        // Аптеки и сотрудники приходят разными файлами: недостающую часть берём из уже загруженного периода
+                        $was = json_decode((string)q('SELECT data FROM sales_reports WHERE period_id = ?', [(int)$old['id']])->fetchColumn(), true);
+                        if (is_array($was) && !empty($was['pct'])) {
+                            if (!$data['people'] && !empty($was['people'])) {
+                                $data['people'] = $was['people'];
+                                if (!empty($was['all'])) {
+                                    $data['all'] = true;
+                                }
+                            }
+                            if (!$data['pharmacies'] && !empty($was['pharmacies'])) {
+                                $data['pharmacies'] = $was['pharmacies'];
+                            }
+                        }
                         q('DELETE FROM sales_rows WHERE period_id = ?', [(int)$old['id']]);
                         q('DELETE FROM sales_reports WHERE period_id = ?', [(int)$old['id']]);
                         q('DELETE FROM sales_periods WHERE id = ?', [(int)$old['id']]);
@@ -1432,9 +1445,9 @@ switch ($action) {
                 tg_broadcast('🏆 <b>Рейтинг выполнения плана</b>' . "\n\n" . 'Опубликованы итоги: ' . h($title)
                     . "\n\n" . 'Ваше место и место вашей аптеки: ' . site_url() . '#/sales');
             }
-            json_out(['ok' => true, 'id' => $pid, 'kind' => 'plan', 'people' => count($pp), 'groups' => 0,
-                      'matched' => count($pp) - count($unmatched), 'unmatched' => array_slice($unmatched, 0, 300), 'unmatchedCount' => count($unmatched),
-                      'pharmacies' => count($ph), 'noBranch' => $calc['noBranch'],
+            json_out(['ok' => true, 'id' => $pid, 'kind' => 'plan', 'people' => count($data['people']), 'groups' => 0,
+                      'matched' => count($data['people']) - count($unmatched), 'unmatched' => array_slice($unmatched, 0, 300), 'unmatchedCount' => count($unmatched),
+                      'pharmacies' => count($data['pharmacies']), 'noBranch' => $calc['noBranch'],
                       'excluded' => array_map(function ($x) { return $x['name'] . ($x['branch'] !== '' ? ' — ' . $x['branch'] : '') . ($x['role'] === 'head' ? ' (заведующая)' : ' (консультант)'); }, $calc['excluded'])]);
         }
         if (is_array($report) && isset($report['people'])) {
